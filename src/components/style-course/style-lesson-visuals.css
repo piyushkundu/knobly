@@ -56,6 +56,32 @@
 .sc-site .sc-lesson-notes { display:flex;align-items:center;gap:18px;background:linear-gradient(135deg,#faf5ff,#fff); }
 .sc-lesson-notes>svg { color:#7c3aed;flex-shrink:0; }.sc-lesson-notes h2{font-size:17px;margin:0 0 7px}.sc-lesson-notes p{font-size:12px;color:#64748b;margin:0}.sc-lesson-notes>a{flex-shrink:0;margin-left:auto;font-size:10px!important}
 
+/* Actual pixel sizes stay inside independently scrollable comparison panels. */
+.sc-site .vl-sizing-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.vl-sizing-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.vl-sizing-legend>span{padding:5px 9px;border-radius:6px;background:#dbeafe;color:#1e40af;font-size:10px;font-weight:650}
+.vl-sizing-legend>span:nth-child(2){background:#dcfce7;color:#166534}.vl-sizing-legend>span:nth-child(3){background:#ede9fe;color:#6d28d9}.vl-sizing-legend>span:nth-child(4){background:#ffedd5;color:#9a3412}
+.vl-sizing-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.vl-sizing-card{min-width:0;border:1px solid #bfdbfe;border-radius:15px;overflow:hidden;background:#fff}
+.vl-sizing-card>header{padding:18px;background:#eff6ff;border-bottom:1px solid #dbeafe}
+.sc-site .vl-sizing-card h3{margin:0 0 7px;font-size:18px;color:#1d4ed8}.vl-sizing-card h3 code{font:inherit;background:none;padding:0}
+.vl-sizing-card>header>span{font-size:11px;color:#526072}
+.vl-sizing-border{border-color:#ddd6fe}.vl-sizing-border>header{background:#f5f3ff;border-color:#ede9fe}.sc-site .vl-sizing-border h3{color:#6d28d9}
+.vl-sizing-scroll{max-width:100%;overflow:auto;background:radial-gradient(#cbd5e150 1px,transparent 1px) 0 0/12px 12px,#fafcff}
+.vl-sizing-scroll:focus-visible{outline:2px solid #2563eb;outline-offset:-3px}
+.vl-sizing-canvas{padding:18px 12px}
+.vl-sizing-ruler{border-top:1px solid #94a3b8;border-left:1px solid #94a3b8;border-right:1px solid #94a3b8;text-align:center;font:10px/22px ui-monospace,monospace;color:#475569;white-space:nowrap}
+.vl-sizing-total{border-top:0;border-bottom:1px solid #94a3b8;margin-top:8px;color:#1d4ed8}
+.vl-sizing-margin{display:inline-block;background:#ffedd5;outline:1px dashed #fb923c;margin-top:8px;vertical-align:top}
+.vl-sizing-box{background:#dcfce7;max-width:none;flex-shrink:0;text-align:center}
+.vl-sizing-content{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#dbeafe;color:#1e40af;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.vl-sizing-content strong{font:11px/1.5 ui-monospace,monospace}
+.vl-sizing-card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px;margin:0;border-top:1px solid #e2e8f0}
+.vl-sizing-card dt{font-size:10px;line-height:1.6;color:#64748b}.vl-sizing-card dd{font-size:19px;font-weight:750;color:#1e3a5f;margin:5px 0 0}
+.sc-site .vl-sizing-formula{margin:0;padding:12px 16px;border-top:1px solid #e2e8f0;background:#f8fafc;color:#475569;font:11px/1.8 ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:1250px){.vl-sizing-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.sc-site .vl-sizing-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vl-sizing-card dl{gap:8px;padding:14px}.vl-sizing-card dd{font-size:17px}.vl-sizing .vl-heading>b{display:none}}
+
 /* Interactive diagrams; these controls never read or write student drafts. */
 .vl-lab { scroll-margin-top:90px;overflow:hidden; }
 .vl-heading { display:flex;align-items:center;gap:11px; }.vl-heading>span{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#dbeafe;color:#2563eb;flex-shrink:0}.vl-heading small{font-size:8px;letter-spacing:.1em;font-weight:800;color:#2563eb}.vl-heading h2{font-size:22px;letter-spacing:-.03em;margin:3px 0 0;line-height:1.35}.vl-heading>b{display:flex;align-items:center;gap:5px;margin-left:auto;padding:5px 8px;border-radius:20px;background:#ecfdf5;color:#047857;font-size:8px;white-space:nowrap}.vl-heading>b>span{width:5px;height:5px;border-radius:50%;background:#10b981}

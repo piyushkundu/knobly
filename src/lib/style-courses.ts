@@ -1,9 +1,11 @@
 import generated from '@/data/style-courses.generated.json';
 import { flexBorderTask } from '@/data/css-flex-border-task';
 import { displayBorderTask } from '@/data/css-display-border-task';
+import { listStylesTask } from '@/data/css-list-styles-task';
+import { boxSizingLesson } from '@/data/css-box-sizing-lesson';
 import type { CourseSummary, StyleCourse, StyleCourseId } from './style-course-types';
 
-const cssLessons = [...generated.css.lessons];
+const cssLessons = generated.css.lessons.map(lesson => lesson.id === 'box-sizing' ? boxSizingLesson : lesson);
 const priorityIndex = cssLessons.findIndex(lesson => lesson.id === 'priorities-of-css');
 if (priorityIndex >= 0 && cssLessons.some(lesson => lesson.id === 'css-selectors')) {
     const [priorities] = cssLessons.splice(priorityIndex, 1);
@@ -11,6 +13,7 @@ if (priorityIndex >= 0 && cssLessons.some(lesson => lesson.id === 'css-selectors
 }
 const cssTasks = [...generated.css.tasks];
 cssTasks.splice(cssTasks.findIndex(task => task.id === 'navigation-layout') + 1, 0, displayBorderTask, flexBorderTask);
+cssTasks.splice(cssTasks.findIndex(task => task.id === flexBorderTask.id) + 1, 0, listStylesTask);
 const cssCourse = { ...generated.css, lessons: cssLessons, tasks: cssTasks } as StyleCourse;
 
 export function getStyleCourse(id: StyleCourseId): StyleCourse {

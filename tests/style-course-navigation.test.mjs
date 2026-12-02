@@ -27,7 +27,7 @@ function harness(file, deps = {}, deep = false) {
         if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
         return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value; }];
     } };
-    const { default: Component } = load(file, { react, 'react/jsx-runtime': runtime, 'next/link': link, 'lucide-react': icons, ...deps });
+    const { default: Component } = load(file, { react, 'react/jsx-runtime': runtime, 'next/link': link, 'lucide-react': icons, './BoxSizingLab':{default:()=>null}, ...deps });
     return props => { cursor = 0; const element=Component(props); return deep ? resolve(element) : element; };
 }
 function resolve(node) {

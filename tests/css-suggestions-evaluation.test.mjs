@@ -11,6 +11,7 @@ const suggestions=load('src/lib/css-practice-suggestions.ts');
 const evaluator=load('src/lib/style-task-evaluation.ts');
 const task=load('src/data/css-display-border-task.ts').displayBorderTask;
 const flex=load('src/data/css-flex-border-task.ts').flexBorderTask;
+const list=load('src/data/css-list-styles-task.ts').listStylesTask;
 
 test('real CSS language service suggests properties and values in CSS files and HTML style blocks with correct edit offsets',()=>{
     for(const language of ['css','html'])for(const [input,label] of [['h1 { co| }','color'],['.card { display: in| }','inline-block'],['p { border-style: da| }','dashed'],['p { font-size: | }','large']]) {
@@ -61,7 +62,7 @@ test('named, hex and rgba colors are detected inside CSS and multiple HTML style
 });
 
 test('reference projects score consistently, separate and embedded CSS are both reviewed, and comments or unused selectors earn no CSS credit',()=>{
-    for(const example of [task,flex]) {
+    for(const example of [task,flex,list]) {
         const result=evaluator.evaluateStyleTask(example,example.solution);assert.equal(result.score,100,example.id);assert.equal(result.missingSkills.length,0);
         assert.deepEqual(evaluator.evaluateStyleTask(example,example.solution),result);
         const embedded={html:example.solution.html.replace('</head>','<style>'+example.solution.css+'</style></head>'),css:''};

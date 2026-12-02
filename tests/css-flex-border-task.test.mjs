@@ -12,14 +12,16 @@ function load(file,deps={}){const exports={};vm.runInNewContext(ts.transpileModu
 const generated=JSON.parse(source('src/data/style-courses.generated.json'));
 const authored=load('src/data/css-flex-border-task.ts'),task=authored.flexBorderTask;
 const displayAuthored=load('src/data/css-display-border-task.ts'),displayTask=displayAuthored.displayBorderTask;
-const courses=load('src/lib/style-courses.ts',{'@/data/style-courses.generated.json':{default:generated},'@/data/css-flex-border-task':authored,'@/data/css-display-border-task':displayAuthored});
+const listAuthored=load('src/data/css-list-styles-task.ts'),listTask=listAuthored.listStylesTask;
+const sizing=load('src/data/css-box-sizing-lesson.ts');
+const courses=load('src/lib/style-courses.ts',{'@/data/style-courses.generated.json':{default:generated},'@/data/css-flex-border-task':authored,'@/data/css-display-border-task':displayAuthored,'@/data/css-list-styles-task':listAuthored,'@/data/css-box-sizing-lesson':sizing});
 const demos=load('src/lib/style-course-demo.ts');
 const basic={react:React,'react/jsx-runtime':jsx,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'lucide-react':new Proxy({},{get:()=>()=>null})};
 
 test('authored flex/border task preserves the imported course and exposes only public metadata in the lesson',()=>{
     const course=courses.getStyleCourse('css');
-    assert.equal(course.tasks.length,generated.css.tasks.length+2);
-    assert.deepEqual([...course.tasks.filter(t=>t.id!==task.id&&t.id!==displayTask.id).map(t=>t.id)],generated.css.tasks.map(t=>t.id));
+    assert.equal(course.tasks.length,generated.css.tasks.length+3);
+    assert.deepEqual([...course.tasks.filter(t=>![task.id,displayTask.id,listTask.id].includes(t.id)).map(t=>t.id)],generated.css.tasks.map(t=>t.id));
     assert.equal(course.tasks.findIndex(t=>t.id===displayTask.id),2);
     assert.equal(course.tasks.findIndex(t=>t.id===task.id),3);
     assert.equal(task.lesson,'display-flex');assert.equal(task.inlineAfter,'display-flex');
@@ -41,13 +43,44 @@ test('task callout occurs once after Display: Flex and before Box Model in the c
     assert.match(html,/href="\/web-design\/css\/tasks\/display-border-lab\/compiler"/);
     assert.match(html,/href="\/web-design\/css\/tasks\/flex-border-cards\/compiler"/);
     assert.ok(!html.includes('CSS Study Corner'),'The inline summary does not expose the locked target or solution');
+    const lists=html.indexOf('id="chapter-list-styles"'),listExercise=html.indexOf('id="lesson-task-list-style-planner"'),textChapter=html.indexOf('id="chapter-text-properties"');
+    assert.ok(lists<listExercise&&listExercise<textChapter,'list exercise follows List Styles immediately');
+    assert.equal((html.match(/id="lesson-task-list-style-planner"/g)||[]).length,1);
+    assert.match(html,/href="\/web-design\/css\/tasks\/list-style-planner\/compiler"/);
+    assert.ok(!html.includes('My Study Planner'),'The new inline card does not expose the locked target');
+});
+
+test('list target uses native nested lists, genuine markers and the exact compiler reference',()=>{
+    assert.equal(source('public'+listTask.target).replace(/\r\n/g,'\n').trimEnd(),demos.previewDocument(listTask.solution,'css'));
+    assert.equal(listTask.starter.html,'');assert.equal(listTask.starter.css,'');
+    const summary=courses.courseSummary('css').tasks.find(t=>t.id===listTask.id);
+    assert.equal(summary.solution,undefined);assert.equal(summary.starter,undefined);
+    assert.match(listTask.solution.html,/<li>CSS lists<ul class="subtopics">/);
+    assert.match(listTask.solution.html,/<ol class="study-order">/);
+    const rules=new Map();postcss.parse(listTask.solution.css).walkRules(rule=>rules.set(rule.selector,Object.fromEntries(rule.nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]))));
+    assert.equal(rules.get('.topic-list')['list-style-type'],'square');
+    assert.equal(rules.get('.topic-list')['list-style-position'],'outside');
+    assert.equal(rules.get('.study-order')['list-style-type'],'upper-roman');
+    assert.equal(rules.get('.subtopics')['list-style-type'],'circle');
+    assert.equal(rules.get('.habit-list')['list-style-position'],'inside');
+    assert.equal(rules.get('.planner-nav')['list-style'],'none');
+    assert.doesNotMatch(source('public'+listTask.target),/<script|https?:\/\//);
+});
+
+test('box sizing authored lesson and compiler explain both modes, fixed height and outside margins',()=>{
+    const lesson=courses.getStyleCourse('css').lessons.find(l=>l.id==='box-sizing');
+    assert.equal(lesson,sizing.boxSizingLesson);
+    const content=JSON.stringify(lesson.nodes);
+    for(const value of ['360px','240px','392px','332px','160px','40px','254px','224px','content-box','border-box','height: auto'])assert.ok(content.includes(value),value);
+    assert.equal(demos.lessonDraft('css',lesson),lesson.demo);
+    assert.match(lesson.demo.css,/box-sizing: content-box/);assert.match(lesson.demo.css,/box-sizing: border-box/);
 });
 
 test('display task is a real learning website using block, inline navigation and inline-block cards without Flexbox',()=>{
     assert.equal(displayTask.lesson,'display-property');assert.equal(displayTask.inlineAfter,'display-property');
     const summary=courses.courseSummary('css').tasks.find(t=>t.id===displayTask.id);
     assert.equal(summary.solution,undefined);assert.equal(summary.starter,undefined);
-    assert.equal(source('public'+displayTask.target).trimEnd(),demos.previewDocument(displayTask.solution,'css'));
+    assert.equal(source('public'+displayTask.target).replace(/\r\n/g,'\n').trimEnd(),demos.previewDocument(displayTask.solution,'css'));
     const rules=new Map();postcss.parse(displayTask.solution.css).walkRules(rule=>rules.set(rule.selector,Object.fromEntries(rule.nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]))));
     assert.equal(rules.get('.site-heading').display,'block');
     assert.equal(rules.get('.site-nav a').display,'inline');
@@ -64,7 +97,7 @@ test('display task is a real learning website using block, inline navigation and
     assert.doesNotMatch(source('public'+displayTask.target),/<script|https?:\/\//);
 });
 test('reference and compiler solution stay identical, with three genuine border styles and a wrapping flex layout',()=>{
-    const reference=source('public'+task.target).trimEnd();
+    const reference=source('public'+task.target).replace(/\r\n/g,'\n').trimEnd();
     assert.equal(reference,demos.previewDocument(task.solution,'css'));
     const css=postcss.parse(task.solution.css),rules=new Map();css.walkRules(rule=>rules.set(rule.selector,Object.fromEntries(rule.nodes.filter(n=>n.type==='decl').map(n=>[n.prop,n.value]))));
     assert.equal(rules.get('.study-cards').display,'flex');assert.equal(rules.get('.study-cards')['flex-wrap'],'wrap');assert.equal(rules.get('.study-cards').gap,'16px');

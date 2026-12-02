@@ -1,6 +1,7 @@
 'use client';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowRight, Braces, Eye, MousePointer2, SlidersHorizontal } from 'lucide-react';
+import BoxSizingLab from './BoxSizingLab';
 
 function Lab({ title, description, children }: { title:string; description:string; children:ReactNode }) {
     return <section className="sc-card vl-lab"><div className="vl-heading"><span><SlidersHorizontal size={19}/></span><div><small>LEARN BY SEEING</small><h2>{title}</h2></div><b><span/>Interactive</b></div><p className="vl-intro">{description}</p>{children}</section>;
@@ -75,7 +76,8 @@ function W3ClassLab({ lesson }: { lesson:string }) {
 export default function VisualLessonLab({ course, lesson }: {course:'css'|'w3css';lesson:string}) {
     if (course==='w3css' && ['what-is-a-web-framework','how-to-use-w3-css','w3-css-classes-colors-and-hover-effects','w3-css-border-classes','w3-css-font-size-classes','w3-css-text-classes'].includes(lesson)) return <W3ClassLab key={lesson} lesson={lesson}/>;
     if (lesson==='border-properties') return <BorderLab/>;
-    if (['css-box-model-comprehensive-guide','box-sizing'].includes(lesson)) return <BoxLab/>;
+    if (lesson==='box-sizing') return <BoxSizingLab/>;
+    if (lesson==='css-box-model-comprehensive-guide') return <BoxLab/>;
     if (lesson==='display-flex') return <FlexLab/>;
     if (lesson==='css-selectors') return <SelectorLab/>;
     if (lesson==='three-ways-to-insert-css') return <SyntaxLab methods/>;
