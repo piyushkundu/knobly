@@ -66,7 +66,12 @@ test('cards filter categories, retain locks and attempts, show 80Q/160pts, and e
     let tree = component(props);
     const articles = tree => walk(tree, node => node.type === 'article');
     assert.equal(articles(tree)[0].props['aria-label'], htmlExam.title + ', new test');
-    assert.match(text(tree), /80Q/); assert.match(text(tree), /160 pts/); assert.match(text(tree), /Attempted/);
+    assert.match(text(tree), /80Q/); assert.match(text(tree), /160 pts/);
+    const [attempted, unattempted] = articles(tree);
+    assert.equal(attempted.props['data-attempted'], true);
+    assert.match(text(attempted), /Attempted/);
+    assert.equal(unattempted.props['data-attempted'], false);
+    assert.match(text(unattempted), /Not attempted/);
     const locked = articles(tree).find(node => node.props['aria-label'].includes('locked'));
     assert.equal(walk(locked, node => node.type === 'button').length, 0);
     assert.match(text(locked), /Unlock at Level 3/);
