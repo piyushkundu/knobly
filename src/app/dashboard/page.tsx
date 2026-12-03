@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, ChevronRight, ExternalLink, Flame, Globe, HelpCircle, Loader2, LogOut, Play, RotateCcw, Search, Sparkles, Target, TrendingUp, Trophy, X, Zap } from 'lucide-react';
@@ -48,6 +48,11 @@ export default function DashboardPage() {
     const [showHistory, setShowHistory] = useState(false);
     const [showCccRanks, setShowCccRanks] = useState(false);
     const searchInput = useRef<HTMLInputElement>(null);
+    const testResults = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (testResults.current) testResults.current.scrollTop = 0;
+    }, [subject, search, status, duration]);
+
     if (authLoading) return <div className={styles.loading}><Loader2 className="animate-spin"/>Loading your learning space…</div>;
     if (!user) return <LoginModal isOpen onClose={() => { window.location.href = '/'; }}/>;
     const data = learning.data, firstName = (d.profile?.full_name || user.displayName || 'Student').split(' ')[0];
@@ -134,7 +139,7 @@ export default function DashboardPage() {
                                 <a href="#ccc-leaderboard">CCC leaderboard <Trophy size={13} aria-hidden="true"/></a>
                             </div>
                         </div>}
-                        <div className={styles.testList}>
+                        <div ref={testResults} className={styles.testList + ' ' + styles.testResultsViewport} role="region" aria-label="Available test results" tabIndex={0}>
                             {d.isLoadingMain ? <p className={styles.empty}><Loader2 size={17} className="animate-spin"/>Loading your tests…</p> : cccSelected ? <>
                                 {cccGroups.map(group => (
                                     <section key={group.kind} className={cccStyles.testGroup} aria-labelledby={'ccc-group-' + group.kind}>
