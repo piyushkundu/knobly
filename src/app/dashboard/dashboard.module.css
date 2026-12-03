@@ -55,3 +55,70 @@
     outline: 2px solid #8b66c6;
     outline-offset: 2px;
 }
+
+.coursePicker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.coursePicker button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid #e6e1f1;
+    border-radius: 15px;
+    background: #fff;
+    color: #372960;
+    text-align: left;
+    transition: background .18s, border-color .18s;
+}
+
+.coursePicker button[aria-pressed="true"] {
+    border-color: #9c7acb;
+    background: #f2ebfb;
+}
+
+.coursePicker button:hover { border-color: #9c7acb; }
+.coursePicker strong, .coursePicker small { display: block; }
+.coursePicker strong { font-size: 14px; font-weight: 800; }
+.coursePicker small { margin-top: 3px; font-size: 11px; color: #604f75; }
+.courseIcon {
+    display: grid;
+    flex: 0 0 37px;
+    height: 37px;
+    place-items: center;
+    border-radius: 10px;
+    color: #5d3998;
+    background: #ede3fa;
+}
+.courseSelected { flex-shrink: 0; margin-left: auto; color: #693da2; }
+.subjects button { display: inline-flex; align-items: center; gap: 6px; }
+.heroTestName { margin-top: 10px; color: #ede3ff; font-size: 12px; line-height: 1.5; }
+.cccHeroSummary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    align-self: center;
+    padding: 20px;
+    border: 1px solid #ffffff36;
+    border-radius: 15px;
+    background: #ffffff14;
+    color: #fff;
+}
+.cccHeroSummary svg { flex-shrink: 0; }
+.cccHeroSummary strong, .cccHeroSummary small { display: block; }
+.cccHeroSummary strong { font-size: 17px; font-weight: 800; }
+.cccHeroSummary small { margin-top: 4px; color: #ede3ff; font-size: 11px; }
+
+@media (max-width: 500px) {
+    .coursePicker { gap: 8px; }
+    .coursePicker button { gap: 6px; padding: 10px 8px; }
+    .coursePicker small { font-size: 10px; line-height: 1.35; }
+    .courseIcon { flex-basis: 28px; height: 28px; border-radius: 7px; }
+    .courseIcon svg { width: 16px; height: 16px; }
+    .courseSelected { display: none; }
+}

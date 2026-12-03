@@ -1,0 +1,135 @@
+.panel {
+    border: 1px solid #ded5f2;
+    border-radius: 12px;
+    background: #fff9;
+    padding: 10px 12px;
+    margin: 14px 0;
+    min-width: 0;
+    color: #473567;
+}
+
+.summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    justify-content: space-between;
+}
+
+.summary > div {
+    flex: 1 1 125px;
+    min-width: 0;
+}
+
+.summary small,
+.summary strong {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.summary small {
+    color: #645479;
+    font-size: 11px;
+    margin-bottom: 3px;
+}
+
+.summary strong {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.secondary,
+.primary {
+    align-items: center;
+    display: inline-flex;
+    gap: 6px;
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    min-height: 34px;
+}
+
+.secondary {
+    color: #563594;
+    background: #f3eefb;
+    border: 1px solid #ded1f2;
+}
+
+.primary {
+    color: #fff;
+    background: #603ba7;
+    margin-top: 10px;
+}
+
+.secondary:disabled,
+.primary:disabled {
+    opacity: .55;
+}
+
+.panel :is(select, button):focus-visible {
+    outline: 2px solid #6945b8;
+    outline-offset: 2px;
+}
+
+.editor {
+    border-top: 1px solid #e6ddf3;
+    margin-top: 10px;
+    padding-top: 10px;
+}
+
+.fieldset {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.fields {
+    display: grid;
+    gap: 8px;
+}
+
+.fields label {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 650;
+    min-width: 0;
+}
+
+.fields select {
+    min-width: 0;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #dcd2ee;
+    background: #fff;
+    color: #352747;
+    padding: 7px 8px;
+    min-height: 34px;
+    font-size: 12px;
+    text-overflow: ellipsis;
+}
+
+.panel .status,
+.panel .count,
+.panel .error {
+    font-size: 11px;
+    line-height: 1.55;
+    margin: 6px 0 0;
+    color: #645479;
+}
+
+.panel .error {
+    color: #a91d42;
+    margin-bottom: 8px;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

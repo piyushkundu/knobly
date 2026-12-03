@@ -6,7 +6,10 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { htmlExam } from '../../content/exams/html-olevel-test-1.mjs';
 import { CCC_PRACTICE_POOL } from './ccc-bank';
 import { CCC_TESTS, getCccTest } from './ccc-catalog';
-import { chooseDailyQuestions, currentStreak, gradeSession, indiaDay, publicSession, validateAnswers, weakTopics, weekOf,
+import {
+    MIXED_DAILY, chooseDailyQuestions, chooseScopedDailyQuestions, currentStreak, dailyPreferenceLabel, dailyScopeOptions, gradeSession,
+    indiaDay, parseDailyPreference, publicSession, questionsInDailyScope, relatedDailyFallback, sameDailyPreference,
+    validateAnswers, weakTopics, weekOf,
     type LearningProfile, type PracticeQuestion, type PracticeSession, type QuestionProgressMap } from './learning-practice';
 
 const userRef = (uid: string) => getAdminDb().collection('practice_users').doc(uid);
@@ -53,9 +56,43 @@ const cachedPool = unstable_cache(async (tests: { id: string; title: string; cat
     return pool;
 }, ['practice-question-pool-v1'], { revalidate: 86_400 });
 
-export async function questionPool() {
+export async function questionPool(day = indiaDay()) {
     const tests = (await activeTests()).filter(test => !getCccTest(test.id)).sort((a, b) => a.id.localeCompare(b.id));
-    return { tests: [...tests, ...CCC_TESTS], pool: [...await cachedPool(tests, indiaDay()), ...CCC_PRACTICE_POOL] };
+    return { tests: [...tests, ...CCC_TESTS], pool: [...await cachedPool(tests, day), ...CCC_PRACTICE_POOL] };
+}
+
+export async function getDailyOptions(uid: string) {
+    const day = indiaDay();
+    const [profile, today, { pool }] = await Promise.all([
+        userRef(uid).get(), sessionsRef(uid).doc(day).get(), questionPool(day),
+    ]);
+    const preference = parseDailyPreference(profile.data()?.dailyPreference) ?? MIXED_DAILY;
+    const options = dailyScopeOptions(pool);
+    if (!options.some(option => sameDailyPreference(option.preference, preference))) {
+        options.push({ preference, label: dailyPreferenceLabel(preference), count: 0 });
+    }
+    return {
+        preference,
+        options,
+        today: today.exists ? parseDailyPreference(today.data()?.preference) ?? MIXED_DAILY : null,
+    };
+}
+
+export class InvalidDailyPreference extends Error {}
+
+export async function setDailyPreference(uid: string, value: unknown) {
+    const requested = parseDailyPreference(value);
+    if (!requested) throw new InvalidDailyPreference('Choose a valid Daily 10 focus.');
+    const day = indiaDay();
+    const preference = requested.mode === 'mixed' ? MIXED_DAILY : dailyScopeOptions((await questionPool(day)).pool)
+        .find(option => sameDailyPreference(option.preference, requested))?.preference;
+    if (!preference) throw new InvalidDailyPreference('This Daily 10 focus is no longer available. Select another focus.');
+    const ref = userRef(uid);
+    return getAdminDb().runTransaction(async transaction => {
+        const today = await transaction.get(sessionsRef(uid).doc(day));
+        transaction.set(ref, { dailyPreference: preference }, { mergeFields: ['dailyPreference'] });
+        return { preference, lockedForToday: today.exists };
+    });
 }
 export async function learningOverview(uid: string) {
     const db = getAdminDb(), day = indiaDay(), week = weekOf(day);
@@ -66,13 +103,18 @@ export async function learningOverview(uid: string) {
         db.collection('practice_weeks').doc(week).collection('entries').doc(uid).get(),
     ]);
     const profile = (profileSnap.data() || {}) as LearningProfile;
-    const pool = Object.keys(profile.questionProgress || {}).length ? (await questionPool()).pool : [];
+    const pool = Object.keys(profile.questionProgress || {}).length ? (await questionPool(day)).pool : [];
     const summary = (doc: { id: string; data: () => Record<string, unknown> | undefined }) => {
         const value = doc.data() as unknown as PracticeSession;
         return { id: doc.id, kind: value.kind, day: value.day, status: value.status, score: value.score,
-            total: value.questions.length, answered: Object.keys(value.answers || {}).length, createdAt: value.createdAt };
+            total: value.questions.length, answered: Object.keys(value.answers || {}).length, createdAt: value.createdAt,
+            ...(value.kind === 'daily' && {
+                preference: parseDailyPreference(value.preference) ?? MIXED_DAILY,
+                fallbackPreference: parseDailyPreference(value.fallbackPreference) ?? undefined,
+            }) };
     };
     return { day, week, weeklyGoal: profile.weeklyGoal || 3, bookmarks: profile.bookmarks || [],
+        dailyPreference: parseDailyPreference(profile.dailyPreference) ?? MIXED_DAILY,
         streak: currentStreak(profile.completedDays || [], day), completedDays: profile.completedDays || [],
         wrongCount: pool.filter(q => (profile.questionProgress?.[q.id]?.wrong || 0) > 0).length,
         analysedAttempts: (profile.analysedAttempts || []).length, analysedAt: profile.analysedAt || null,
@@ -128,27 +170,61 @@ export async function syncExamLearning(uid: string, pool: PracticeQuestion[]) {
     });
     return { remaining: Math.max(0, pending.length - batch.length), analysed: done.size + batch.length };
 }
-export async function startPractice(uid: string, kind: PracticeSession['kind']) {
-    const ref = sessionsRef(uid).doc(kind === 'daily' ? indiaDay() : kind + '_' + randomUUID());
+export async function startPractice(uid: string, kind: PracticeSession['kind'], fallbackRequest?: unknown) {
+    const day = indiaDay();
+    const sessions = sessionsRef(uid);
+    const ref = sessions.doc(kind === 'daily' ? day : kind + '_' + randomUUID());
     const existing = await ref.get();
     if (existing.exists) return publicSession({ id: ref.id, ...existing.data() } as PracticeSession);
-    const { pool } = await questionPool();
+    const { pool } = await questionPool(day);
     const analysis = await syncExamLearning(uid, pool);
     if (analysis.remaining > 0) return { preparing: true as const, ...analysis };
-    const profile = ((await userRef(uid).get()).data() || {}) as LearningProfile;
-    const progress = profile.questionProgress || {};
-    const candidates = kind === 'wrong' ? pool.filter(q => progress[q.id]?.wrong > 0)
-        : kind === 'bookmarks' ? pool.filter(q => profile.bookmarks?.includes(q.id)) : pool;
-    const questions = chooseDailyQuestions(candidates, progress, uid + ':' + indiaDay(), kind === 'daily' ? 10 : 20);
-    if (!questions.length) throw Error(kind === 'daily' ? 'No active questions with a valid answer are available yet.' : 'No eligible saved questions yet. Complete a test or bookmark a question first.');
-    const session: PracticeSession = { id: ref.id, kind, day: indiaDay(), createdAt: new Date().toISOString(), questions, answers: {}, index: 0, status: 'in_progress' };
-    const saved = await getAdminDb().runTransaction(async transaction => {
+    const confirmed = parseDailyPreference(fallbackRequest);
+    // Read the preference in the same transaction that creates the dated session.
+    // A conflicting preference update retries the selection or leaves a started session intact.
+    return getAdminDb().runTransaction(async transaction => {
         const latest = await transaction.get(ref);
-        if (latest.exists) return { id: ref.id, ...latest.data() } as PracticeSession;
+        if (latest.exists) return publicSession({ id: ref.id, ...latest.data() } as PracticeSession);
+        const profile = ((await transaction.get(userRef(uid))).data() || {}) as LearningProfile;
+        const progress = profile.questionProgress || {};
+        const preference = kind === 'daily' ? parseDailyPreference(profile.dailyPreference) ?? MIXED_DAILY : undefined;
+        const seed = uid + ':' + day;
+        let questions: PracticeQuestion[];
+        let fallbackPreference;
+        if (preference && preference.mode !== 'mixed') {
+            const primary = questionsInDailyScope(pool, preference);
+            let related: PracticeQuestion[] = [];
+            if (primary.length < 10) {
+                const fallback = relatedDailyFallback(pool, preference);
+                if (!fallback || !confirmed || !sameDailyPreference(confirmed, fallback.preference)) {
+                    return { needsFallback: true as const, preference, available: primary.length, fallback };
+                }
+                fallbackPreference = fallback.preference;
+                related = questionsInDailyScope(pool, fallbackPreference);
+            }
+            const recent = await transaction.get(sessions.orderBy('createdAt', 'desc').limit(14));
+            const since = indiaDay(Date.parse(day + 'T00:00:00Z') - 7 * 86_400_000);
+            const recentlySeen = new Set(recent.docs.flatMap(doc => {
+                const session = doc.data() as PracticeSession;
+                return session.day >= since && session.day <= day && Array.isArray(session.questions)
+                    ? session.questions.map(question => question.id)
+                    : [];
+            }));
+            questions = chooseScopedDailyQuestions(primary, related, progress, recentlySeen, seed);
+        } else {
+            const candidates = kind === 'wrong' ? pool.filter(q => progress[q.id]?.wrong > 0)
+                : kind === 'bookmarks' ? pool.filter(q => profile.bookmarks?.includes(q.id)) : pool;
+            questions = chooseDailyQuestions(candidates, progress, seed, kind === 'daily' ? 10 : 20);
+        }
+        if (!questions.length) throw Error(kind === 'daily' ? 'No active questions with a valid answer are available yet.'
+            : 'No eligible saved questions yet. Complete a test or bookmark a question first.');
+        const session: PracticeSession = {
+            id: ref.id, kind, day, createdAt: new Date().toISOString(), questions, answers: {}, index: 0, status: 'in_progress',
+            ...(preference && { preference }), ...(fallbackPreference && { fallbackPreference }),
+        };
         transaction.create(ref, session);
-        return session;
+        return publicSession(session);
     });
-    return publicSession(saved);
 }
 export async function updatePractice(uid: string, id: string, value: unknown, index: number, submit: boolean, displayName: string) {
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw Error('Invalid practice session');

@@ -11,7 +11,9 @@ function load(file, deps = {}, extra = {}) {
         {exports, Date, Set, Map, JSON, require(name) {assert.ok(name in deps, name); return deps[name];}, console: {error() {}}, ...extra});
     return exports;
 }
-const pure = load('src/lib/learning-practice.ts');
+const courses = load('src/lib/learning-courses.ts');
+const pureDeps = { './learning-courses': courses };
+const pure = load('src/lib/learning-practice.ts', pureDeps);
 const resume = load('src/lib/practice-resume.ts');
 const question = (id, testId = 't1') => ({id, testId, testTitle: 'Test ' + testId, category: 'General', topic: 'Topic',
     text: 'Question ' + id, options: [{id: id + 'a', text: 'A'}, {id: id + 'b', text: 'B'}], correctOptionId: id + 'a'});
@@ -67,7 +69,7 @@ function database() {
     function write(path,data,options) {
         assert.match(path,/^practice_(users|weeks)\//,'Never write legacy exams, users, points or answers');
         writes.push(path);
-        const previous=records.get(path)||{}, value=options?.merge?{...previous,...structuredClone(data)}:structuredClone(data);
+        const previous=records.get(path)||{}, value=options?.merge||options?.mergeFields?{...previous,...structuredClone(data)}:structuredClone(data);
         for(const [key,item] of Object.entries(value))if(item?.transform==='union')value[key]=[...new Set([...(previous[key]||[]),...item.values])];else if(item?.transform==='remove')value[key]=(previous[key]||[]).filter(v=>!item.values.includes(v));
         records.set(path,value);
     }
@@ -90,16 +92,28 @@ function database() {
     });queue=work.catch(()=>{});return work;}};
     return {db,records,writes,reads};
 }
-function backend() {
+function backend({ ccc = false, now, unavailable = false } = {}) {
     const state=database(), cache=new Map();let serial=0, authCalls=0;
+    class ControlledDate extends Date {
+        constructor(...args) { super(...(args.length ? args : [now])); }
+        static now() { return now; }
+    }
+    const extra = now === undefined ? {} : { Date: ControlledDate };
+    const methods = now === undefined ? pure : load('src/lib/learning-practice.ts', pureDeps, extra);
+    const cccPool = ccc ? Array.from({ length: 20 }, (_, i) => ({
+        ...question('ccc' + i, 'ccc-paper'), category: 'CCC', topic: i < 15 ? 'Writer' : 'Computer Basics',
+    })) : [];
     const service=load('src/lib/learning-practice-server.ts',{
         'server-only':{},'next/cache':{unstable_cache:(fn,keys)=>async(...args)=>{const key=JSON.stringify([keys,args]);if(!cache.has(key))cache.set(key,fn(...args));return cache.get(key);}},
         'node:crypto':{randomUUID:()=>String(++serial)},'firebase-admin/firestore':{FieldValue:{arrayUnion:(...values)=>({transform:'union',values}),arrayRemove:(...values)=>({transform:'remove',values})}},
-        '@/lib/firebase-admin':{getAdminDb:()=>state.db},'../../content/exams/html-olevel-test-1.mjs':{htmlExam},'./learning-practice':pure,
-        './ccc-bank':{CCC_PRACTICE_POOL:[]},'./ccc-catalog':{CCC_TESTS:[],getCccTest:()=>undefined},
-    });
+        '@/lib/firebase-admin':{getAdminDb:()=>state.db},'../../content/exams/html-olevel-test-1.mjs':{htmlExam},'./learning-practice':methods,
+        './ccc-bank':{CCC_PRACTICE_POOL:cccPool},'./ccc-catalog':{CCC_TESTS:[],getCccTest:()=>undefined},
+    }, extra);
     const api=load('src/app/api/practice/route.ts',{'next/server':{NextResponse:{json:(data,options)=>({data,status:options.status,headers:options.headers})}},
-        '@/lib/firebase-admin':{getAdminAuth:()=>({verifyIdToken:async token=>{authCalls++;if(token!=='valid')throw Error('invalid');return{uid:'u1',name:'Student One'};}})},'@/lib/learning-practice-server':service});
+        '@/lib/firebase-admin':{getAdminAuth:()=>{
+            if (unavailable) throw Error('Admin missing');
+            return {verifyIdToken:async token=>{authCalls++;if(token!=='valid')throw Object.assign(Error('invalid'),{code:'auth/invalid-id-token'});return{uid:'u1',name:'Student One'};}};
+        }},'@/lib/learning-practice-server':service});
     for(let t=0;t<6;t++){
         state.records.set('exam_tests/t'+t,{title:'Test '+t,is_active:true,category:t===0?'Web Design':'IT TOOLS',mode:t===5?'LIVE':'PRACTICE'});
         for(let i=0;i<10;i++){
@@ -110,13 +124,149 @@ function backend() {
     }
     state.records.set('exam_tests/hidden',{title:'Hidden test',is_active:false});
     state.records.set('exam_questions/hidden',{test_id:'hidden',question_text:'Hidden',question_type:'MCQ'});
-    const request=body=>({headers:{get:name=>name==='authorization'?'Bearer valid':null},text:async()=>JSON.stringify(body)});
-    return {...state,service,api,request,get authCalls(){return authCalls;}};
+    const request=(body, query='', token='valid')=>({nextUrl:new URL('https://example.test/api/practice'+query),
+        headers:{get:name=>name==='authorization'?'Bearer '+token:null},text:async()=>JSON.stringify(body)});
+    return {...state,service,api,request,setTime(value){now=value;},get authCalls(){return authCalls;}};
 }
 test('API denies unsigned requests before reading any database data',async()=>{
     const b=backend(), req={headers:{get:()=>null},text:async()=>JSON.stringify({action:'start',kind:'daily',uid:'u2'})};
     assert.equal((await b.api.GET(req)).status,401);assert.equal((await b.api.POST(req)).status,401);
     assert.equal(b.reads.length,0);assert.equal(b.writes.length,0);
+});
+test('Daily 10 API distinguishes an invalid session from unavailable account services', async () => {
+    const invalid = backend();
+    assert.equal((await invalid.api.GET(invalid.request(null, '?dailyOptions=1', 'expired'))).status, 401);
+    assert.equal(invalid.reads.length, 0);
+
+    const unavailable = backend({ unavailable: true });
+    const options = await unavailable.api.GET(unavailable.request(null, '?dailyOptions=1'));
+    const start = await unavailable.api.POST(unavailable.request({ action: 'start', kind: 'daily' }));
+    assert.equal(options.status, 503);
+    assert.equal(start.status, 503);
+    assert.match(options.data.error, /temporarily unavailable/);
+    assert.equal(unavailable.writes.length, 0);
+
+    const databaseFailure = backend();
+    databaseFailure.db.runTransaction = async () => { throw Error('Database details'); };
+    const failedSave = await databaseFailure.api.POST(databaseFailure.request({
+        action: 'dailyPreference', preference: { mode: 'mixed' },
+    }));
+    assert.equal(failedSave.status, 503);
+    assert.match(failedSave.data.error, /could not be saved/);
+    assert.doesNotMatch(failedSave.data.error, /Database details/);
+});
+
+test('saved choices come from active scopes and an existing daily remains frozen through India midnight', async () => {
+    const beforeMidnight = Date.parse('2026-12-03T18:29:00Z');
+    const b = backend({ ccc: true, now: beforeMidnight });
+    const writer = { mode: 'topic', course: 'ccc', topic: 'Writer' };
+    const web = { mode: 'subject', course: 'olevel', subject: 'web-design' };
+    const settings = await b.api.GET(b.request(null, '?dailyOptions=1'));
+    assert.equal(settings.status, 200);
+    assert.equal(settings.data.preference.mode, 'mixed');
+    assert.equal(settings.data.today, null);
+    assert.equal(settings.data.options.find(row => row.label === 'Writer').count, 15);
+    assert.equal(settings.data.options.find(row => row.label === 'Web Design').count, 10);
+    assert.ok(!JSON.stringify(settings.data.options).includes('correctOptionId'));
+    const save = (preference) => b.api.POST(b.request({ action: 'dailyPreference', preference, uid: 'u2' }));
+    assert.equal((await save({ mode: 'topic', course: 'ccc', topic: 'Unknown' })).status, 400);
+    assert.equal((await save(writer)).data.lockedForToday, false);
+    const [first, second] = await Promise.all([b.service.startPractice('u1', 'daily'), b.service.startPractice('u1', 'daily')]);
+    assert.equal(first.day, '2026-12-03');
+    assert.equal(JSON.stringify(first), JSON.stringify(second));
+    assert.ok(first.questions.every(row => row.category === 'CCC' && row.topic === 'Writer'));
+    assert.equal(b.writes.filter(path => path.endsWith('/sessions/2026-12-03')).length, 1);
+    assert.equal((await save(web)).data.lockedForToday, true);
+    assert.equal(JSON.stringify(await b.service.startPractice('u1', 'daily')), JSON.stringify(first));
+    assert.equal(b.records.get('practice_users/u2'), undefined);
+    assert.equal((await b.service.learningOverview('u1')).daily.preference.topic, 'Writer');
+    b.setTime(Date.parse('2026-12-03T18:30:00Z'));
+    const next = await b.service.startPractice('u1', 'daily');
+    assert.equal(next.day, '2026-12-04');
+    assert.equal(next.preference.subject, 'web-design');
+    assert.equal(next.questions.length, 10);
+    assert.ok(next.questions.every(row => row.category === 'Web Design'));
+});
+
+test('legacy Daily 10 sessions keep their original questions, answers and status when focus is added', async () => {
+    const b = backend();
+    const day = pure.indiaDay();
+    const path = 'practice_users/u1/sessions/' + day;
+    const old = { id: day, kind: 'daily', day, createdAt: new Date().toISOString(), questions: [question('legacy')],
+        answers: { legacy: 'legacya' }, index: 0, status: 'completed', score: 1 };
+    b.records.set(path, old);
+    b.records.set('practice_users/u1', { weeklyGoal: 7, bookmarks: ['q0_0'], completedDays: [day] });
+    await b.service.setDailyPreference('u1', { mode: 'course', course: 'olevel' });
+    const resumed = await b.service.startPractice('u1', 'daily');
+    assert.equal(resumed.score, 1);
+    assert.equal(resumed.answers.legacy, 'legacya');
+    assert.equal(resumed.questions[0].id, 'legacy');
+    assert.deepEqual(b.records.get(path), old);
+    const profile = b.records.get('practice_users/u1');
+    assert.equal(profile.weeklyGoal, 7);
+    assert.deepEqual(profile.bookmarks, ['q0_0']);
+    assert.deepEqual(profile.completedDays, [day]);
+    assert.equal((await b.service.learningOverview('u1')).daily.preference.mode, 'mixed');
+});
+
+test('short scopes require consent for the nearest eligible broader scope and preserve all scoped questions', async () => {
+    const b = backend({ ccc: true });
+    const preference = { mode: 'topic', course: 'ccc', topic: 'Computer Basics' };
+    await b.service.setDailyPreference('u1', preference);
+    const prompt = await b.service.startPractice('u1', 'daily');
+    assert.equal(prompt.needsFallback, true);
+    assert.equal(prompt.available, 5);
+    assert.equal(prompt.fallback.preference.course, 'ccc');
+    assert.equal(prompt.fallback.count, 20);
+    assert.equal((await b.service.startPractice('u1', 'daily', { mode: 'mixed' })).needsFallback, true);
+    assert.equal(b.records.has('practice_users/u1/sessions/' + pure.indiaDay()), false);
+    const agreed = await b.service.startPractice('u1', 'daily', prompt.fallback.preference);
+    assert.equal(agreed.fallbackPreference.course, 'ccc');
+    assert.equal(agreed.questions.length, 10);
+    assert.equal(agreed.questions.filter(row => row.topic === 'Computer Basics').length, 5);
+    assert.ok(agreed.questions.every(row => row.category === 'CCC'));
+    assert.equal((await b.service.getDailyOptions('u1')).preference.topic, 'Computer Basics');
+
+    const b2 = backend();
+    b2.records.set('exam_questions/q0_0', { test_id: 't0', question_text: 'HTML A', question_type: 'MCQ', chapter: 'HTML' });
+    b2.records.set('exam_questions/q0_1', { test_id: 't0', question_text: 'HTML B', question_type: 'MCQ', chapter: 'HTML' });
+    await b2.service.setDailyPreference('u1', { mode: 'topic', course: 'olevel', subject: 'web-design', topic: 'HTML' });
+    const webPrompt = await b2.service.startPractice('u1', 'daily');
+    assert.equal(webPrompt.fallback.preference.subject, 'web-design');
+    const onlyFive = Array.from({ length: 5 }, (_, i) => ({ ...question('few' + i), category: 'CCC', topic: 'Computer Basics' }));
+    assert.equal(pure.relatedDailyFallback([...onlyFive, ...Array.from({length: 20}, (_, i) => question('other' + i))], preference), null);
+});
+
+test('a deactivated saved topic remains selected and offers its current related fallback', async () => {
+    const b = backend({ ccc: true });
+    const old = { mode: 'topic', course: 'olevel', subject: 'web-design', topic: 'Old Web Test' };
+    b.records.set('practice_users/u1', { dailyPreference: old });
+    const options = await b.service.getDailyOptions('u1');
+    assert.equal(options.options.find(row => row.label === 'Old Web Test').count, 0);
+    const prompt = await b.service.startPractice('u1', 'daily');
+    assert.equal(prompt.available, 0);
+    assert.equal(prompt.fallback.preference.subject, 'web-design');
+});
+
+test('scoped Daily 10 reserves up to three slots for mistakes and gives recent questions lower priority', () => {
+    const pool = Array.from({ length: 22 }, (_, i) => question('q' + i));
+    const mistakes = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [
+        'q' + i, { seen: 5, wrong: 5 - i, correct: i, lastSeen: '2026-11-20' },
+    ]));
+    const set = pure.chooseScopedDailyQuestions(pool, [], mistakes, new Set(['q0', 'q7', 'q8']), 'u1:2026-12-03');
+    assert.equal(set.length, 10);
+    assert.equal(new Set(set.map(q => q.id)).size, 10);
+    assert.equal(set.filter(q => q.reason.startsWith('Revision')).length, 3);
+    assert.ok(set.some(q => q.id === 'q1'));
+    assert.ok(set.some(q => q.id === 'q2'));
+    assert.ok(set.some(q => q.id === 'q3'));
+    assert.ok(set.every(q => !['q0', 'q7', 'q8'].includes(q.id)));
+    const related = pool.map(row => ({ ...row, topic: 'Related' }));
+    const fallback = pure.chooseScopedDailyQuestions(pool.slice(0, 1), related, mistakes, new Set(), 'u1:2026-12-03');
+    assert.equal(fallback.length, 10);
+    assert.equal(fallback.filter(q => q.reason.startsWith('Revision')).length, 1);
+    assert.equal(fallback.find(q => q.reason.startsWith('Revision')).id, 'q0');
+    assert.equal(fallback.filter(q => q.reason.startsWith('Related practice')).length, 9);
 });
 test('Daily 10 uses all active test modes, freezes its snapshot, incrementally learns personal mistakes and caches the shared pool',async()=>{
     const b=backend();

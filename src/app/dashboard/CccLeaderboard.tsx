@@ -83,10 +83,13 @@ function CccRanks({ user }: { user: User }) {
     return (
         <div className={styles.ranks}>
             {latestPage?.preview && <p className={styles.status}>Local preview rankings</p>}
-            {yourEntry && (
+            {latestPage && (
                 <div className={styles.yourRank}>
                     <Award size={17} aria-hidden="true" />
-                    <div><strong>Your CCC rank is #{yourEntry.rank}</strong><small>{yourEntry.score}/{CCC_TOTAL_MARKS} points · {yourEntry.completed}/{CCC_TESTS.length} tests completed</small></div>
+                    <div>
+                        <strong>{yourEntry ? 'Your CCC rank is #' + yourEntry.rank : 'My rank'}</strong>
+                        <small>{yourEntry ? yourEntry.score + '/' + CCC_TOTAL_MARKS + ' points · ' + yourEntry.completed + '/' + CCC_TESTS.length + ' tests completed' : 'No rank yet'}</small>
+                    </div>
                 </div>
             )}
             {entries.length > 0 && (
@@ -101,7 +104,7 @@ function CccRanks({ user }: { user: User }) {
                     <button type="button" className={styles.rankButton} onClick={() => load(request.cursor)}>Retry</button>
                 </div>
             )}
-            {!loading && !hasError && entries.length === 0 && <p className={styles.status}>No ranked attempts yet. Finish a CCC test to join.</p>}
+            {!loading && !hasError && entries.length === 0 && <p className={styles.status}>Finish a CCC test to join the leaderboard.</p>}
             {!hasError && nextCursor && (
                 <button type="button" className={styles.rankButton} disabled={loading} onClick={() => load(nextCursor)}>
                     {loading ? 'Loading more students…' : 'Show more students'} <ArrowDown size={15} aria-hidden="true" />
@@ -111,7 +114,7 @@ function CccRanks({ user }: { user: User }) {
     );
 }
 
-export default function CccLeaderboard({ user, expanded, onOpen }: { user: User; expanded: boolean; onOpen: () => void }) {
+export default function CccLeaderboard({ user }: { user: User }) {
     return (
         <section id="ccc-leaderboard" className={styles.board} aria-labelledby="ccc-leaderboard-title">
             <header className={styles.boardHeader}>
@@ -121,9 +124,7 @@ export default function CccLeaderboard({ user, expanded, onOpen }: { user: User;
                     <p>The best score from each CCC test counts toward your rank.</p>
                 </div>
             </header>
-            {expanded
-                ? <CccRanks key={user.uid} user={user} />
-                : <button type="button" className={styles.openButton} onClick={onOpen}>View CCC rankings <ArrowDown size={15} aria-hidden="true" /></button>}
+            <CccRanks key={user.uid} user={user} />
         </section>
     );
 }

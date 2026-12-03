@@ -1,3 +1,5 @@
+import { LEARNING_COURSE_LABELS, OLE_LEVEL_SUBJECTS, learningCourse, learningSubject, type LearningCourse } from './learning-courses';
+
 export interface PracticeOption { id: string; text: string }
 export interface PracticeQuestion {
     id: string; text: string; testId: string; testTitle: string; category: string; topic: string;
@@ -9,10 +11,107 @@ export interface PracticeSession {
     id: string; kind: 'daily' | 'wrong' | 'bookmarks'; day: string; createdAt: string;
     questions: PracticeQuestion[]; answers: Record<string, string>; index: number;
     status: 'in_progress' | 'completed'; score?: number; completedAt?: string;
+    preference?: DailyPreference;
+    fallbackPreference?: DailyPreference;
 }
 export interface LearningProfile {
     weeklyGoal?: number; bookmarks?: string[]; questionProgress?: QuestionProgressMap;
     analysedAttempts?: string[]; completedDays?: string[]; analysedAt?: string;
+    dailyPreference?: DailyPreference;
+}
+
+export interface DailyPreference {
+    mode: 'mixed' | 'course' | 'subject' | 'topic';
+    course?: LearningCourse;
+    subject?: string;
+    topic?: string;
+}
+
+export interface DailyScopeOption {
+    preference: DailyPreference;
+    label: string;
+    count: number;
+}
+
+export const MIXED_DAILY: DailyPreference = { mode: 'mixed' };
+
+export function parseDailyPreference(value: unknown): DailyPreference | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const { mode, course, subject, topic } = value as Record<string, unknown>;
+    if (mode === 'mixed') return MIXED_DAILY;
+    if (course !== 'olevel' && course !== 'ccc') return null;
+    if (mode === 'course') return { mode, course };
+    const knownSubject = course === 'olevel' && typeof subject === 'string' &&
+        OLE_LEVEL_SUBJECTS.some(entry => entry.id === subject);
+    if (mode === 'subject') return knownSubject ? { mode, course, subject } : null;
+    if (mode !== 'topic' || (subject !== undefined && !knownSubject) ||
+        typeof topic !== 'string' || !topic.trim() || topic.length > 200) return null;
+    const name = topic.trim().replace(/\s+/g, ' ');
+    return { mode, course, ...(knownSubject ? { subject } : {}), topic: name };
+}
+
+export function sameDailyPreference(a: DailyPreference, b: DailyPreference) {
+    return a.mode === b.mode && a.course === b.course && a.subject === b.subject &&
+        a.topic?.toLowerCase() === b.topic?.toLowerCase();
+}
+
+export function dailyPreferenceLabel(value: DailyPreference): string {
+    if (value.mode === 'mixed') return 'Mixed';
+    return value.topic || OLE_LEVEL_SUBJECTS.find(entry => entry.id === value.subject)?.label ||
+        (value.course ? LEARNING_COURSE_LABELS[value.course] : 'Mixed');
+}
+
+function questionScope(question: PracticeQuestion): DailyPreference[] {
+    const course = learningCourse(question.category);
+    const subject = learningSubject(question.category, question.testTitle);
+    const scopes: DailyPreference[] = [{ mode: 'course', course }];
+    if (subject) scopes.push({ mode: 'subject', course, subject });
+    const topic = typeof question.topic === 'string' ? question.topic.trim().replace(/\s+/g, ' ') : '';
+    if (topic && topic.length <= 200) {
+        scopes.push({ mode: 'topic', course, ...(subject ? { subject } : {}), topic });
+    }
+    return scopes;
+}
+
+function uniqueQuestions(pool: PracticeQuestion[]) {
+    return [...new Map(pool.map(question => [question.id, question])).values()];
+}
+
+export function dailyScopeOptions(pool: PracticeQuestion[]): DailyScopeOption[] {
+    const questions = uniqueQuestions(pool);
+    const scopes = new Map<string, DailyScopeOption>();
+    for (const question of questions) {
+        for (const preference of questionScope(question)) {
+            const key = JSON.stringify([preference.mode, preference.course, preference.subject, preference.topic?.toLowerCase()]);
+            const prior = scopes.get(key);
+            if (prior) prior.count += 1;
+            else scopes.set(key, { preference, label: dailyPreferenceLabel(preference), count: 1 });
+        }
+    }
+    return [
+        { preference: MIXED_DAILY, label: dailyPreferenceLabel(MIXED_DAILY), count: questions.length },
+        ...[...scopes.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+}
+
+export function questionsInDailyScope(pool: PracticeQuestion[], preference: DailyPreference) {
+    const questions = uniqueQuestions(pool);
+    return preference.mode === 'mixed' ? questions : questions.filter(question =>
+        questionScope(question).some(scope => sameDailyPreference(scope, preference)));
+}
+
+export function relatedDailyFallback(pool: PracticeQuestion[], preference: DailyPreference, size = 10): DailyScopeOption | null {
+    if (preference.mode === 'mixed' || preference.mode === 'course') return null;
+    const parents: DailyPreference[] = [];
+    if (preference.mode === 'topic' && preference.subject) {
+        parents.push({ mode: 'subject', course: preference.course, subject: preference.subject });
+    }
+    parents.push({ mode: 'course', course: preference.course });
+    for (const parent of parents) {
+        const count = questionsInDailyScope(pool, parent).length;
+        if (count >= size) return { preference: parent, label: dailyPreferenceLabel(parent), count };
+    }
+    return null;
 }
 export const indiaDay = (time: number = Date.now()) => new Date(time + 19_800_000).toISOString().slice(0, 10);
 export function weekOf(day: string): string {
@@ -32,6 +131,36 @@ function hash(value: string): number {
     for (let i = 0; i < value.length; i++) result = Math.imul(result ^ value.charCodeAt(i), 16777619);
     return result >>> 0;
 }
+
+export function chooseScopedDailyQuestions(
+    primary: PracticeQuestion[], related: PracticeQuestion[], progress: QuestionProgressMap,
+    recent: ReadonlySet<string>, seed: string, size = 10,
+) {
+    const seeded = (a: PracticeQuestion, b: PracticeQuestion) => hash(seed + a.id) - hash(seed + b.id) || a.id.localeCompare(b.id);
+    const recentlySeen = (a: PracticeQuestion, b: PracticeQuestion) => Number(recent.has(a.id)) - Number(recent.has(b.id));
+    const oldestSeen = (a: PracticeQuestion, b: PracticeQuestion) =>
+        (progress[a.id]?.lastSeen || '').localeCompare(progress[b.id]?.lastSeen || '');
+    const spaced = (a: PracticeQuestion, b: PracticeQuestion) =>
+        recentlySeen(a, b) || oldestSeen(a, b) || (progress[a.id]?.seen || 0) - (progress[b.id]?.seen || 0) || seeded(a, b);
+    const candidates = uniqueQuestions(primary);
+    const chosen: PracticeQuestion[] = candidates
+        .filter(question => (progress[question.id]?.wrong || 0) > 0)
+        .sort((a, b) => recentlySeen(a, b) || progress[b.id].wrong - progress[a.id].wrong || oldestSeen(a, b) || seeded(a, b))
+        .slice(0, Math.min(3, size))
+        .map(question => ({ ...question, reason: 'Revision: previously answered incorrectly' }));
+    const ids = new Set(chosen.map(question => question.id));
+    const add = (source: PracticeQuestion[], reason: string) => {
+        const available = source.filter(question => !ids.has(question.id)).sort(spaced);
+        for (const question of available.slice(0, size - chosen.length)) {
+            chosen.push({ ...question, reason: reason + question.topic });
+            ids.add(question.id);
+        }
+    };
+    add(candidates, 'Practice: ');
+    add(uniqueQuestions(related), 'Related practice: ');
+    return chosen.sort(seeded);
+}
+
 export function chooseDailyQuestions(pool: PracticeQuestion[], progress: QuestionProgressMap, seed: string, size = 10): PracticeQuestion[] {
     const unique = [...new Map(pool.map(q => [q.id, q])).values()];
     const testIds = [...new Set(unique.map(q => q.testId))];

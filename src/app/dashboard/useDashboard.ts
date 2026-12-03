@@ -22,11 +22,17 @@ export interface LeaderRow { id: string; user_id: string; full_name: string; cur
 export interface Badge { id: string; badge_name: string; badge_icon?: string; description?: string; xp_reward?: number;[k: string]: any; }
 export interface Attempt {
     id: string; test_id?: string; test_title: string; total_marks: number; durationLabel: string;
-    status: string; score: number; accuracy: number; submitted_at?: string; started_at?: string;
+    status: string; score: number; accuracy: number; submitted_at?: string; started_at?: string; category?: string;
 }
 export interface Stats { testsCompleted: number; avgScore: number; avgAccuracy: number; totalCorrect: number; totalWrong: number; }
 
 /* ── Hook ── */
+function rankDisplayName(value: unknown) {
+    if (typeof value !== 'string') return 'Student';
+    const name = value.trim();
+    return name && !/\S+@\S+/.test(name) ? name : 'Student';
+}
+
 export function useDashboard() {
     const { user, loading: authLoading } = useAuth();
     const [profile, setProfile] = useState<Profile | null>(null);
@@ -41,6 +47,7 @@ export function useDashboard() {
     const [lockedTests, setLockedTests] = useState<ExamTest[]>([]);
     const [liveTests, setLiveTests] = useState<ExamTest[]>([]);
     const [leaderboard, setLeaderboard] = useState<LeaderRow[]>([]);
+    const [ownExamRank, setOwnExamRank] = useState<LeaderRow | null>(null);
     const [badges, setBadges] = useState<Badge[]>([]);
     const [attemptHistory, setAttemptHistory] = useState<Attempt[]>([]);
     const [allAttempts, setAllAttempts] = useState<Record<string, any>[]>([]);
@@ -179,6 +186,7 @@ export function useDashboard() {
             const sorter = (a: ExamTest, b: ExamTest) => (a.level_no || 1) - (b.level_no || 1);
             setAvailableTests(unlocked.sort(sorter));
             setLockedTests(locked.filter(test => !getCccTest(test.id)).sort(sorter));
+            return tests;
         } catch (e) { console.error('loadTests error:', e); }
     }
 
@@ -227,7 +235,7 @@ export function useDashboard() {
                         userMap[uid] = {
                             id: s.id,
                             user_id: uid,
-                            full_name: prof.full_name || prof.email || 'Unknown',
+                            full_name: rankDisplayName(prof.full_name),
                             current_level: s.current_level || 1,
                             total_xp: pts,
                             track_rank: 0,
@@ -245,7 +253,7 @@ export function useDashboard() {
                     return {
                         id: d.id,
                         user_id: d.id,
-                        full_name: data.full_name || data.email || 'Unknown',
+                        full_name: rankDisplayName(data.full_name),
                         current_level: 1,
                         total_xp: data.total_points || data.total_xp || 0,
                         track_rank: 0,
@@ -267,6 +275,7 @@ export function useDashboard() {
                 setIsLegendUser(false);
             }
 
+            setOwnExamRank(board.find(row => row.user_id === user?.uid) ?? null);
             setLeaderboard(board.slice(0, 20));
         } catch (e) { console.error('loadLeaderboard error:', e); }
     }
@@ -285,7 +294,7 @@ export function useDashboard() {
         } catch (e) { console.error('loadBadges error:', e); }
     }
 
-    async function loadAttempts() {
+    async function loadAttempts(activeTests = [...availableTests, ...lockedTests]) {
         if (!user) return;
         try {
             const q = query(collection(db, 'exam_attempts'), where('user_id', '==', user.uid));
@@ -302,13 +311,12 @@ export function useDashboard() {
             setAllAttempts(attempts);
             // Sort client-side to avoid Firebase composite index errors
             attempts.sort((a: any, b: any) => new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime());
-            const recentAttempts = attempts.slice(0, 20);
             const testMap: Record<string, any> = {};
-            [...availableTests, ...lockedTests].forEach(t => testMap[t.id] = t);
+            activeTests.forEach(t => testMap[t.id] = t);
             CCC_TESTS.forEach(test => { testMap[test.id] = test; });
 
-            // Fetch titles for test_ids not in testMap
-            const missingIds = [...new Set(recentAttempts.map((r: any) => r.test_id).filter((id: string) => id && !testMap[id]))];
+            // Resolve retired tests so old attempts stay visible under the right course.
+            const missingIds = [...new Set(attempts.map((r: any) => r.test_id).filter((id: string) => id && !testMap[id]))];
             if (missingIds.length > 0) {
                 await Promise.all(missingIds.map(async (tid: string) => {
                     try {
@@ -320,33 +328,23 @@ export function useDashboard() {
                 }));
             }
 
-            const hist = recentAttempts.map((row: any) => {
-                const t = testMap[row.test_id] || { title: 'Unknown Test' };
-                return {
-                    id: row.id, test_id: row.test_id, test_title: t.title,
-                    total_marks: (getCccTest(row.test_id) ? row.question_count || row.question_order?.length : 0) || t.total_marks || t.total_points || row.score || 0,
-                    durationLabel: t.duration_minutes ? `${t.duration_minutes} min` : '-',
-                    status: row.status, score: row.score, accuracy: row.accuracy || 0,
-                    submitted_at: row.submitted_at, started_at: row.started_at,
-                } as Attempt;
-            });
-            setAttemptHistory(hist);
             // Build set of attempted test IDs
             const attemptedIds = new Set<string>();
             attempts.forEach((a: any) => { if (a.test_id && (a.status === 'SUBMITTED' || a.status === 'AUTO_SUBMITTED')) attemptedIds.add(a.test_id); });
             setAttemptedTestIds(attemptedIds);
-            // Build full history for stats (unlimited, not just top 20)
-            const allHist = attempts.map((row: any) => {
-                const t = testMap[row.test_id] || { title: 'Unknown Test' };
+            const history = attempts.map((row: any): Attempt => {
+                const t = testMap[row.test_id];
                 return {
-                    id: row.id, test_id: row.test_id, test_title: t.title,
-                    total_marks: (getCccTest(row.test_id) ? row.question_count || row.question_order?.length : 0) || t.total_marks || t.total_points || row.score || 0,
-                    durationLabel: t.duration_minutes ? `${t.duration_minutes} min` : '-',
+                    id: row.id, test_id: row.test_id, test_title: t?.title || row.test_title || 'Unknown Test',
+                    category: t?.category || row.category,
+                    total_marks: (getCccTest(row.test_id) ? row.question_count || row.question_order?.length : 0) || t?.total_marks || t?.total_points || row.total_marks || row.score || 0,
+                    durationLabel: t?.duration_minutes ? `${t.duration_minutes} min` : '-',
                     status: row.status, score: row.score, accuracy: row.accuracy || 0,
                     submitted_at: row.submitted_at, started_at: row.started_at,
-                } as Attempt;
+                };
             });
-            calcStats(allHist);
+            setAttemptHistory(history);
+            calcStats(history);
         } catch (e) { console.error('loadAttempts error:', e); }
     }
 
@@ -426,7 +424,7 @@ export function useDashboard() {
         const p = await loadProfile();
         await loadUserState();
         // Batch 1: independent queries that depend on profile
-        await Promise.allSettled([
+        const [, activeTests] = await Promise.allSettled([
             loadLevels(p),
             loadTests(p),
             loadLiveTests(p),
@@ -435,7 +433,7 @@ export function useDashboard() {
         // Batch 2: independent queries that don't depend on batch 1
         await Promise.allSettled([
             loadBadges(),
-            loadAttempts(),
+            loadAttempts(activeTests.status === 'fulfilled' ? activeTests.value : undefined),
             loadSimpleTests(),
             loadSimpleResults(),
             loadCategories(),
@@ -463,7 +461,7 @@ export function useDashboard() {
 
     return {
         user, authLoading, profile, userState, levels, activeLevelId, setActiveLevelId,
-        availableTests, lockedTests, liveTests, leaderboard, badges, attemptHistory, attemptedTestIds,
+        availableTests, lockedTests, liveTests, leaderboard, ownExamRank, badges, attemptHistory, attemptedTestIds,
         isLoadingMain, stats, avatarInitials, totalPoints, currentRank, nextRank, rankProgressPercent, pointsToNextRank, RANKS, getRankForPoints, isLegendUser,
         unlockedTestsForLevel, lockedTestsForLevel, formatDateTime,
         activeTest, setActiveTest, setTrack, trackSaving, trackError, reloadAll,

@@ -29,15 +29,23 @@ function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);if(!tree|
 const text=tree=>Array.isArray(tree)?tree.map(text).join(''):tree&&typeof tree==='object'?text(tree.props?.children):tree??'';
 const icons=new Proxy({},{get:()=>()=>null});
 
-test('practice autosaves the latest answers, resumes its saved index and does not report an older request as Saved',async()=>{
-    const h=harness(),calls=[],pendingDrafts=[],user={uid:'student'};
-    const session={id:'2026-11-23',kind:'daily',day:'2026-11-23',status:'in_progress',index:1,answers:{},questions:[0,1].map(i=>({id:'q'+i,testId:'t'+i,text:'Question '+i,category:'Web Design',topic:'Forms',options:[{id:'a'+i,text:'A'},{id:'b'+i,text:'B'}]}))};
-    const Page=load('src/components/learning/PracticeClient.tsx',{
+const dailyPracticePage = (h, calls, practiceRequest) => {
+    const user = { uid: 'student' };
+    return load('src/components/learning/PracticeClient.tsx',{
         react:h.React,'react/jsx-runtime':jsx,'next/navigation':{useRouter:()=>({push:url=>calls.push({url})}),useSearchParams:()=>new URLSearchParams()},
         'next/link':{default:'a'},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user,loading:false})},
         '@/components/auth/LoginModal':{default:()=>null},'@/components/exam/OptionText':{default:()=>null},'./QuestionBookmark':{default:()=>null},
-        './learning.module.css':{default:new Proxy({},{get:(_,key)=>key})},'./useLearning':{practiceRequest:async(_,body)=>{calls.push(body);if(body.action==='start')return session;return new Promise(resolve=>pendingDrafts.push(resolve));}},
+        '@/lib/learning-practice':{dailyPreferenceLabel: preference => preference.topic ?? preference.course ?? 'Mixed'},
+        './DailyPracticePreference':{default:()=>null},
+        './learning.module.css':{default:new Proxy({},{get:(_,key)=>key})},
+        './useLearning':{practiceRequest: async (_, body) => { calls.push(body); return practiceRequest(body); }},
     },{URLSearchParams,setTimeout:h.setTimeout,clearTimeout:h.clearTimeout,window:{addEventListener(){},removeEventListener(){},confirm:()=>true}}).default;
+};
+
+test('practice autosaves the latest answers, resumes its saved index and does not report an older request as Saved',async()=>{
+    const h=harness(),calls=[],pendingDrafts=[];
+    const session={id:'2026-11-23',kind:'daily',day:'2026-11-23',status:'in_progress',index:1,answers:{},questions:[0,1].map(i=>({id:'q'+i,testId:'t'+i,text:'Question '+i,category:'Web Design',topic:'Forms',options:[{id:'a'+i,text:'A'},{id:'b'+i,text:'B'}]}))};
+    const Page=dailyPracticePage(h, calls, body => body.action === 'start' ? session : new Promise(resolve=>pendingDrafts.push(resolve)));
     h.render(Page);await flush();let tree=h.render(Page);
     assert.ok(text(tree).includes('QUESTION 2 OF 2'),'Saved question position is restored');
     const choices=()=>nodes(tree).filter(n=>n.type==='button'&&n.props.className?.includes('option'));
@@ -55,57 +63,133 @@ test('practice autosaves the latest answers, resumes its saved index and does no
     pendingDrafts.shift()({});await leaving;assert.equal(calls.at(-1).url,'/dashboard');
 });
 
-test('dashboard search, completion and duration filters combine without changing exam statistics',()=>{
-    const h=harness(),List=()=>null,Board=()=>null;
-    const ccc=load('src/lib/ccc-catalog.ts',{});
-    const testRows=[{id:'a',title:'HTML chapter 1',category:'Web Design',mode:'PRACTICE',duration_minutes:80},{id:'b',title:'Python chapter 2',category:'Python',mode:'PRACTICE',duration_minutes:30}];
-    const state={profile:{full_name:'Student'},availableTests:testRows,lockedTests:[],simpleTests:[],attemptHistory:[],allAttempts:[],attemptedTestIds:new Set(['b']),currentRank:{icon:'🥉',name:'Bronze'},nextRank:{name:'Silver'},totalPoints:42,rankProgressPercent:84,pointsToNextRank:8,stats:{testsCompleted:2,avgScore:60,avgAccuracy:60},categories:[],liveTests:[],leaderboard:[{id:'leader',user_id:'other',full_name:'Class Leader',total_xp:650}],getRankForPoints:()=>({name:'Diamond',icon:'💠'}),RANKS:[],isLoadingMain:false};
-    const Page=load('src/app/dashboard/page.tsx',{
-        react:h.React,'react/jsx-runtime':jsx,'next/link':{default:'a'},'next/navigation':{useSearchParams:()=>new URLSearchParams()},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user:{uid:'u'},loading:false,logout(){}})},
-        '@/components/auth/LoginModal':{default:()=>null},'./useDashboard':{useDashboard:()=>state},'./DashboardTestList':{default:List},
-        './CccLeaderboard':{default:Board},'@/lib/ccc-catalog':ccc,
-        '@/components/learning/useLearning':{useLearning:()=>({data:null,error:'',refresh(){}}),practiceRequest(){}},'@/components/learning/ProgressChart':{default:()=>null},
-        './dashboard.module.css':{default:new Proxy({},{get:(_,key)=>key})},
-        './ccc-dashboard.module.css':{default:new Proxy({},{get:(_,key)=>key})},
-        './DashboardHighlights':{DashboardGreeting:()=>null,DailyProgress:()=>null,RankJourney:()=>null},
-        '@/lib/dashboard-highlights':load('src/lib/dashboard-highlights.ts',{}),
-    }).default;
-    let tree=h.render(Page);
-    const list=()=>nodes(tree).find(n=>n.type===List).props;
-    assert.equal(list().available.length,2);
-    assert.equal(nodes(tree).find(n=>n.props?.remaining===8).props.points,42,'Rank panel receives the original exam points');
-    const entry=nodes(tree).find(n=>n.props?.position===1);
-    assert.equal(entry.props.score,650);assert.equal(entry.props.rank,'Diamond');
-    const row=entry.type(entry.props);
-    assert.ok(text(row).includes('Class Leader'));assert.ok(text(row).includes('650'));assert.equal(row.props['data-place'],1);
-    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'30'}});tree=h.render(Page);assert.equal(list().available[0].id,'b');
-    nodes(tree).find(n=>n.props?.['aria-label']==='Attempt status').props.onChange({target:{value:'unattempted'}});tree=h.render(Page);assert.equal(list().available.length,0);
-    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'all'}});tree=h.render(Page);assert.equal(list().available[0].id,'a');
-    nodes(tree).find(n=>n.props?.['aria-label']==='Search tests').props.onChange({target:{value:'does not exist'}});tree=h.render(Page);assert.equal(list().available.length,0);
-    nodes(tree).find(n=>n.props?.['aria-label']==='Clear search').props.onClick();tree=h.render(Page);
-    assert.equal(list().available[0].id,'a','Clearing search retains the selected completion filter');
-    assert.equal(state.totalPoints,42);assert.equal(state.stats.testsCompleted,2);
+test('Daily 10 asks before using questions from a wider scope', async () => {
+    const h = harness(), calls = [];
+    const preference = { mode: 'topic', course: 'olevel', subject: 'web-design', topic: 'Forms' };
+    const fallback = { preference: { mode: 'subject', course: 'olevel', subject: 'web-design' }, label: 'Web Design', count: 20 };
+    const session = {
+        id: '2026-11-23', kind: 'daily', day: '2026-11-23', status: 'in_progress', index: 0, answers: {},
+        preference, fallbackPreference: fallback.preference,
+        questions: [{ id: 'q1', text: 'Question 1', category: 'Web Design', topic: 'Forms', options: [] }],
+    };
+    const Page = dailyPracticePage(h, calls, body =>
+        body.fallback ? session : { needsFallback: true, preference, available: 3, fallback });
+    h.render(Page);
+    await flush();
+    let tree = h.render(Page);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].fallback, undefined);
+    assert.match(text(tree), /There are 3 questions available for Forms/);
+    const include = nodes(tree).find(node => node.type === 'button' && text(node).includes('Include related questions'));
+    include.props.onClick();
+    h.render(Page);
+    await flush();
+    tree = h.render(Page);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].fallback, fallback.preference);
+    assert.match(text(tree), /QUESTION 1 OF 1/);
+    assert.match(text(tree), /Includes related questions from/);
+});
 
-    state.availableTests = ccc.CCC_TESTS;
-    state.simpleTests = [{ id: 'old-python', title: 'Python practice', category: 'Python', is_active: true }];
-    tree=h.render(Page);
-    assert.equal(list().available.length,16,'The CCC catalog preserves the legacy test fallback');
-    assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,false);
-    nodes(tree).find(n=>n.type==='button'&&text(n).trim().endsWith(' CCC')).props.onClick();tree=h.render(Page);
-    const testGroups=()=>nodes(tree).filter(n=>n.type===List).map(n=>n.props.available.length);
-    assert.equal(testGroups().join(','),'10,5');
+test('course views isolate tests and progress while retaining older attempts and exam points', () => {
+    const h = harness(), List = () => null, Board = () => null, Preference = () => null;
+    const ccc = load('src/lib/ccc-catalog.ts', {});
+    const courseMapping = load('src/lib/learning-courses.ts', {});
+    const student = { uid: 'u' };
+    const preference = { mode: 'topic', course: 'olevel', subject: 'python', topic: 'Loops' };
+    const cccId = ccc.CCC_CHAPTER_TESTS[0].id;
+    const testRows = [
+        { id: 'a', title: 'HTML chapter 1', category: 'Web Design', mode: 'PRACTICE', duration_minutes: 80 },
+        { id: 'b', title: 'Python chapter 2', category: 'Python', mode: 'PRACTICE', duration_minutes: 30 },
+        { id: 'iot-1', title: 'M4-R5 IoT test', mode: 'PRACTICE', duration_minutes: 50 },
+        ...ccc.CCC_TESTS,
+    ];
+    const history = [
+        { id: 'ccc-older', test_id: cccId, test_title: 'Computer Fundamentals', total_marks: 20, score: 18, accuracy: 90, status: 'SUBMITTED', submitted_at: '2026-11-24' },
+        { id: 'python-older', test_id: 'b', test_title: 'Python chapter 2', category: 'Python', total_marks: 50, score: 30, accuracy: 75, status: 'SUBMITTED', submitted_at: '2026-11-23' },
+    ];
+    const state = {
+        profile: { full_name: 'Student' }, availableTests: testRows, lockedTests: [], simpleTests: [],
+        attemptHistory: history, allAttempts: [], attemptedTestIds: new Set(['b', cccId]),
+        currentRank: { name: 'Bronze' }, nextRank: { name: 'Silver' }, totalPoints: 42,
+        rankProgressPercent: 84, pointsToNextRank: 8,
+        stats: { testsCompleted: 2, avgScore: 60, avgAccuracy: 60 },
+        categories: [], liveTests: [], leaderboard: [], getRankForPoints: () => ({ name: 'Diamond', icon: 'Diamond' }),
+        ownExamRank: { user_id: student.uid, total_xp: 42, track_rank: 26 }, RANKS: [], isLoadingMain: false,
+    };
+    const styles = { default: new Proxy({}, { get: (_, key) => key }) };
+    const params = new URLSearchParams();
+    const Page = load('src/app/dashboard/page.tsx', {
+        react: h.React, 'react/jsx-runtime': jsx, 'next/link': { default: 'a' }, 'next/navigation': { useSearchParams: () => params, useRouter: () => ({ replace() {} }) },
+        'lucide-react': icons, '@/context/AuthContext': { useAuth: () => ({ user: student, loading: false, logout() {} }) },
+        '@/components/auth/LoginModal': { default: () => null }, './useDashboard': { useDashboard: () => state }, './DashboardTestList': { default: List },
+        './CourseLeaderboard': { default: Board }, '@/lib/ccc-catalog': ccc, '@/lib/learning-courses': courseMapping,
+        '@/components/learning/DailyPracticePreference': { default: Preference },
+        '@/components/learning/useLearning': { useLearning: () => ({ data: { dailyPreference: preference, completedDays: [], topics: [], recent: [], bookmarks: [] }, error: '', refresh() {} }), practiceRequest() {} },
+        '@/components/learning/ProgressChart': { default: () => null },
+        './dashboard.module.css': styles, './ccc-dashboard.module.css': styles,
+        './DashboardHighlights': { DashboardGreeting: () => null, DailyProgress: () => null, RankJourney: () => null },
+        '@/lib/dashboard-highlights': load('src/lib/dashboard-highlights.ts', {}),
+    }).default;
+    let tree = h.render(Page);
+    const list = () => nodes(tree).find(node => node.type === List).props;
+    const change = (label, value) => {
+        nodes(tree).find(node => node.props?.['aria-label'] === label).props.onChange({ target: { value } });
+        tree = h.render(Page);
+    };
+    const click = label => {
+        nodes(tree).find(node => node.type === 'button' && (node.props?.['aria-label'] === label || text(node).trim().startsWith(label))).props.onClick();
+        tree = h.render(Page);
+    };
+    assert.equal(list().available.length, 3);
+    assert.equal(nodes(tree).find(node => node.props?.remaining === 8).props.points, 42);
+    assert.equal(nodes(tree).find(node => node.type === Board).props.ownRank.track_rank, 26);
+    assert.ok(nodes(tree).some(node => node.props?.href === '/review/python-older'));
+    assert.ok(!nodes(tree).some(node => node.props?.href === '/review/ccc-older'));
+    click('IoT');
+    assert.equal(list().available[0].id, 'iot-1');
+    click('All subjects');
+    change('Maximum duration', '30');
+    assert.equal(list().available[0].id, 'b');
+    change('Attempt status', 'unattempted');
+    assert.equal(list().available.length, 0);
+    change('Maximum duration', 'all');
+    change('Search tests', 'html');
+    assert.equal(list().available[0].id, 'a');
+    click('Clear search');
+
+    click('CCC');
+    const groups = () => nodes(tree).filter(node => node.type === List).map(node => node.props.available.length).join(',');
+    assert.equal(groups(), '10,5');
     assert.ok(text(tree).includes('CCC Chapter Tests'));
     assert.ok(text(tree).includes('CCC Full Mock Tests'));
-    assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,true);
-    assert.ok(nodes(tree).some(n=>n.props?.href===ccc.CCC_SYLLABUS_URL));
-    assert.ok(nodes(tree).some(n=>n.props?.href==='#ccc-leaderboard'));
-    assert.ok(nodes(tree).some(n=>n.props?.['aria-label']==='Student leaderboard'));
-    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'60'}});tree=h.render(Page);
-    assert.equal(testGroups().join(','),'10','The duration filter hides 90-minute mocks');
-    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'90'}});tree=h.render(Page);
-    assert.equal(testGroups().join(','),'10,5','The 90-minute filter includes both CCC groups');
-    nodes(tree).find(n=>n.props?.['aria-label']==='Search tests').props.onChange({target:{value:'calc'}});tree=h.render(Page);
-    assert.equal(testGroups().join(','),'1','The search filter applies to both CCC groups');
+    assert.equal(nodes(tree).find(node => node.type === Board).props.course, 'ccc');
+    assert.equal(nodes(tree).find(node => node.type === Preference).props.preference, preference);
+    assert.ok(nodes(tree).some(node => node.props?.href === ccc.CCC_SYLLABUS_URL));
+    assert.ok(nodes(tree).some(node => node.props?.href === '#ccc-leaderboard'));
+    assert.ok(nodes(tree).some(node => node.props?.href === '/review/ccc-older'));
+    assert.ok(!nodes(tree).some(node => node.props?.href === '/review/python-older'));
+    assert.ok(text(tree).includes('90%'), 'The original 20-question attempt keeps its original percentage');
+    change('Maximum duration', '60');
+    assert.equal(groups(), '10');
+    change('Maximum duration', '90');
+    assert.equal(groups(), '10,5');
+    change('Search tests', 'calc');
+    assert.equal(groups(), '1');
+    assert.equal(state.totalPoints, 42);
+    assert.equal(history[0].total_marks, 20);
+});
+
+test('O Level personal rank remains visible beyond the top ten without merging CCC ranks', () => {
+    const Ccc = () => null;
+    const CourseBoard = load('src/app/dashboard/CourseLeaderboard.tsx', {
+        'react/jsx-runtime': jsx, 'lucide-react': icons, './CccLeaderboard': { default: Ccc },
+        './dashboard.module.css': { default: {} }, './ccc-dashboard.module.css': { default: {} },
+    }).default;
+    const ownRank = { user_id: 'u', track_rank: 26, total_xp: 42 };
+    const props = { ownRank, user: { uid: 'u' }, rows: [], getRankForPoints: () => ({ name: 'Bronze', icon: '' }) };
+    assert.ok(text(CourseBoard({ ...props, course: 'olevel' })).includes('My rank #26'));
+    assert.equal(CourseBoard({ ...props, course: 'ccc' }).type, Ccc);
 });
 
 test('CCC rankings paginate authenticated results and offer retry without losing visible ranks',async()=>{
@@ -124,7 +208,7 @@ test('CCC rankings paginate authenticated results and offer retry without losing
         return{ok:true,json:async()=>({entries:[second],nextCursor:null,yourEntry:me})};
     }}).default;
     const user={uid:'student',getIdToken:async()=> 'test-token'};
-    const component=nodes(Board({user,expanded:true,onOpen(){}})).find(node=>node.props?.user===user);
+    const component=nodes(Board({user})).find(node=>node.props?.user===user);
     const render=()=>h.render(()=>component.type(component.props));
     let tree=render();
     assert.ok(text(tree).includes('Loading CCC ranks'));
