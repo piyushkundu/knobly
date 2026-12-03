@@ -122,3 +122,28 @@
     .courseIcon svg { width: 16px; height: 16px; }
     .courseSelected { display: none; }
 }
+
+.leaderboardBody > .leaderList { margin-top: 13px; }
+.card.cccCourseBoard { border-color: #b9dcd3; }
+.cccCourseBoard .leaderboardHeader {
+    background: linear-gradient(130deg, #f1fbf7, #def5ee);
+    border-color: #c9e7df;
+}
+.cccCourseBoard .leaderboardHeader h2 { color: #124f43; }
+.cccCourseBoard .trophyTile { background: #096552; border-color: #74b9a8; box-shadow: 0 4px 12px #125f4b30; }
+.cccCourseBoard .leagueTabs { background: #edf7f4; border-color: #d7ebe5; }
+.cccCourseBoard .leagueTabs button[aria-pressed="true"] { color: #075842; }
+.weeklyRankStats { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; margin-top: 4px; color: #675975; font-size: 10px; font-weight: 650; }
+.weeklyRankStats > span { display: inline-flex; align-items: center; gap: 3px; }
+.practiceHistoryActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; }
+.practiceHistoryActions a { display: inline-flex; align-items: center; gap: 3px; color: #6743aa; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 800px) {
+    .sidebar > .leaderboardCard { grid-column: 1 / -1; }
+}
+
+.itToolsMockGroup { border-top: 1px solid #dceaf2; padding-top: 15px; }
+.itToolsMockHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 13px; }
+.itToolsMockHeader h3 { color: #164563; font-size: 15px; font-weight: 800; }
+.itToolsMockHeader p { color: #405e70; font-size: 11px; margin-top: 3px; }
+.itToolsMockHeader a { display: inline-flex; align-items: center; gap: 5px; color: #075985; font-size: 11px; font-weight: 750; }
+.itToolsMockHeader a:hover { text-decoration: underline; }

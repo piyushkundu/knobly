@@ -18,7 +18,7 @@ import {
   type ReviewTest,
 } from "./review-model";
 import { htmlOptionHindi } from "./html-test-option-language";
-import { getCccTest } from "./ccc-catalog";
+import { getBundledExam } from "./bundled-exams";
 import { cccExamRequest } from "./ccc-client";
 
 async function loadCccReview(attemptId: string, getIdToken?: (forceRefresh?: boolean) => Promise<string>) {
@@ -50,7 +50,7 @@ export async function loadCompletedReview(
     )
   )
     throw Error("Complete this test before opening its answer review.");
-  if (getCccTest(attempt.test_id)) return loadCccReview(attemptId, getIdToken);
+  if (getBundledExam(attempt.test_id)) return loadCccReview(attemptId, getIdToken);
   const [testSnapshot, responsesSnapshot, questionsSnapshot] =
     await Promise.all([
       getDoc(doc(db, "exam_tests", attempt.test_id)),

@@ -2,7 +2,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
-import { CCC_TESTS, getCccTest } from '@/lib/ccc-catalog';
+import { getCccTest } from '@/lib/ccc-catalog';
+import { BUNDLED_EXAMS, getBundledExam } from '@/lib/bundled-exams';
 import { cccExamRequest } from '@/lib/ccc-client';
 import {
     collection, getDocs, getDoc, doc, setDoc, updateDoc,
@@ -41,8 +42,8 @@ export function useDashboard() {
     const [activeLevelId, setActiveLevelId] = useState<string | null>(null);
     const [fetchedTests, setAvailableTests] = useState<ExamTest[]>([]);
     const availableTests = useMemo<ExamTest[]>(() => [
-        ...fetchedTests.filter(test => !getCccTest(test.id)),
-        ...CCC_TESTS,
+        ...fetchedTests.filter(test => !getBundledExam(test.id)),
+        ...BUNDLED_EXAMS,
     ], [fetchedTests]);
     const [lockedTests, setLockedTests] = useState<ExamTest[]>([]);
     const [liveTests, setLiveTests] = useState<ExamTest[]>([]);
@@ -185,7 +186,7 @@ export function useDashboard() {
             });
             const sorter = (a: ExamTest, b: ExamTest) => (a.level_no || 1) - (b.level_no || 1);
             setAvailableTests(unlocked.sort(sorter));
-            setLockedTests(locked.filter(test => !getCccTest(test.id)).sort(sorter));
+            setLockedTests(locked.filter(test => !getBundledExam(test.id)).sort(sorter));
             return tests;
         } catch (e) { console.error('loadTests error:', e); }
     }
@@ -313,7 +314,7 @@ export function useDashboard() {
             attempts.sort((a: any, b: any) => new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime());
             const testMap: Record<string, any> = {};
             activeTests.forEach(t => testMap[t.id] = t);
-            CCC_TESTS.forEach(test => { testMap[test.id] = test; });
+            BUNDLED_EXAMS.forEach(test => { testMap[test.id] = test; });
 
             // Resolve retired tests so old attempts stay visible under the right course.
             const missingIds = [...new Set(attempts.map((r: any) => r.test_id).filter((id: string) => id && !testMap[id]))];

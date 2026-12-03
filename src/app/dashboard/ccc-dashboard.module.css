@@ -53,6 +53,7 @@
 .boardHeader p { margin-top: 5px; font-size: 12px; line-height: 1.55; color: #365e55; }
 .trophy { display: grid; flex: 0 0 43px; height: 43px; place-items: center; border-radius: 13px; background: #096552; color: #fff; }
 .ranks { display: grid; gap: 12px; padding: 16px; }
+.ranks[data-embedded="true"] { padding: 0; }
 .rankList { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .rankRow {
     display: grid;

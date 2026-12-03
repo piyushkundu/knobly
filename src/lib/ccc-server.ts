@@ -4,6 +4,8 @@ import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { getAdminAuth, getAdminDb } from './firebase-admin';
 import { CCC_TOTAL_MARKS, getCccTest } from './ccc-catalog';
 import { cccQuestions } from './ccc-bank';
+import { getBundledExam } from './bundled-exams';
+import { itToolsMockQuestions } from './it-tools-mock-bank';
 import { cccBestScores, scoreCccAttempt, type CccResponses } from './ccc-scoring';
 import type { ExamOutcome } from './exam-transition';
 import { getCccPreviewAuth, isCccLocalPreview } from './ccc-local-preview';
@@ -70,19 +72,23 @@ function readAttemptId(id: unknown, preview: boolean): string {
 }
 
 function testFor(id: unknown) {
-    const test = typeof id === 'string' ? getCccTest(id) : undefined;
-    if (!test) throw new CccRequestError('CCC test not found.', 404);
+    const test = typeof id === 'string' ? getBundledExam(id) : undefined;
+    if (!test) throw new CccRequestError('Practice test not found.', 404);
     return test;
+}
+
+function examQuestions(test: ReturnType<typeof testFor>, reveal = false) {
+    return 'kind' in test ? cccQuestions(test, reveal) : itToolsMockQuestions(test, reveal);
 }
 
 export function cccPaper(id: string) {
     const test = testFor(id);
-    return { questions: cccQuestions(test) };
+    return { questions: examQuestions(test) };
 }
 
 export async function startCccAttempt(uid: string, testId: unknown, order: unknown, preview = false) {
     const test = testFor(testId);
-    const questions = cccQuestions(test);
+    const questions = examQuestions(test);
     const ids = new Set(questions.map(question => question.id));
     if (!Array.isArray(order) || order.length !== ids.size || new Set(order).size !== ids.size ||
         !order.every(id => typeof id === 'string' && ids.has(id))) {
@@ -118,7 +124,7 @@ function ownedAttempt(data: CccAttempt | undefined, uid: string): CccAttempt {
 
 function attemptedQuestions(data: CccAttempt, reveal: boolean) {
     const ids = new Set(data.question_order);
-    return cccQuestions(testFor(data.test_id), reveal).filter(question => ids.has(question.id));
+    return examQuestions(testFor(data.test_id), reveal).filter(question => ids.has(question.id));
 }
 
 function attemptRecord(data: CccAttempt, id: string) {
@@ -184,9 +190,11 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
         const now = Date.now();
         const status = auto || now >= data.deadline ? 'AUTO_SUBMITTED' : 'SUBMITTED';
         const result = scoreCccAttempt(attemptedQuestions(data, true), data.responses || {}, status);
-        const rankId = rankDocId(uid);
-        const ranked = cccBestScores(store.ranks.get(rankId)?.best, data.test_id, result.score);
-        store.ranks.set(rankId, { ...ranked, name: displayName(name) || 'Student' });
+        if (getCccTest(data.test_id)) {
+            const rankId = rankDocId(uid);
+            const ranked = cccBestScores(store.ranks.get(rankId)?.best, data.test_id, result.score);
+            store.ranks.set(rankId, { ...ranked, name: displayName(name) || 'Student' });
+        }
         data.result = result;
         data.submitted_at = new Date(now).toISOString();
         return result;
@@ -196,15 +204,15 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
     const privateAttempt = db.collection(attemptsCollection).doc(attemptId);
     const attempt = db.collection('exam_attempts').doc(attemptId);
     const rankRef = db.collection(scoresCollection).doc(rankDocId(uid));
-    const profile = await db.collection('profiles').doc(uid).get();
-    const safeName = displayName(profile.get('full_name')) || displayName(name) || 'Student';
     return db.runTransaction(async transaction => {
         const data = ownedAttempt((await transaction.get(privateAttempt)).data() as CccAttempt | undefined, uid);
         if (data.result) return data.result;
 
         const test = testFor(data.test_id);
         const questions = attemptedQuestions(data, true);
-        const [rank, ...saved] = await transaction.getAll(rankRef, ...questions.map(question =>
+        const profileRef = db.collection('profiles').doc(uid);
+        const [rank, profile] = 'kind' in test ? await transaction.getAll(rankRef, profileRef) : [];
+        const saved = await transaction.getAll(...questions.map(question =>
             db.collection('exam_responses').doc(`${attemptId}_${question.id}`)));
         const responses: CccResponses = {};
         saved.forEach((snapshot, index) => {
@@ -218,10 +226,13 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
         const now = Date.now();
         const status = auto || now >= data.deadline ? 'AUTO_SUBMITTED' : 'SUBMITTED';
         const result = scoreCccAttempt(questions, responses, status);
-        const ranked = cccBestScores(rank.get('best'), test.id, result.score);
         const submitted_at = new Date(now).toISOString();
 
-        transaction.set(rankRef, { ...ranked, name: safeName });
+        if (rank && profile) {
+            const ranked = cccBestScores(rank.get('best'), test.id, result.score);
+            const safeName = displayName(profile.get('full_name')) || displayName(name) || 'Student';
+            transaction.set(rankRef, { ...ranked, name: safeName });
+        }
         transaction.update(privateAttempt, { result, responses, submitted_at });
         transaction.update(attempt, {
             status, submitted_at, score: result.score, accuracy: result.accuracy,

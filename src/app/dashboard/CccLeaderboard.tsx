@@ -49,7 +49,7 @@ function RankRow({ entry }: { entry: RankEntry }) {
     );
 }
 
-function CccRanks({ user }: { user: User }) {
+function CccRanks({ user, embedded = false }: { user: User; embedded?: boolean }) {
     const [pages, setPages] = useState<RankPage[]>([]);
     const [request, setRequest] = useState<{ cursor: string | null }>({ cursor: null });
     const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ function CccRanks({ user }: { user: User }) {
     const yourEntry = latestPage?.yourEntry;
 
     return (
-        <div className={styles.ranks}>
+        <div className={styles.ranks} data-embedded={embedded || undefined}>
             {latestPage?.preview && <p className={styles.status}>Local preview rankings</p>}
             {latestPage && (
                 <div className={styles.yourRank}>
@@ -114,7 +114,8 @@ function CccRanks({ user }: { user: User }) {
     );
 }
 
-export default function CccLeaderboard({ user }: { user: User }) {
+export default function CccLeaderboard({ user, embedded = false }: { user: User; embedded?: boolean }) {
+    if (embedded) return <CccRanks key={user.uid} user={user} embedded />;
     return (
         <section id="ccc-leaderboard" className={styles.board} aria-labelledby="ccc-leaderboard-title">
             <header className={styles.boardHeader}>

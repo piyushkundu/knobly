@@ -81,8 +81,11 @@
     overflow-wrap: anywhere;
 }
 
-.scopeNote small {
-    display: block;
-    font-size: 11px;
-    margin-top: 4px;
+.previewNote {
+    padding: 7px 12px;
+    background: #fff7e1;
+    color: #714c11;
+    font-size: 12px;
+    font-weight: 650;
+    text-align: center;
 }

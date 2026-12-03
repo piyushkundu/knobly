@@ -29,16 +29,20 @@ function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);if(!tree|
 const text=tree=>Array.isArray(tree)?tree.map(text).join(''):tree&&typeof tree==='object'?text(tree.props?.children):tree??'';
 const icons=new Proxy({},{get:()=>()=>null});
 
-const dailyPracticePage = (h, calls, practiceRequest) => {
+const DailyBooksControl = () => null;
+const dailyPracticePage = (h, calls, practiceRequest, search = '') => {
     const user = { uid: 'student' };
     return load('src/components/learning/PracticeClient.tsx',{
-        react:h.React,'react/jsx-runtime':jsx,'next/navigation':{useRouter:()=>({push:url=>calls.push({url})}),useSearchParams:()=>new URLSearchParams()},
+        react:h.React,'react/jsx-runtime':jsx,'next/navigation':{useRouter:()=>({push:url=>calls.push({url})}),useSearchParams:()=>new URLSearchParams(search)},
         'next/link':{default:'a'},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user,loading:false})},
         '@/components/auth/LoginModal':{default:()=>null},'@/components/exam/OptionText':{default:()=>null},'./QuestionBookmark':{default:()=>null},
-        '@/lib/learning-practice':{dailyPreferenceLabel: preference => preference.topic ?? preference.course ?? 'Mixed'},
-        './DailyPracticePreference':{default:()=>null},
+        '@/lib/learning-courses':load('src/lib/learning-courses.ts', {}),
+        './DailyPracticePreference':{default:DailyBooksControl, dailyBooksLabel: books => books.join(' · ')},
         './learning.module.css':{default:new Proxy({},{get:(_,key)=>key})},
-        './useLearning':{practiceRequest: async (_, body) => { calls.push(body); return practiceRequest(body); }},
+        './useLearning':{practiceRequest: async (_, body, query) => {
+            calls.push(body ?? { query: Object.fromEntries(query) });
+            return practiceRequest(body, query);
+        }},
     },{URLSearchParams,setTimeout:h.setTimeout,clearTimeout:h.clearTimeout,window:{addEventListener(){},removeEventListener(){},confirm:()=>true}}).default;
 };
 
@@ -58,51 +62,87 @@ test('practice autosaves the latest answers, resumes its saved index and does no
     assert.ok(nodes(tree).some(n=>n.props?.className==='chip'&&text(n)==='Saved'));
     nodes(tree).find(n=>n.type==='button'&&text(n)==='Clear this answer').props.onClick();tree=h.render(Page);h.tick();await flush();
     assert.equal(Object.keys(calls.at(-1).answers).length,0);pendingDrafts.shift()({});await flush();tree=h.render(Page);
-    const leave=nodes(tree).find(n=>n.props?.href==='/dashboard'&&n.props.onClick);let prevented=false;
+    assert.equal(calls.find(call => call.action === 'start').course, 'olevel');
+    assert.equal(calls.at(-1).course, 'olevel');
+    const leave=nodes(tree).find(n=>n.props?.href==='/dashboard?course=olevel'&&n.props.onClick);let prevented=false;
     const leaving=leave.props.onClick({preventDefault(){prevented=true;}});await flush();assert.equal(prevented,true);assert.ok(!calls.some(c=>c.url));
-    pendingDrafts.shift()({});await leaving;assert.equal(calls.at(-1).url,'/dashboard');
+    pendingDrafts.shift()({});await leaving;assert.equal(calls.at(-1).url,'/dashboard?course=olevel');
 });
 
-test('Daily 10 asks before using questions from a wider scope', async () => {
+test('O Level Daily 10 shows a shortage and waits for an explicit book edit', async () => {
     const h = harness(), calls = [];
-    const preference = { mode: 'topic', course: 'olevel', subject: 'web-design', topic: 'Forms' };
-    const fallback = { preference: { mode: 'subject', course: 'olevel', subject: 'web-design' }, label: 'Web Design', count: 20 };
-    const session = {
+    const books = ['web-design'];
+    const completeSet = {
         id: '2026-11-23', kind: 'daily', day: '2026-11-23', status: 'in_progress', index: 0, answers: {},
-        preference, fallbackPreference: fallback.preference,
+        course: 'olevel', books: ['web-design', 'python'],
         questions: [{ id: 'q1', text: 'Question 1', category: 'Web Design', topic: 'Forms', options: [] }],
     };
-    const Page = dailyPracticePage(h, calls, body =>
-        body.fallback ? session : { needsFallback: true, preference, available: 3, fallback });
+    const Page = dailyPracticePage(h, calls, () => calls.length === 1
+        ? { needsQuestions: true, course: 'olevel', available: 3, required: 10, books }
+        : completeSet, 'course=olevel');
     h.render(Page);
     await flush();
     let tree = h.render(Page);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].fallback, undefined);
-    assert.match(text(tree), /There are 3 questions available for Forms/);
-    const include = nodes(tree).find(node => node.type === 'button' && text(node).includes('Include related questions'));
-    include.props.onClick();
+    assert.match(text(tree), /3 of 10 questions available for your selected books/);
+    const editor = nodes(tree).find(node => node.type === DailyBooksControl);
+    assert.deepEqual(editor.props.books, books);
+    editor.props.onSaved();
     h.render(Page);
     await flush();
     tree = h.render(Page);
     assert.equal(calls.length, 2);
-    assert.equal(calls[1].fallback, fallback.preference);
+    for (const request of calls) {
+        assert.equal(request.course, 'olevel');
+        assert.equal(request.fallback, undefined);
+    }
     assert.match(text(tree), /QUESTION 1 OF 1/);
-    assert.match(text(tree), /Includes related questions from/);
+    assert.match(text(tree), /web-design · python/);
+});
+
+test('completed Daily 10 review loads the original session without starting a new set', async () => {
+    const h = harness(), calls = [];
+    const Page = dailyPracticePage(h, calls, () => ({
+        id: '2026-11-23_ccc', kind: 'daily', day: '2026-11-23', status: 'completed',
+        index: 0, answers: { q1: 'a1' }, score: 1, course: 'ccc', localPreview: true,
+        questions: [{ id: 'q1', correctOptionId: 'a1', text: 'Question 1', options: [{ id: 'a1', text: 'A' }] }],
+    }), 'course=ccc&review=2026-11-23_ccc');
+    h.render(Page);
+    await flush();
+    const tree = h.render(Page);
+    assert.deepEqual(calls, [{ query: { session: '2026-11-23_ccc', course: 'ccc' } }]);
+    assert.match(text(tree), /CCC Daily 10/);
+    assert.match(text(tree), /Local Daily 10 preview · Practice on this device\/session/);
+    assert.ok(nodes(tree).some(node => node.props?.href === '/practice?mode=wrong&course=ccc'));
 });
 
 test('course views isolate tests and progress while retaining older attempts and exam points', () => {
     const h = harness(), List = () => null, Board = () => null, Preference = () => null;
     const ccc = load('src/lib/ccc-catalog.ts', {});
+    const itTools = load('src/lib/it-tools-mocks.ts', {});
+    const bundled = load('src/lib/bundled-exams.ts', { './ccc-catalog': ccc, './it-tools-mocks': itTools });
     const courseMapping = load('src/lib/learning-courses.ts', {});
     const student = { uid: 'u' };
-    const preference = { mode: 'topic', course: 'olevel', subject: 'python', topic: 'Loops' };
+    const books = ['python', 'web-design'];
     const cccId = ccc.CCC_CHAPTER_TESTS[0].id;
+    const olevelWeekly = [{ id: 'o1', name: 'O Level learner', days: ['2026-12-01'], score: 7, rank: 1, streak: 1 }];
+    const cccWeekly = [{ id: 'c1', name: 'CCC learner', days: ['2026-12-01', '2026-12-02'], score: 18, rank: 1, streak: 2 }];
+    const cccOwnWeekly = { days: ['2026-12-01'], score: 5, rank: 23, streak: 1 };
+    const learningFor = (course) => ({
+        completedDays: [], topics: [], recent: [], bookmarks: [], course,
+        ...(course === 'ccc' ? { weekly: cccWeekly, ownWeekly: cccOwnWeekly, streak: 1, recent: [
+            { id: 'ccc-today', kind: 'daily', day: '2026-12-03', status: 'in_progress', answered: 3, total: 10, course },
+            { id: 'ccc-earlier', kind: 'daily', day: '2026-12-02', status: 'completed', score: 8, total: 10, course },
+            { id: 'wrong-earlier', kind: 'wrong', day: '2026-12-02', status: 'completed', score: 3, total: 3, course },
+        ] }
+            : { weekly: olevelWeekly, dailyBooks: books, daily: { books, answered: 2, total: 10 } }),
+    });
     const testRows = [
         { id: 'a', title: 'HTML chapter 1', category: 'Web Design', mode: 'PRACTICE', duration_minutes: 80 },
         { id: 'b', title: 'Python chapter 2', category: 'Python', mode: 'PRACTICE', duration_minutes: 30 },
         { id: 'iot-1', title: 'M4-R5 IoT test', mode: 'PRACTICE', duration_minutes: 50 },
         ...ccc.CCC_TESTS,
+        ...itTools.IT_TOOLS_MOCKS,
     ];
     const history = [
         { id: 'ccc-older', test_id: cccId, test_title: 'Computer Fundamentals', total_marks: 20, score: 18, accuracy: 90, status: 'SUBMITTED', submitted_at: '2026-11-24' },
@@ -124,8 +164,9 @@ test('course views isolate tests and progress while retaining older attempts and
         'lucide-react': icons, '@/context/AuthContext': { useAuth: () => ({ user: student, loading: false, logout() {} }) },
         '@/components/auth/LoginModal': { default: () => null }, './useDashboard': { useDashboard: () => state }, './DashboardTestList': { default: List },
         './CourseLeaderboard': { default: Board }, '@/lib/ccc-catalog': ccc, '@/lib/learning-courses': courseMapping,
+        '@/lib/bundled-exams': bundled, '@/lib/it-tools-mocks': itTools,
         '@/components/learning/DailyPracticePreference': { default: Preference },
-        '@/components/learning/useLearning': { useLearning: () => ({ data: { dailyPreference: preference, completedDays: [], topics: [], recent: [], bookmarks: [] }, error: '', refresh() {} }), practiceRequest() {} },
+        '@/components/learning/useLearning': { useLearning: (_, course) => ({ data: learningFor(course), error: '', refresh() {} }), practiceRequest() {} },
         '@/components/learning/ProgressChart': { default: () => null },
         './dashboard.module.css': styles, './ccc-dashboard.module.css': styles,
         './DashboardHighlights': { DashboardGreeting: () => null, DailyProgress: () => null, RankJourney: () => null },
@@ -142,8 +183,18 @@ test('course views isolate tests and progress while retaining older attempts and
         tree = h.render(Page);
     };
     assert.equal(list().available.length, 3);
+    assert.ok(text(tree).includes('IT Tools Full Mock Tests'));
+    const mocks = () => nodes(tree).filter(node => node.type === List).flatMap(node => node.props.available).filter(row => itTools.getItToolsMock(row.id));
+    assert.equal(mocks().length, 5);
+    click('IT Tools');
+    assert.equal(mocks().length, 5);
+    click('All subjects');
     assert.equal(nodes(tree).find(node => node.props?.remaining === 8).props.points, 42);
     assert.equal(nodes(tree).find(node => node.type === Board).props.ownRank.track_rank, 26);
+    assert.equal(nodes(tree).find(node => node.type === Board).props.weekly, olevelWeekly);
+    assert.equal(nodes(tree).find(node => node.type === Preference).props.books, books);
+    assert.equal(nodes(tree).find(node => node.type === Preference).props.todayBooks, books);
+    assert.ok(nodes(tree).some(node => node.props?.href === '/practice?course=olevel'));
     assert.ok(nodes(tree).some(node => node.props?.href === '/review/python-older'));
     assert.ok(!nodes(tree).some(node => node.props?.href === '/review/ccc-older'));
     click('IoT');
@@ -164,7 +215,15 @@ test('course views isolate tests and progress while retaining older attempts and
     assert.ok(text(tree).includes('CCC Chapter Tests'));
     assert.ok(text(tree).includes('CCC Full Mock Tests'));
     assert.equal(nodes(tree).find(node => node.type === Board).props.course, 'ccc');
-    assert.equal(nodes(tree).find(node => node.type === Preference).props.preference, preference);
+    assert.equal(nodes(tree).find(node => node.type === Board).props.weekly, cccWeekly);
+    assert.equal(nodes(tree).find(node => node.type === Board).props.ownWeekly, cccOwnWeekly);
+    assert.ok(!nodes(tree).some(node => node.type === Preference));
+    assert.ok(nodes(tree).some(node => node.props?.href === '/practice?course=ccc'));
+    assert.ok(nodes(tree).some(node => node.props?.href === '/practice?course=ccc&mode=wrong'));
+    assert.ok(!nodes(tree).some(node => node.props?.href?.includes('/practice?course=olevel')));
+    assert.ok(nodes(tree).some(node => node.props?.href === '/practice?review=ccc-earlier&course=ccc'));
+    assert.ok(!nodes(tree).some(node => node.props?.href?.includes('review=ccc-today')));
+    assert.ok(!nodes(tree).some(node => node.props?.href?.includes('review=wrong-earlier')));
     assert.ok(nodes(tree).some(node => node.props?.href === ccc.CCC_SYLLABUS_URL));
     assert.ok(nodes(tree).some(node => node.props?.href === '#ccc-leaderboard'));
     assert.ok(nodes(tree).some(node => node.props?.href === '/review/ccc-older'));
@@ -180,16 +239,35 @@ test('course views isolate tests and progress while retaining older attempts and
     assert.equal(history[0].total_marks, 20);
 });
 
-test('O Level personal rank remains visible beyond the top ten without merging CCC ranks', () => {
+test('course exam and weekly tabs show the matching personal rank and scores', () => {
+    const h = harness();
     const Ccc = () => null;
     const CourseBoard = load('src/app/dashboard/CourseLeaderboard.tsx', {
-        'react/jsx-runtime': jsx, 'lucide-react': icons, './CccLeaderboard': { default: Ccc },
+        react: h.React, 'react/jsx-runtime': jsx, 'lucide-react': icons, './CccLeaderboard': { default: Ccc },
+        '@/lib/learning-courses': load('src/lib/learning-courses.ts', {}),
         './dashboard.module.css': { default: {} }, './ccc-dashboard.module.css': { default: {} },
     }).default;
     const ownRank = { user_id: 'u', track_rank: 26, total_xp: 42 };
     const props = { ownRank, user: { uid: 'u' }, rows: [], getRankForPoints: () => ({ name: 'Bronze', icon: '' }) };
-    assert.ok(text(CourseBoard({ ...props, course: 'olevel' })).includes('My rank #26'));
-    assert.equal(CourseBoard({ ...props, course: 'ccc' }).type, Ccc);
+    const olevel = h.render(() => CourseBoard({ ...props, course: 'olevel' }));
+    const exam = nodes(olevel).find(node => typeof node.type === 'function' && node.props?.ownRank === ownRank);
+    assert.match(text(exam.type(exam.props)), /My rank #26/);
+
+    const ownWeekly = { rank: 29, score: 24, days: ['2026-12-01', '2026-12-02', '2026-12-03'] };
+    const weekly = [{ id: 'first', name: 'CCC learner', rank: 1, score: 28, streak: 3, days: ownWeekly.days }];
+    const cccBoard = () => CourseBoard({ ...props, course: 'ccc', weekly, ownWeekly, streak: 5 });
+    const cccExam = h.render(cccBoard);
+    assert.ok(nodes(cccExam).some(node => node.type === Ccc && node.props.embedded));
+    nodes(cccExam).find(node => node.type === 'button' && text(node) === 'This week').props.onClick();
+    const cccWeek = h.render(cccBoard);
+    assert.ok(!nodes(cccWeek).some(node => node.type === Ccc));
+    const weeklyBoard = nodes(cccWeek).find(node => typeof node.type === 'function' && node.props?.ownWeekly === ownWeekly);
+    const weeklyView = weeklyBoard.type(weeklyBoard.props);
+    assert.match(text(weeklyView), /My weekly rank #29/);
+    assert.match(text(weeklyView), /24 correct answers/);
+    assert.match(text(weeklyView), /CCC learner/);
+    const ownStats = nodes(weeklyView).find(node => typeof node.type === 'function' && node.props?.streak === 5);
+    assert.match(text(ownStats.type(ownStats.props)), /3 practice days5 day streak/);
 });
 
 test('CCC rankings paginate authenticated results and offer retry without losing visible ranks',async()=>{

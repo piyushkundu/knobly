@@ -1,4 +1,7 @@
-import { LEARNING_COURSE_LABELS, OLE_LEVEL_SUBJECTS, learningCourse, learningSubject, type LearningCourse } from './learning-courses';
+import {
+    LEARNING_COURSE_LABELS, OLE_LEVEL_SUBJECTS, learningCourse, learningSubject,
+    type LearningCourse, type LearningSubject,
+} from './learning-courses';
 
 export interface PracticeOption { id: string; text: string }
 export interface PracticeQuestion {
@@ -13,11 +16,50 @@ export interface PracticeSession {
     status: 'in_progress' | 'completed'; score?: number; completedAt?: string;
     preference?: DailyPreference;
     fallbackPreference?: DailyPreference;
+    course?: LearningCourse;
+    books?: DailyBooks;
 }
 export interface LearningProfile {
     weeklyGoal?: number; bookmarks?: string[]; questionProgress?: QuestionProgressMap;
     analysedAttempts?: string[]; completedDays?: string[]; analysedAt?: string;
     dailyPreference?: DailyPreference;
+    dailyBooks?: DailyBooks;
+    completedDaysByCourse?: Partial<Record<LearningCourse, string[]>>;
+}
+
+export type DailyBooks = LearningSubject[];
+
+export const DEFAULT_DAILY_BOOKS: DailyBooks = OLE_LEVEL_SUBJECTS.map(subject => subject.id);
+
+export function parseDailyBooks(value: unknown): DailyBooks | null {
+    if (!Array.isArray(value) || !value.length || value.length > DEFAULT_DAILY_BOOKS.length) return null;
+    const selected = new Set(value);
+    const books = DEFAULT_DAILY_BOOKS.filter(book => selected.has(book));
+    return books.length === value.length ? books : null;
+}
+
+export function questionBook(question: PracticeQuestion) {
+    return learningSubject(question.category, question.testTitle);
+}
+
+export function dailyBooksUsed(questions: PracticeQuestion[]): DailyBooks {
+    const books = new Set(questions.map(questionBook));
+    return DEFAULT_DAILY_BOOKS.filter(book => books.has(book));
+}
+
+export function questionsForCourse(pool: PracticeQuestion[], course: LearningCourse, books?: DailyBooks) {
+    return uniqueQuestions(pool).filter(question => {
+        if (learningCourse(question.category) !== course) return false;
+        const book = questionBook(question);
+        return course === 'ccc' || !books || (book !== null && books.includes(book));
+    });
+}
+
+export function sessionCourse(session: PracticeSession): LearningCourse | undefined {
+    if (session.course === 'ccc' || session.course === 'olevel') return session.course;
+    if (!session.questions.length) return undefined;
+    const first = learningCourse(session.questions[0].category);
+    return session.questions.every(question => learningCourse(question.category) === first) ? first : undefined;
 }
 
 export interface DailyPreference {
@@ -134,7 +176,7 @@ function hash(value: string): number {
 
 export function chooseScopedDailyQuestions(
     primary: PracticeQuestion[], related: PracticeQuestion[], progress: QuestionProgressMap,
-    recent: ReadonlySet<string>, seed: string, size = 10,
+    recent: ReadonlySet<string>, seed: string, size = 10, groupBy?: (question: PracticeQuestion) => string,
 ) {
     const seeded = (a: PracticeQuestion, b: PracticeQuestion) => hash(seed + a.id) - hash(seed + b.id) || a.id.localeCompare(b.id);
     const recentlySeen = (a: PracticeQuestion, b: PracticeQuestion) => Number(recent.has(a.id)) - Number(recent.has(b.id));
@@ -156,6 +198,17 @@ export function chooseScopedDailyQuestions(
             ids.add(question.id);
         }
     };
+    if (groupBy) {
+        const groups = new Set(chosen.map(groupBy));
+        const representative: PracticeQuestion[] = [];
+        for (const question of [...candidates].sort(spaced)) {
+            const key = groupBy(question);
+            if (groups.has(key)) continue;
+            representative.push(question);
+            groups.add(key);
+        }
+        add(representative, 'Practice: ');
+    }
     add(candidates, 'Practice: ');
     add(uniqueQuestions(related), 'Related practice: ');
     return chosen.sort(seeded);

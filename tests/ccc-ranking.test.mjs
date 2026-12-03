@@ -19,6 +19,14 @@ function load(file, dependencies = {}) {
 }
 
 const catalog = load('src/lib/ccc-catalog.ts');
+const itTools = load('src/lib/it-tools-mocks.ts');
+const bundled = load('src/lib/bundled-exams.ts', {'./ccc-catalog':catalog,'./it-tools-mocks':itTools});
+const mockBank = load('src/lib/it-tools-mock-bank.ts', {
+    'server-only': {}, './it-tools-mocks': itTools,
+    '@/data/it-tools-foundations-bank': load('src/data/it-tools-foundations-bank.ts'),
+    '@/data/it-tools-office-bank': load('src/data/it-tools-office-bank.ts'),
+    '@/data/it-tools-digital-bank': load('src/data/it-tools-digital-bank.ts'),
+});
 const bank = load('src/lib/ccc-bank.ts', {
     'server-only': {},
     '@/data/ccc-basics-bank': load('src/data/ccc-basics-bank.ts'),
@@ -166,6 +174,8 @@ function setup({ preview = false, adminUnavailable = false } = {}) {
         './ccc-catalog': catalog,
         './ccc-bank': bank,
         './ccc-scoring': scoring,
+        './bundled-exams': bundled,
+        './it-tools-mock-bank': mockBank,
     });
     const dependencies = {
         'next/server': { NextResponse: Response },
@@ -395,4 +405,78 @@ test('a saved 20-question chapter attempt still uses its original questions, mar
     assert.equal(review.test.total_marks, 20);
     assert.equal(review.test.duration_minutes, 18);
     assert.equal(review.questions.length, 20);
+});
+
+test('IT Tools mocks follow the M1-R5.1 blueprint with 500 distinct bilingual MCQs', async () => {
+    const topicCounts = {
+        'Computer Fundamentals': 5, 'Operating Systems': 5, 'LibreOffice Writer': 20, 'LibreOffice Calc': 20,
+        'LibreOffice Impress': 20, 'Internet and Networking': 13, 'Digital Communication and e-Governance': 7,
+        'Digital Financial Tools': 3, 'Cyber Safety': 4, 'Future Skills': 3,
+    };
+    const allIds = new Set(), allText = new Set(), state = setup();
+    assert.equal(itTools.IT_TOOLS_MOCKS.length, 5);
+    for (const mock of itTools.IT_TOOLS_MOCKS) {
+        assert.equal(mock.duration_minutes, 120);
+        assert.equal(mock.total_marks, 100);
+        const privateQuestions = mockBank.itToolsMockQuestions(mock, true);
+        assert.equal(privateQuestions.length, 100);
+        const response = await state.get(state.exam, 'test=' + mock.id);
+        assert.equal(response.status, 200);
+        const { questions } = await response.json();
+        assert.equal(questions.length, 100);
+        assert.ok(questions.every(q => q.exam_options.every(o => !o.is_correct) && !q.explanation));
+        const counts = {};
+        const correctPositions = [0, 0, 0, 0];
+        for (const q of privateQuestions) {
+            allIds.add(q.id);
+            allText.add(q.question_text.split(' | ')[0].trim().toLowerCase());
+            assert.match(q.question_text, / \| .*\p{Script=Devanagari}/u);
+            assert.equal(q.question_type, 'MCQ');
+            assert.equal(q.marks, 1);
+            assert.ok(q.explanation.trim());
+            assert.equal(q.exam_options.length, 4);
+            assert.equal(new Set(q.exam_options.map(o => o.option_text.trim().normalize())).size, 4);
+            assert.equal(q.exam_options.filter(o => o.is_correct).length, 1);
+            correctPositions[q.exam_options.findIndex(o => o.is_correct)]++;
+            counts[q.chapter] = (counts[q.chapter] || 0) + 1;
+        }
+        assert.deepEqual(counts, topicCounts);
+        assert.deepEqual(correctPositions, [25, 25, 25, 25]);
+    }
+    assert.equal(allIds.size, 500);
+    assert.equal(allText.size, 500);
+    assert.equal(mockBank.IT_TOOLS_MOCK_PRACTICE_POOL.length, 500);
+});
+
+test('IT Tools mock answers grade on the server and stay out of the CCC leaderboard', async () => {
+    for (const preview of [false, true]) {
+        const state = setup({ preview });
+        const ranksBefore = await (await state.get(state.ranks)).json();
+        const mock = itTools.IT_TOOLS_MOCKS[0];
+        const questions = mockBank.itToolsMockQuestions(mock, true);
+        const start = await state.post({ action: 'start', testId: mock.id, order: questions.map(q => q.id) });
+        assert.equal(start.status, 200);
+        const attempt = await start.json();
+        const q = questions[0], optionId = q.exam_options.find(o => o.is_correct).id;
+        if (preview) {
+            assert.equal((await state.post({ action: 'answer', attemptId: attempt.id, questionId: q.id, optionId })).status, 200);
+        } else {
+            const ref = 'exam_responses/' + attempt.id + '_' + q.id;
+            state.records.set(ref, { question_id: q.id, option_id: optionId });
+            state.updatedAt.set(ref, Date.now());
+        }
+        const result = await state.post({ action: 'submit', attemptId: attempt.id });
+        assert.equal(result.status, 200);
+        const summary = await result.json();
+        assert.equal(summary.score, 1);
+        assert.equal(summary.total, 100);
+        const review = await state.get(state.exam, 'review=' + attempt.id);
+        assert.equal(review.status, 200);
+        const savedReview = await review.json();
+        assert.equal(savedReview.test.category, 'IT TOOLS');
+        assert.ok(savedReview.questions[0].exam_options.some(o => o.is_correct));
+        assert.equal((await state.get(state.exam, 'review=' + attempt.id, 'other')).status, 404);
+        assert.deepEqual(await (await state.get(state.ranks)).json(), ranksBefore);
+        assert.ok(state.writes.every(path => !path.startsWith('ccc_ranked_scores/')));
+    }
 });

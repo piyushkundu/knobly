@@ -14,6 +14,8 @@ import ProgressChart from '@/components/learning/ProgressChart';
 import { DashboardGreeting, DailyProgress, RankJourney } from './DashboardHighlights';
 import { latestScoreComparison } from '@/lib/dashboard-highlights';
 import { CCC_CHAPTER_TESTS, CCC_MOCK_QUESTIONS, CCC_MOCK_TESTS, CCC_QUESTIONS_PER_TEST, CCC_SYLLABUS_URL, getCccTest } from '@/lib/ccc-catalog';
+import { getBundledExam } from '@/lib/bundled-exams';
+import { getItToolsMock, IT_TOOLS_MOCK_MINUTES, IT_TOOLS_MOCK_QUESTIONS, IT_TOOLS_SYLLABUS_URL } from '@/lib/it-tools-mocks';
 import { LEARNING_COURSE_LABELS, OLE_LEVEL_SUBJECTS, learningCourse, learningProgressSummary, learningSubject, type LearningCourse, type LearningSubject } from '@/lib/learning-courses';
 import styles from './dashboard.module.css';
 import cccStyles from './ccc-dashboard.module.css';
@@ -32,13 +34,19 @@ function Metric({ label, value, help, icon }: { label: string; value: string | n
     return <div className={styles.metric}><div className={styles.metricIcon}>{icon}</div><div><strong>{value}</strong><span>{label}</span></div><details className={styles.metricHelp}><summary aria-label={'About ' + label}><HelpCircle size={14}/></summary><p>{help}</p></details></div>;
 }
 export default function DashboardPage() {
-    const d = useDashboard(), { user, loading: authLoading, logout } = useAuth(), learning = useLearning(user);
-    const initialCourse = learningCourse(useSearchParams().get('subject'));
+    const d = useDashboard(), { user, loading: authLoading, logout } = useAuth();
+    const params = useSearchParams();
+    const requestedSubject = params.get('subject');
+    const initialCourse = learningCourse(params.get('course') ?? requestedSubject);
     const [courseChoice, setCourseChoice] = useState<{ initial: LearningCourse; selected: LearningCourse } | null>(null);
     const course = courseChoice?.initial === initialCourse ? courseChoice.selected : initialCourse;
-    const [subject, setSubject] = useState<LearningSubject | 'all'>('all');
+    const learning = useLearning(user, course);
+    const [subject, setSubject] = useState<LearningSubject | 'all'>(() =>
+        OLE_LEVEL_SUBJECTS.find(option => option.id === requestedSubject)?.id ?? 'all');
     const [search, setSearch] = useState(''), [status, setStatus] = useState('all'), [duration, setDuration] = useState('all');
-    const [analysing, setAnalysing] = useState(false), [analysisMessage, setAnalysisMessage] = useState(''), [actionError, setActionError] = useState('');
+    const [analysing, setAnalysing] = useState(false);
+    const [analysis, setAnalysis] = useState<{ course: LearningCourse; message: string } | null>(null);
+    const [actionFailure, setActionFailure] = useState<{ course: LearningCourse; message: string } | null>(null);
     const [showHistory, setShowHistory] = useState(false);
     const searchInput = useRef<HTMLInputElement>(null);
     const testResults = useRef<HTMLDivElement>(null);
@@ -52,6 +60,7 @@ export default function DashboardPage() {
     const tests = [...d.availableTests, ...d.lockedTests];
     const courseLabel = LEARNING_COURSE_LABELS[course];
     const cccSelected = course === 'ccc';
+    const practiceHref = '/practice?course=' + course;
     const testCourse = (test: { id?: string; category?: string }) => test.id && getCccTest(test.id)
         ? 'ccc' : learningCourse(test.category);
     const matches = (test: { id: string; title: string; category?: string; duration_minutes?: number }) =>
@@ -62,9 +71,11 @@ export default function DashboardPage() {
         (cccSelected || subject === 'all' || learningSubject(test.category, test.title) === subject);
     const available = d.availableTests.filter(matches);
     const locked = d.lockedTests.filter(matches);
-    const simple = tests.some(test => testCourse(test) === course && !getCccTest(test.id))
+    const simple = tests.some(test => testCourse(test) === course && !getBundledExam(test.id))
         ? []
-        : d.simpleTests.filter(test => test.is_active === true && !getCccTest(test.id) && matches(test));
+        : d.simpleTests.filter(test => test.is_active === true && !getBundledExam(test.id) && matches(test));
+    const itToolsMocks = available.filter(test => getItToolsMock(test.id));
+    const otherOLevelTests = [...available.filter(test => !getItToolsMock(test.id)), ...simple];
     const cccGroups = cccSelected ? CCC_GROUPS.map(group => ({
         ...group,
         tests: available.filter(test => getCccTest(test.id)?.kind === group.kind),
@@ -92,18 +103,20 @@ export default function DashboardPage() {
     const liveTests = d.liveTests.filter(test => testCourse(test) === course);
     const goalDays = data?.completedDays.filter(day => day >= data.week && day <= data.day).length || 0;
     const daily = data?.daily;
+    const analysisMessage = analysis?.course === course ? analysis.message : '';
+    const actionError = actionFailure?.course === course ? actionFailure.message : '';
     const dailyLabel = daily?.status === 'completed' ? 'Review today’s answers' : daily ? 'Continue Daily 10' : 'Start Daily 10';
     const analyse = async () => {
-        setAnalysing(true); setActionError('');
+        setAnalysing(true); setActionFailure(null);
         try {
             let remaining = 1, iterations = 0;
             while (remaining > 0 && iterations++ < 100) {
-                const result = await practiceRequest<{ remaining: number; analysed: number }>(user, { action: 'sync' });
+                const result = await practiceRequest<{ remaining: number; analysed: number }>(user, { action: 'sync', course });
                 remaining = result.remaining;
-                setAnalysisMessage(result.analysed + ' completed tests analysed' + (remaining ? ' · ' + remaining + ' remaining' : ''));
+                setAnalysis({ course, message: result.analysed + ' completed tests analysed' + (remaining ? ' · ' + remaining + ' remaining' : '') });
             }
             await learning.refresh();
-        } catch (error) { setActionError(error instanceof Error ? error.message : 'Analysis could not finish. Please try again.'); }
+        } catch (error) { setActionFailure({ course, message: error instanceof Error ? error.message : 'Analysis could not finish. Please try again.' }); }
         finally { setAnalysing(false); }
     };
     const lessonLink = (category: string) => learningCourse(category) === 'ccc' ? '/ccc'
@@ -134,7 +147,7 @@ export default function DashboardPage() {
             <section className={styles.welcome}><div><DashboardGreeting name={firstName}/>
                 <div className={styles.heroActions}>
                     {resume ? <Link href={'/test/' + resume.test_id + '?resume=' + resume.id}><Play size={15}/>Continue test</Link>
-                        : <Link href="/practice"><Play size={15}/>{dailyLabel}</Link>}
+                        : <Link href={practiceHref}><Play size={15}/>{dailyLabel}</Link>}
                     <a href="#tests">Explore {courseLabel} tests<ArrowRight size={15}/></a>
                 </div>
                 {resume && <p className={styles.heroTestName}>{availableById.get(resume.test_id)?.title}</p>}
@@ -150,27 +163,28 @@ export default function DashboardPage() {
                 <Metric label="Best test score" value={progress.best === null ? '—' : progress.best + '%'} icon={<Zap size={20}/>} help="Highest score percentage achieved on any test in this course, including retakes."/>
             </div>
             {comparison && <div className={styles.scoreInsight} data-direction={comparison.change > 0 ? 'up' : comparison.change < 0 ? 'down' : 'steady'}><TrendingUp size={17} aria-hidden="true"/><p><strong>{comparison.change > 0 ? '+' : ''}{comparison.change} percentage points</strong> on your latest <b>{comparison.title}</b> attempt <span>· compared with your previous attempt at the same test</span></p></div>}
-            {(learning.error || actionError) && <div className={styles.error} role="alert">{actionError || learning.error}<button onClick={learning.refresh}>Retry</button></div>}
+            {(learning.error || actionError) && <div className={styles.error} role="alert">{actionError || learning.error}{learning.error && <button onClick={learning.refresh}>Retry</button>}</div>}
             <div className={styles.featureGrid}>
                 <section className={styles.daily} data-complete={daily?.status === 'completed' || undefined}>
                     <div className={styles.dailyCopy}>
-                        <h2>Your Daily 10</h2>
-                        <p>Choose the course or topics for your own daily practice.</p>
-                        <DailyPracticePreference user={user} preference={data?.dailyPreference} todayPreference={daily?.preference} onSaved={() => { void learning.refresh(); }}/>
-                        <Link href="/practice" className={styles.dailyButton}>{dailyLabel}<ArrowRight size={17}/></Link>
+                        <h2>{courseLabel} Daily 10</h2>
+                        <p>{cccSelected ? 'Practise 10 questions from the CCC syllabus.' : 'Choose one or more O Level books for your daily questions.'}</p>
+                        {data?.localPreview && <p>Local preview · Practice data stays in this preview.</p>}
+                        {!cccSelected && <DailyPracticePreference user={user} books={data?.dailyBooks} todayBooks={daily?.books} onSaved={() => { void learning.refresh(); }}/>}
+                        <Link href={practiceHref} className={styles.dailyButton}>{dailyLabel}<ArrowRight size={17}/></Link>
                         <small>{daily?.status === 'completed' ? daily.score + '/' + daily.total + ' correct today · saved for review' : daily ? daily.answered + '/' + daily.total + ' answered · pick up where you left off' : 'Saves as you go · refreshes at midnight, India time'}</small>
                     </div>
-                    <DailyProgress daily={daily} userId={user.uid} day={data?.day}/>
+                    <DailyProgress daily={daily} userId={user.uid + '-' + course} day={data?.day}/>
                 </section>
-                <div className={styles.revisionCards} id="revision"><Link href="/practice?mode=wrong" className={styles.revision}><div className={styles.revisionIcon}><RotateCcw size={20}/></div><span>{data ? data.wrongCount : '—'}<small>questions to revisit</small></span><h3>Wrong Answers Notebook</h3><p>Turn past mistakes into your next improvement.</p><b>Revise mistakes<ArrowRight size={15}/></b></Link>
-                    <Link href="/practice?mode=bookmarks" className={styles.bookmarks}><Bookmark size={20}/><div><h3>Saved for later <span>{data?.bookmarks.length || 0}</span></h3><p>Your personal revision collection.</p></div><ChevronRight size={18}/></Link></div>
+                <div className={styles.revisionCards} id="revision"><Link href={practiceHref + '&mode=wrong'} className={styles.revision}><div className={styles.revisionIcon}><RotateCcw size={20}/></div><span>{data ? data.wrongCount : '—'}<small>questions to revisit</small></span><h3>Wrong Answers Notebook</h3><p>Turn past mistakes into your next improvement.</p><b>Revise mistakes<ArrowRight size={15}/></b></Link>
+                    <Link href={practiceHref + '&mode=bookmarks'} className={styles.bookmarks}><Bookmark size={20}/><div><h3>Saved for later <span>{data?.bookmarks.length || 0}</span></h3><p>Your personal revision collection.</p></div><ChevronRight size={18}/></Link></div>
             </div>
             <div className={styles.mainGrid}>
                 <div className={styles.mainColumn}>
                     <section className={styles.card} id="tests"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>{courseLabel}</span><h2>Available tests <small>{available.length + locked.length + simple.length}</small></h2></div><BookOpen size={22}/></div>
                         <div className={styles.filters}><div className={styles.search} role="search" aria-label="Find an available test"><span className={styles.searchIcon}><Search size={18} aria-hidden="true"/></span><input ref={searchInput} type="search" autoComplete="off" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tests, subjects or chapters…" aria-label="Search tests"/>{search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); searchInput.current?.focus(); }}><X size={15}/></button>}</div>
                             <select aria-label="Attempt status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All attempts</option><option value="unattempted">Not attempted</option><option value="attempted">Attempted</option></select>
-                            <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option></select></div>
+                            <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></div>
                         {!cccSelected && <div className={styles.subjects} role="group" aria-label="O Level subjects">
                             <button type="button" aria-pressed={subject === 'all'} onClick={() => setSubject('all')}><BookOpen size={13} aria-hidden="true"/>All subjects</button>
                             {OLE_LEVEL_SUBJECTS.map(option => {
@@ -204,17 +218,52 @@ export default function DashboardPage() {
                                     <header className={cccStyles.groupHeader}><h3 id="ccc-group-other">Other CCC Tests</h3></header>
                                     <div className={styles.testList}><DashboardTestList available={[...otherCccAvailable, ...simple]} locked={locked} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/></div>
                                 </section>}
-                            </> : <DashboardTestList available={[...available, ...simple]} locked={locked} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/>}
+                            </> : <>
+                                {(otherOLevelTests.length > 0 || locked.length > 0 || itToolsMocks.length === 0) &&
+                                    <DashboardTestList available={otherOLevelTests} locked={locked} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/>}
+                                {itToolsMocks.length > 0 && <section className={styles.itToolsMockGroup} aria-labelledby="it-tools-full-mocks">
+                                    <header className={styles.itToolsMockHeader}>
+                                        <div>
+                                            <h3 id="it-tools-full-mocks">IT Tools Full Mock Tests</h3>
+                                            <p>{IT_TOOLS_MOCK_QUESTIONS} MCQs · {IT_TOOLS_MOCK_MINUTES} min · Hindi and English</p>
+                                        </div>
+                                        <a href={IT_TOOLS_SYLLABUS_URL} target="_blank" rel="noreferrer">NIELIT syllabus <ExternalLink size={13} aria-hidden="true"/></a>
+                                    </header>
+                                    <div className={styles.testList}>
+                                        <DashboardTestList available={itToolsMocks} locked={[]} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/>
+                                    </div>
+                                </section>}
+                            </>}
                         </div>
                     </section>
                     <section className={styles.card} id="progress"><div className={styles.sectionTitle}><div><h2>{courseLabel} progress</h2></div><TrendingUp size={22}/></div><p className={styles.caption}>{chart.length ? 'Your last ' + chart.length + ' completed test scores, including retakes. Select a point to see the test and score.' : 'Complete a ' + courseLabel + ' test to see your score history here.'}</p><ProgressChart entries={chart}/>
                         <div className={styles.attempts}>{recent.slice(0, showHistory ? 20 : 5).map(row => <Link key={row.id} href={'/review/' + row.id}><div><strong>{row.test_title}</strong><small>{row.submitted_at ? new Date(row.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</small></div><b>{row.total_marks ? Math.round((row.score || 0) / row.total_marks * 100) + '%' : row.score + ' correct'}</b><ChevronRight size={15}/></Link>)}</div>
                         {recent.length > 5 && <button className={styles.analyseButton} onClick={() => setShowHistory(!showHistory)}>{showHistory ? 'Show fewer attempts' : 'Show recent 20 attempts'}</button>}
-                        {Boolean(data?.recent.length) && <div className={styles.practiceHistory}><h3>Daily practice & revision</h3>{data?.recent.slice(0, 5).map(row => <div key={row.id}><span>{row.day} · {row.kind === 'daily' ? 'Daily 10' : row.kind === 'wrong' ? 'Mistake revision' : 'Saved questions'}</span><b>{row.status === 'completed' ? row.score + '/' + row.total : row.answered + '/' + row.total + ' answered'}</b></div>)}</div>}
+                        {Boolean(data?.recent.length) && <div className={styles.practiceHistory}>
+                            <h3>Daily practice & revision</h3>
+                            {data?.recent.slice(0, 5).map(row => {
+                                const label = row.kind === 'daily' ? 'Daily 10' : row.kind === 'wrong' ? 'Mistake revision' : 'Saved questions';
+                                const complete = row.status === 'completed';
+                                const score = complete ? row.score + '/' + row.total : row.answered + '/' + row.total + ' answered';
+                                return <div key={row.id}>
+                                    <span>{row.day} · {label}</span>
+                                    <span className={styles.practiceHistoryActions}>
+                                        <b>{score}</b>
+                                        {complete && row.kind === 'daily' && <Link
+                                            href={'/practice?review=' + encodeURIComponent(row.id) + (row.course ? '&course=' + row.course : '')}
+                                            aria-label={'Review Daily 10 answers for ' + row.day}>
+                                            Review answers<ChevronRight size={13} aria-hidden="true"/>
+                                        </Link>}
+                                    </span>
+                                </div>;
+                            })}
+                        </div>}
                     </section>
                 </div>
                 <aside className={styles.sidebar}>
-                    <CourseLeaderboard course={course} user={user} rows={d.leaderboard} ownRank={d.ownExamRank} getRankForPoints={d.getRankForPoints}/>
+                    <CourseLeaderboard key={course} course={course} user={user} rows={d.leaderboard} ownRank={d.ownExamRank} getRankForPoints={d.getRankForPoints}
+                        weekly={data?.weekly} ownWeekly={data?.ownWeekly} streak={data?.streak}
+                        weeklyLoading={learning.loading || (!data && !learning.error)} weeklyError={learning.error} onWeeklyRetry={learning.refresh}/>
                     <section className={styles.card}><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>FOCUS ON WHAT MATTERS</span><h2>Your next step</h2></div><Sparkles size={21}/></div>
                         {recommended ? <><h3 className={styles.recommendTitle}>Revisit {recommended.topic}</h3><p className={styles.caption}>{recommended.accuracy}% accuracy across {recommended.seen} answered questions. A short revision can help.</p><Link className={styles.secondaryButton} href={lessonLink(recommended.category)}><BookOpen size={15}/>Open related course<ArrowRight size={15}/></Link></> :
                             <p className={styles.caption}>Complete Daily 10 or analyse your completed tests to find the topics that need more attention.</p>}
@@ -225,8 +274,9 @@ export default function DashboardPage() {
                     <section className={styles.card}><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>BUILD A LEARNING HABIT</span><h2>Your weekly goal</h2></div><Flame size={22}/></div><div className={styles.goalCount}><strong>{goalDays}<small> / {data?.weeklyGoal || 3} days</small></strong><span><Flame size={14}/>{data?.streak || 0} day streak</span></div>
                         <div className={styles.goalBar}><i style={{ width: Math.min(100, goalDays / (data?.weeklyGoal || 3) * 100) + '%' }}/></div><p className={styles.caption}>Finish Daily 10 on your chosen number of days this week.</p>
                         <div className={styles.goalChoices}>{[3, 5, 7].map(goal => <button key={goal} aria-pressed={(data?.weeklyGoal || 3) === goal} onClick={async () => {
-                            try { await practiceRequest(user, { action: 'goal', weeklyGoal: goal }); await learning.refresh(); }
-                            catch (error) { setActionError(error instanceof Error ? error.message : 'Goal could not be saved'); }
+                            setActionFailure(null);
+                            try { await practiceRequest(user, { action: 'goal', course, weeklyGoal: goal }); await learning.refresh(); }
+                            catch (error) { setActionFailure({ course, message: error instanceof Error ? error.message : 'Goal could not be saved' }); }
                         }}>{goal} days</button>)}</div>{goalDays >= (data?.weeklyGoal || 3) && <p className={styles.success}>🎉 Weekly goal complete. Keep going!</p>}
                     </section>
                     {liveTests.length > 0 && <section className={styles.card}><span className={styles.eyebrow}>LIVE & UPCOMING</span>{liveTests.map(test => <Link key={test.id} href={'/test/' + test.id} className={styles.live}><strong>{test.title}</strong><small>{d.formatDateTime(test.live_start)}</small><Play size={15}/></Link>)}</section>}

@@ -1,112 +1,44 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { BookOpen, SlidersHorizontal } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { dailyPreferenceLabel, MIXED_DAILY, sameDailyPreference, type DailyPreference, type DailyScopeOption } from '@/lib/learning-practice';
+import { OLE_LEVEL_SUBJECTS } from '@/lib/learning-courses';
+import { DEFAULT_DAILY_BOOKS, type DailyBooks } from '@/lib/learning-practice';
 import { practiceRequest, type DailyPracticeSettings } from './useLearning';
 import styles from './daily-preference.module.css';
 
 type Props = {
     user: User | null;
-    preference?: DailyPreference;
-    todayPreference?: DailyPreference;
-    onSaved?: (preference: DailyPreference, lockedForToday: boolean) => void;
+    books?: DailyBooks;
+    todayBooks?: DailyBooks;
+    onSaved?: (books: DailyBooks, lockedForToday: boolean) => void;
 };
 
-function scopeKey(preference: DailyPreference) {
-    return JSON.stringify([preference.mode, preference.course, preference.subject, preference.topic?.toLowerCase()]);
+function sameBooks(left: DailyBooks, right: DailyBooks) {
+    return left.length === right.length && left.every(book => right.includes(book));
 }
 
-function focusLabel(preference: DailyPreference) {
-    const name = dailyPreferenceLabel(preference);
-    if (!preference.course || preference.mode === 'mixed' || preference.mode === 'course') return name;
-    const parts = [dailyPreferenceLabel({ mode: 'course', course: preference.course })];
-    if (preference.mode === 'topic' && preference.subject) {
-        parts.push(dailyPreferenceLabel({ mode: 'subject', course: preference.course, subject: preference.subject }));
-    }
-    return [...new Set([...parts, name])].join(' · ');
+export function dailyBooksLabel(books: DailyBooks) {
+    const labels = OLE_LEVEL_SUBJECTS.filter(book => books.includes(book.id)).map(book => book.label);
+    return labels.length ? labels.join(' · ') : 'O Level';
 }
 
-function ScopeFields({ available, selected, onSelect, id }: {
-    available: DailyScopeOption[];
-    selected: DailyPreference;
-    onSelect: (preference: DailyPreference) => void;
-    id: string;
-}) {
-    const courses = available.filter(option => option.preference.mode === 'course');
-    const subjects = available.filter(option => option.preference.mode === 'subject' &&
-        option.preference.course === selected.course);
-    const topics = available.filter(option => option.preference.mode === 'topic' &&
-        option.preference.course === selected.course &&
-        option.preference.subject === selected.subject);
-    const selectedOption = available.find(option => sameDailyPreference(option.preference, selected));
-
-    function selectCourse(value: string) {
-        const option = courses.find(item => item.preference.course === value);
-        onSelect(option?.preference ?? MIXED_DAILY);
-    }
-
-    function selectSubject(value: string) {
-        const option = subjects.find(item => item.preference.subject === value);
-        if (option) onSelect(option.preference);
-        else selectCourse(selected.course ?? '');
-    }
-
-    function selectTopic(value: string) {
-        const option = topics.find(item => scopeKey(item.preference) === value);
-        if (option) onSelect(option.preference);
-        else selectSubject(selected.subject ?? '');
-    }
-
-    return <div className={styles.fields}>
-        <label htmlFor={id + '-course'}>
-            Course
-            <select id={id + '-course'} value={selected.course ?? ''} onChange={e => selectCourse(e.target.value)}>
-                <option value="">Mixed · all active tests</option>
-                {courses.map(option => <option key={option.preference.course} value={option.preference.course}>{option.label}</option>)}
-                {selected.course && !courses.some(option => option.preference.course === selected.course) &&
-                    <option value={selected.course}>{dailyPreferenceLabel({ mode: 'course', course: selected.course })} · unavailable</option>}
-            </select>
-        </label>
-        {selected.course && (subjects.length > 0 || selected.subject) &&
-            <label htmlFor={id + '-subject'}>
-                Subject
-                <select id={id + '-subject'} value={selected.subject ?? ''} onChange={e => selectSubject(e.target.value)}>
-                    <option value="">All subjects</option>
-                    {subjects.map(option => <option key={option.preference.subject} value={option.preference.subject}>{option.label}</option>)}
-                    {selected.subject && !subjects.some(option => option.preference.subject === selected.subject) &&
-                        <option value={selected.subject}>{dailyPreferenceLabel({ ...selected, mode: 'subject' })} · unavailable</option>}
-                </select>
-            </label>}
-        {selected.course && (topics.length > 0 || selected.topic) &&
-            <label htmlFor={id + '-topic'}>
-                Topic
-                <select id={id + '-topic'} value={selected.mode === 'topic' ? scopeKey(selected) : ''} onChange={e => selectTopic(e.target.value)}>
-                    <option value="">All topics</option>
-                    {topics.map(option => <option key={scopeKey(option.preference)} value={scopeKey(option.preference)}>{option.label}</option>)}
-                    {selected.mode === 'topic' && !selectedOption &&
-                        <option value={scopeKey(selected)}>{dailyPreferenceLabel(selected)} · unavailable</option>}
-                </select>
-            </label>}
-        {selectedOption && <p className={styles.count} aria-live="polite">{selectedOption.count} available {selectedOption.count === 1 ? 'question' : 'questions'}</p>}
-        {!selectedOption && selected.mode !== 'mixed' && <p className={styles.count} aria-live="polite">No active questions for this saved focus. Choose another focus to change it.</p>}
-    </div>;
-}
-
-function PreferenceEditor({ user, preference, todayPreference, onSaved }: Omit<Props, 'user'> & { user: User }) {
+function BookEditor({ user, books, todayBooks, onSaved }: Omit<Props, 'user'> & { user: User }) {
     const editorId = useId();
     const [expanded, setExpanded] = useState(false);
-    const [data, setData] = useState<DailyPracticeSettings | null>(null);
-    const [selected, setSelected] = useState<DailyPreference>(MIXED_DAILY);
-    const [latest, setLatest] = useState<DailyPreference | null>(null);
+    const [settings, setSettings] = useState<DailyPracticeSettings | null>(null);
+    const [selected, setSelected] = useState<DailyBooks>(DEFAULT_DAILY_BOOKS);
+    const [latest, setLatest] = useState<DailyBooks | null>(null);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
-    const saved = latest ?? preference;
-    const today = data?.today ?? todayPreference;
-    const showToday = saved && today && !sameDailyPreference(saved, today);
+    const saved = latest ?? books;
+    const today = settings?.todayBooks ?? todayBooks;
+    const changed = saved && today && !sameBooks(saved, today);
+    const total = settings?.bookOptions.reduce((sum, book) => sum + (selected.includes(book.id) ? book.count : 0), 0);
+    const canSave = Boolean(settings && selected.length && !sameBooks(settings.books, selected));
 
     async function open() {
         setExpanded(true);
@@ -114,13 +46,15 @@ function PreferenceEditor({ user, preference, todayPreference, onSaved }: Omit<P
         setError('');
         setStatus('');
         try {
-            const current = await practiceRequest<DailyPracticeSettings>(user, undefined, new URLSearchParams({ dailyOptions: '1' }));
-            setData(current);
-            setSelected(current.preference);
-            setLatest(current.preference);
+            const current = await practiceRequest<DailyPracticeSettings>(user, undefined, new URLSearchParams({
+                dailyOptions: '1', course: 'olevel',
+            }));
+            setSettings(current);
+            setSelected(current.books);
+            setLatest(current.books);
         } catch (err) {
-            setData(null);
-            setError(err instanceof Error ? err.message : 'Daily 10 choices could not be loaded.');
+            setSettings(null);
+            setError(err instanceof Error ? err.message : 'Could not load your O Level books.');
         } finally {
             setLoading(false);
         }
@@ -130,46 +64,56 @@ function PreferenceEditor({ user, preference, todayPreference, onSaved }: Omit<P
         setSaving(true);
         setError('');
         try {
-            const result = await practiceRequest<{ preference: DailyPreference; lockedForToday: boolean }>(
-                user, { action: 'dailyPreference', preference: selected },
+            const result = await practiceRequest<{ books: DailyBooks; lockedForToday: boolean }>(
+                user, { action: 'dailyBooks', course: 'olevel', books: selected },
             );
-            setLatest(result.preference);
+            setLatest(result.books);
             setExpanded(false);
-            setStatus(result.lockedForToday ? 'Saved for tomorrow. Today’s set stays as it is.' : 'Focus saved for your next set.');
-            onSaved?.(result.preference, result.lockedForToday);
+            setStatus(result.lockedForToday ? 'Books saved for tomorrow.' : 'Books saved for your next set.');
+            onSaved?.(result.books, result.lockedForToday);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Your focus could not be saved.');
+            setError(err instanceof Error ? err.message : 'Could not save your O Level books.');
         } finally {
             setSaving(false);
         }
     }
 
-    const canSave = Boolean(data && !sameDailyPreference(data.preference, selected) &&
-        (selected.mode === 'mixed' || data.options.some(option => option.count > 0 && sameDailyPreference(option.preference, selected))));
-
     return <div className={styles.panel}>
         <div className={styles.summary}>
-            <div><small>Daily 10 focus</small><strong>{saved ? focusLabel(saved) : 'Open to view your saved focus'}</strong></div>
+            <div><small>Daily 10 books</small><strong>{saved ? dailyBooksLabel(saved) : 'Open to view your books'}</strong></div>
             <button type="button" className={styles.secondary} aria-expanded={expanded} aria-controls={editorId}
-                disabled={saving || loading} onClick={() => {
-                    if (expanded) setExpanded(false);
-                    else void open();
-                }}>
-                <SlidersHorizontal size={15} aria-hidden="true"/>{expanded ? 'Close' : 'Change focus'}
+                disabled={saving || loading} onClick={() => expanded ? setExpanded(false) : void open()}>
+                <SlidersHorizontal size={15} aria-hidden="true"/>{expanded ? 'Close' : 'Change books'}
             </button>
         </div>
-        {showToday && <p className={styles.status}>Today’s set · {focusLabel(today)}</p>}
+        {changed && <p className={styles.status}>Today’s set · {dailyBooksLabel(today)}</p>}
         {status && <p role="status" className={styles.status}>{status}</p>}
         <div id={editorId} hidden={!expanded} className={styles.editor}>
-            {loading && <p role="status" className={styles.status}>Finding available questions…</p>}
+            {loading && <p role="status" className={styles.status}>Loading your books…</p>}
             {error && <p role="alert" className={styles.error}>{error}</p>}
-            {!loading && !data && error && <button type="button" className={styles.secondary} onClick={() => void open()}>Retry</button>}
-            {!loading && data && <form onSubmit={event => { event.preventDefault(); if (canSave && !saving) void save(); }}>
+            {!loading && !settings && error && <button type="button" className={styles.secondary} onClick={() => void open()}>Retry</button>}
+            {!loading && settings && <form onSubmit={event => { event.preventDefault(); if (canSave && !saving) void save(); }}>
                 <fieldset disabled={saving} className={styles.fieldset}>
-                    <legend className={styles.srOnly}>Choose a Daily 10 focus</legend>
-                    <ScopeFields id={editorId} available={data.options} selected={selected} onSelect={setSelected}/>
-                    {today && <p className={styles.status}>Today’s set is ready. Any new focus starts tomorrow, India time.</p>}
-                    <button type="submit" className={styles.primary} disabled={!canSave || saving}>{saving ? 'Saving…' : 'Save focus'}</button>
+                    <legend className={styles.legend}><BookOpen size={14} aria-hidden="true"/>Choose one or more O Level books</legend>
+                    <div className={styles.fields}>
+                        {settings.bookOptions.map(book => {
+                            const checked = selected.includes(book.id);
+                            return <label key={book.id} className={styles.book}>
+                                <input type="checkbox" checked={checked} onChange={event => {
+                                    const next = event.target.checked ? [...selected, book.id] : selected.filter(id => id !== book.id);
+                                    setSelected(next);
+                                }}/>
+                                <span>{book.label}</span>
+                                <small>{book.count} {book.count === 1 ? 'question' : 'questions'}</small>
+                            </label>;
+                        })}
+                    </div>
+                    <p className={styles.status} aria-live="polite">{selected.length
+                        ? `${total} available · ${total !== undefined && total < 10 ? 'Choose enough books to reach 10.' : 'Your questions come from the selected books.'}`
+                        : 'Select at least one book.'}</p>
+                    {today && <p className={styles.status}>Changes apply to tomorrow’s O Level set, India time.</p>}
+                    {settings.localPreview && <p className={styles.status}>Local Daily 10 preview · Practice on this device/session</p>}
+                    <button type="submit" className={styles.primary} disabled={!canSave || saving}>{saving ? 'Saving…' : 'Save books'}</button>
                 </fieldset>
             </form>}
         </div>
@@ -178,5 +122,5 @@ function PreferenceEditor({ user, preference, todayPreference, onSaved }: Omit<P
 
 export default function DailyPracticePreference({ user, ...props }: Props) {
     if (!user) return null;
-    return <PreferenceEditor key={user.uid} user={user} {...props}/>;
+    return <BookEditor key={user.uid} user={user} {...props}/>;
 }

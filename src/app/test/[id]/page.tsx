@@ -20,6 +20,7 @@ import type { ExamSaveStatus } from '@/lib/exam-presentation';
 import QuestionBookmark from '@/components/learning/QuestionBookmark';
 import { practiceResume } from '@/lib/practice-resume';
 import { getCccTest } from '@/lib/ccc-catalog';
+import { getBundledExam } from '@/lib/bundled-exams';
 import { cccExamRequest } from '@/lib/ccc-client';
 import LoginModal from '@/components/auth/LoginModal';
 
@@ -104,10 +105,10 @@ function isOptionCorrect(val: unknown): boolean {
 }
 
 async function loadTest(testId: string, user: NonNullable<ReturnType<typeof useAuth>['user']>) {
-    const cccTest = getCccTest(testId);
-    if (cccTest) {
+    const bundledTest = getBundledExam(testId);
+    if (bundledTest) {
         const { questions, preview } = await cccExamRequest<{ questions: QuestionData[]; preview: boolean }>(user, new URLSearchParams({ test: testId }));
-        return { test: cccTest, preview, questions: questions.map(question => ({
+        return { test: bundledTest, preview, questions: questions.map(question => ({
             ...question, exam_options: shuffleArray(question.exam_options || []),
         })) };
     }
@@ -155,8 +156,8 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     const { id: testId } = use(params);
     const { user, loading: authLoading } = useAuth();
     const router = useRouter();
-    const cccTest = getCccTest(testId);
-    const dashboardUrl = cccTest ? '/dashboard?subject=ccc#tests' : '/dashboard';
+    const bundledTest = getBundledExam(testId);
+    const dashboardUrl = getCccTest(testId) ? '/dashboard?subject=ccc#tests' : bundledTest ? '/dashboard?course=olevel&subject=it-tools#tests' : '/dashboard';
 
 
     const [loading, setLoading] = useState(true);
@@ -218,7 +219,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
                 setLocalPreview(paper.preview);
                 let orderedQuestions = shuffleArray(loadedQ);
                 const resumeId = new URLSearchParams(window.location.search).get('resume');
-                if (resumeId && getCccTest(testId)) {
+                if (resumeId && getBundledExam(testId)) {
                     const saved = await cccExamRequest<{
                         attempt: { test_id: string; question_order: string[]; started_at: string };
                         deadline: number;
@@ -267,7 +268,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
 
             } catch (err) {
                 console.error(err);
-                if (getCccTest(testId)) setStartError(err instanceof Error ? err.message : 'The CCC test could not be loaded.');
+                if (getBundledExam(testId)) setStartError(err instanceof Error ? err.message : 'The practice test could not be loaded.');
             } finally {
                 setLoading(false);
             }
@@ -451,7 +452,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
         try {
         await getAnswerWriter()?.flush();
 
-        if (cccTest && user) {
+        if (bundledTest && user) {
             const result = await cccExamRequest<ExamOutcome>(user, {
                 action: 'submit', attemptId: attempt.id, auto: type === 'AUTO_SUBMITTED',
             });
@@ -539,7 +540,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     // --------------------------------------------------
     // RENDER HELPERS
     // --------------------------------------------------
-    if (cccTest && !authLoading && !user) {
+    if (bundledTest && !authLoading && !user) {
         return <LoginModal isOpen onClose={() => router.push(dashboardUrl)} />;
     }
     if (loading) {
@@ -584,7 +585,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
                 deadlineRef.current = resumeAttempt.deadline;
                 setTimeLeft(Math.ceil((resumeAttempt.deadline - Date.now()) / 1000));
                 setAttempt({ id: resumeAttempt.id });
-            } else if (cccTest) {
+            } else if (bundledTest) {
                 const saved = await cccExamRequest<{ id: string; deadline: number }>(user, {
                     action: 'start', testId, order: questions.map(question => question.id),
                 });
@@ -650,9 +651,9 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
             )}
 
             {/* Result and entry screens share the exam/review design. */}
-            {localPreview && <div className="bg-amber-50 px-3 py-1 text-center text-xs text-amber-900">Local CCC preview · Scores stay in this preview session</div>}
+            {localPreview && <div className="bg-amber-50 px-3 py-1 text-center text-xs text-amber-900">Local practice preview · Scores stay in this preview session</div>}
             {resultData && <ExamResultScreen title={testData.title} result={resultData}
-                breakdown={cccTest ? transitionFromOutcome(resultData) : transitionBreakdown(questions,responsesMap)} totalPoints={testData.xp_reward||resultData.total}
+                breakdown={bundledTest ? transitionFromOutcome(resultData) : transitionBreakdown(questions,responsesMap)} totalPoints={testData.xp_reward||resultData.total}
                 timeUsedSeconds={Math.max(0,(testData.duration_minutes||60)*60-(timeLeft??(testData.duration_minutes||60)*60))}
                 reviewAvailable={Boolean(attempt?.id)} onReview={filter=>router.push(`/review/${attempt?.id}?filter=${filter}`)} onBack={()=>router.push(dashboardUrl)}/>}
             {!examStarted&&!examFinished&&<ExamEntryScreen title={testData.title} durationMinutes={testData.duration_minutes||60}

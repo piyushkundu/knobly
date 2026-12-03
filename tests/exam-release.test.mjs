@@ -35,7 +35,7 @@ function operation(name,globals){const text=read('src/app/test/[id]/page.tsx'),t
 function submission({flush=async()=>{},write=async()=>{},retake=false}={}) {
     const result={value:null,error:'',finished:false},writes=[],refs={finishedRef:{current:false},submittingRef:{current:false}};
     let reads=0;
-    const run=operation('finalizeSubmit',{...refs,examFinished:false,attempt:{id:'attempt'},testData:{id:'test',xp_reward:100},user:{uid:'student'},cccTest:null,
+    const run=operation('finalizeSubmit',{...refs,examFinished:false,attempt:{id:'attempt'},testData:{id:'test',xp_reward:100},user:{uid:'student'},bundledTest:null,
         responsesRef:{current:{q1:{option_id:'right',short_answer:null}}},questions:[{id:'q1',exam_options:[{id:'right',is_correct:true}]},{id:'q2',exam_options:[]}],
         getAnswerWriter:()=>({flush}),setSubmitting:()=>{},setSubmitError:value=>result.error=value,
         setExamFinished:value=>result.finished=value,setResultData:value=>result.value=value,isOptionCorrect:value=>value===true,
