@@ -1,18 +1,24 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, ChevronRight, Flame, Globe, HelpCircle, Loader2, LogOut, Play, RotateCcw, Search, Sparkles, Target, TrendingUp, Trophy, X, Zap } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, ChevronRight, ExternalLink, Flame, Globe, HelpCircle, Loader2, LogOut, Play, RotateCcw, Search, Sparkles, Target, TrendingUp, Trophy, X, Zap } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import LoginModal from '@/components/auth/LoginModal';
 import { useDashboard } from './useDashboard';
 import DashboardTestList from './DashboardTestList';
+import CccLeaderboard from './CccLeaderboard';
 import { practiceRequest, useLearning } from '@/components/learning/useLearning';
 import ProgressChart from '@/components/learning/ProgressChart';
 import { DashboardGreeting, DailyProgress, RankJourney } from './DashboardHighlights';
 import { latestScoreComparison } from '@/lib/dashboard-highlights';
+import { CCC_QUESTIONS_PER_TEST, CCC_SYLLABUS_URL, CCC_TESTS, getCccTest } from '@/lib/ccc-catalog';
 import styles from './dashboard.module.css';
+import cccStyles from './ccc-dashboard.module.css';
 
 const completed = (status?: string) => status === 'SUBMITTED' || status === 'AUTO_SUBMITTED';
+const CCC_CATEGORY = { id: 'ccc', name: 'CCC', emoji: '🖥️' };
+const isCccCategory = (category?: string) => category?.trim().toLowerCase() === 'ccc';
 function Metric({ label, value, help, icon }: { label: string; value: string | number; help: string; icon: React.ReactNode }) {
     return <div className={styles.metric}><div className={styles.metricIcon}>{icon}</div><div><strong>{value}</strong><span>{label}</span></div><details className={styles.metricHelp}><summary aria-label={'About ' + label}><HelpCircle size={14}/></summary><p>{help}</p></details></div>;
 }
@@ -30,18 +36,31 @@ function LeaderboardEntry({ position, name, rank, rankIcon, score, scoreLabel, i
 }
 export default function DashboardPage() {
     const d = useDashboard(), { user, loading: authLoading, logout } = useAuth(), learning = useLearning(user);
-    const [subject, setSubject] = useState('all'), [search, setSearch] = useState(''), [status, setStatus] = useState('all'), [duration, setDuration] = useState('all');
+    const initialSubject = isCccCategory(useSearchParams().get('subject') ?? undefined) ? 'CCC' : 'all';
+    const [selectedSubject, setSubject] = useState<string | null>(null);
+    const subject = selectedSubject ?? initialSubject;
+    const [search, setSearch] = useState(''), [status, setStatus] = useState('all'), [duration, setDuration] = useState('all');
     const [league, setLeague] = useState<'all' | 'week'>('all'), [analysing, setAnalysing] = useState(false), [analysisMessage, setAnalysisMessage] = useState(''), [actionError, setActionError] = useState('');
     const [showHistory, setShowHistory] = useState(false);
+    const [showCccRanks, setShowCccRanks] = useState(false);
     const searchInput = useRef<HTMLInputElement>(null);
     if (authLoading) return <div className={styles.loading}><Loader2 className="animate-spin"/>Loading your learning space…</div>;
     if (!user) return <LoginModal isOpen onClose={() => { window.location.href = '/'; }}/>;
     const data = learning.data, firstName = (d.profile?.full_name || user.displayName || 'Student').split(' ')[0];
     const tests = [...d.availableTests, ...d.lockedTests];
+    const cccSelected = isCccCategory(subject);
+    const categories = d.categories.some(category => isCccCategory(category.name))
+        ? d.categories : [CCC_CATEGORY, ...d.categories];
     const matches = (test: { id: string; title: string; category?: string; duration_minutes?: number }) =>
         (test.title + ' ' + (test.category || '')).toLowerCase().includes(search.trim().toLowerCase()) &&
         (status === 'all' || (status === 'attempted' ? d.attemptedTestIds.has(test.id) : !d.attemptedTestIds.has(test.id))) &&
-        (duration === 'all' || (test.duration_minutes || 0) <= Number(duration));
+        (duration === 'all' || (test.duration_minutes || 0) <= Number(duration)) &&
+        (subject === 'all' || test.category?.toLowerCase() === subject.toLowerCase());
+    const available = d.availableTests.filter(matches);
+    const locked = d.lockedTests.filter(matches);
+    const simple = tests.some(test => !getCccTest(test.id))
+        ? []
+        : d.simpleTests.filter(test => test.is_active === true && !getCccTest(test.id) && matches(test));
     const recent = d.attemptHistory.filter(a => completed(a.status));
     const comparison = latestScoreComparison(d.attemptHistory);
     const chart = recent.slice(0, 10).reverse().filter(row => row.total_marks > 0).map(row =>
@@ -93,13 +112,20 @@ export default function DashboardPage() {
             </div>
             <div className={styles.mainGrid}>
                 <div className={styles.mainColumn}>
-                    <section className={styles.card} id="tests"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>CHOOSE YOUR NEXT CHALLENGE</span><h2>Available tests <small>{tests.length || d.simpleTests.length}</small></h2></div><BookOpen size={22}/></div>
+                    <section className={styles.card} id="tests"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>CHOOSE YOUR NEXT CHALLENGE</span><h2>Available tests <small>{available.length + locked.length + simple.length}</small></h2></div><BookOpen size={22}/></div>
                         <div className={styles.filters}><div className={styles.search} role="search" aria-label="Find an available test"><span className={styles.searchIcon}><Search size={18} aria-hidden="true"/></span><input ref={searchInput} type="search" autoComplete="off" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tests, subjects or chapters…" aria-label="Search tests"/>{search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); searchInput.current?.focus(); }}><X size={15}/></button>}</div>
                             <select aria-label="Attempt status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All attempts</option><option value="unattempted">Not attempted</option><option value="attempted">Attempted</option></select>
                             <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option></select></div>
-                        <div className={styles.subjects}><button aria-pressed={subject === 'all'} onClick={() => setSubject('all')}>📚 All</button>{d.categories.map((category: { id: string; name: string; emoji?: string }) => <button key={category.id} aria-pressed={subject === category.name} onClick={() => setSubject(category.name)}>{category.emoji || '📚'} {category.name}</button>)}</div>
+                        <div className={styles.subjects}><button aria-pressed={subject === 'all'} onClick={() => setSubject('all')}>📚 All</button>{categories.map((category: { id: string; name: string; emoji?: string }) => <button key={category.id} aria-pressed={subject.toLowerCase() === category.name.toLowerCase()} onClick={() => setSubject(category.name)}>{category.emoji || '📚'} {category.name}</button>)}</div>
+                        {cccSelected && <div className={cccStyles.catalogNote}>
+                            <div><strong>NIELIT CCC practice</strong><p>{CCC_TESTS.length} bilingual tests · {CCC_QUESTIONS_PER_TEST} questions and {CCC_TESTS[0].duration_minutes} minutes per test</p></div>
+                            <div className={cccStyles.catalogLinks}>
+                                <a href={CCC_SYLLABUS_URL} target="_blank" rel="noreferrer">Official syllabus <ExternalLink size={13} aria-hidden="true"/></a>
+                                <a href="#ccc-leaderboard">CCC leaderboard <Trophy size={13} aria-hidden="true"/></a>
+                            </div>
+                        </div>}
                         <div className={styles.testList}>{d.isLoadingMain ? <p className={styles.empty}><Loader2 size={17} className="animate-spin"/>Loading your tests…</p> :
-                            <DashboardTestList available={d.availableTests.filter(matches)} locked={d.lockedTests.filter(matches)} simple={tests.length ? [] : d.simpleTests.filter(matches)} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/>}</div>
+                            <DashboardTestList available={[...available, ...simple]} locked={locked} simple={[]} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/>}</div>
                     </section>
                     <section className={styles.card} id="progress"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SEE HOW FAR YOU’VE COME</span><h2>Your progress</h2></div><TrendingUp size={22}/></div><p className={styles.caption}>Score percentage on your last {chart.length || 'few'} completed tests, including retakes. Select a point to see its test and score.</p><ProgressChart entries={chart}/>
                         <div className={styles.attempts}>{recent.slice(0, showHistory ? 20 : 5).map(row => <Link key={row.id} href={'/review/' + row.id}><div><strong>{row.test_title}</strong><small>{row.submitted_at ? new Date(row.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</small></div><b>{row.total_marks ? Math.round((row.score || 0) / row.total_marks * 100) + '%' : row.score + ' correct'}</b><ChevronRight size={15}/></Link>)}</div>
@@ -108,6 +134,7 @@ export default function DashboardPage() {
                     </section>
                 </div>
                 <aside className={styles.sidebar}>
+                    <CccLeaderboard user={user} expanded={cccSelected || showCccRanks} onOpen={() => setShowCccRanks(true)}/>
                     <section className={styles.card}><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>FOCUS ON WHAT MATTERS</span><h2>Your next step</h2></div><Sparkles size={21}/></div>
                         {recommended ? <><h3 className={styles.recommendTitle}>Revisit {recommended.topic}</h3><p className={styles.caption}>{recommended.accuracy}% accuracy across {recommended.seen} answered questions. A short revision can help.</p><Link className={styles.secondaryButton} href={lessonLink(recommended.category)}><BookOpen size={15}/>Open related course<ArrowRight size={15}/></Link></> :
                             <p className={styles.caption}>Complete Daily 10 or analyse your completed tests to find the topics that need more attention.</p>}

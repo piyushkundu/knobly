@@ -54,10 +54,13 @@ test('code, attribute syntax and other exams stay literal; descriptions are esca
 });
 
 test('exam and review use the same translations while selections still refer to original option IDs', () => {
-    const exam = source('src/app/test/[id]/page.tsx'), review = source('src/app/review/[id]/page.tsx');
-    assert.match(exam, /<OptionText testId=\{testId\} text=\{opt.option_text\}/);
-    assert.match(review, /<OptionText testId=\{attempt\?\.test_id\} text=\{cleanText\}/);
-    assert.match(exam, /handleOptionClick\(currentQ.id, opt.id\)/);
-    assert.match(review, /resp\?\.option_id === opt.id/);
+    const exam = source('src/app/test/[id]/page.tsx'), review = source('src/lib/review-loader.ts');
+    const workspace = source('src/components/exam/ExamWorkspace.tsx');
+    const card = source('src/components/review/ReviewQuestionCard.tsx');
+    assert.match(exam, /htmlOptionHindi\(testId,option.option_text\)/);
+    assert.match(review, /htmlOptionHindi\(test.id, text\)/);
+    for (const surface of [workspace, card]) assert.match(surface, /<ExamText text=\{option.option_text\}/);
+    assert.match(workspace, /onSelect\(question.id,option.id\)/);
+    assert.match(card, /response\?\.option_id === option.id/);
     assert.equal(htmlExam.questions.length, 80); assert.equal(htmlExam.xp_reward, 160);
 });

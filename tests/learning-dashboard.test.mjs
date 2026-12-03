@@ -56,14 +56,17 @@ test('practice autosaves the latest answers, resumes its saved index and does no
 });
 
 test('dashboard search, completion and duration filters combine without changing exam statistics',()=>{
-    const h=harness(),List=()=>null;
+    const h=harness(),List=()=>null,Board=()=>null;
+    const ccc=load('src/lib/ccc-catalog.ts',{});
     const testRows=[{id:'a',title:'HTML chapter 1',category:'Web Design',mode:'PRACTICE',duration_minutes:80},{id:'b',title:'Python chapter 2',category:'Python',mode:'PRACTICE',duration_minutes:30}];
     const state={profile:{full_name:'Student'},availableTests:testRows,lockedTests:[],simpleTests:[],attemptHistory:[],allAttempts:[],attemptedTestIds:new Set(['b']),currentRank:{icon:'🥉',name:'Bronze'},nextRank:{name:'Silver'},totalPoints:42,rankProgressPercent:84,pointsToNextRank:8,stats:{testsCompleted:2,avgScore:60,avgAccuracy:60},categories:[],liveTests:[],leaderboard:[{id:'leader',user_id:'other',full_name:'Class Leader',total_xp:650}],getRankForPoints:()=>({name:'Diamond',icon:'💠'}),RANKS:[],isLoadingMain:false};
     const Page=load('src/app/dashboard/page.tsx',{
-        react:h.React,'react/jsx-runtime':jsx,'next/link':{default:'a'},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user:{uid:'u'},loading:false,logout(){}})},
+        react:h.React,'react/jsx-runtime':jsx,'next/link':{default:'a'},'next/navigation':{useSearchParams:()=>new URLSearchParams()},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user:{uid:'u'},loading:false,logout(){}})},
         '@/components/auth/LoginModal':{default:()=>null},'./useDashboard':{useDashboard:()=>state},'./DashboardTestList':{default:List},
+        './CccLeaderboard':{default:Board},'@/lib/ccc-catalog':ccc,
         '@/components/learning/useLearning':{useLearning:()=>({data:null,error:'',refresh(){}}),practiceRequest(){}},'@/components/learning/ProgressChart':{default:()=>null},
         './dashboard.module.css':{default:new Proxy({},{get:(_,key)=>key})},
+        './ccc-dashboard.module.css':{default:new Proxy({},{get:(_,key)=>key})},
         './DashboardHighlights':{DashboardGreeting:()=>null,DailyProgress:()=>null,RankJourney:()=>null},
         '@/lib/dashboard-highlights':load('src/lib/dashboard-highlights.ts',{}),
     }).default;
@@ -82,4 +85,49 @@ test('dashboard search, completion and duration filters combine without changing
     nodes(tree).find(n=>n.props?.['aria-label']==='Clear search').props.onClick();tree=h.render(Page);
     assert.equal(list().available[0].id,'a','Clearing search retains the selected completion filter');
     assert.equal(state.totalPoints,42);assert.equal(state.stats.testsCompleted,2);
+
+    state.availableTests = ccc.CCC_TESTS;
+    state.simpleTests = [{ id: 'old-python', title: 'Python practice', category: 'Python', is_active: true }];
+    tree=h.render(Page);
+    assert.equal(list().available.length,11,'The CCC catalog preserves the legacy test fallback');
+    assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,false);
+    nodes(tree).find(n=>n.type==='button'&&text(n).trim().endsWith(' CCC')).props.onClick();tree=h.render(Page);
+    assert.equal(list().available.length,10);
+    assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,true);
+    assert.ok(nodes(tree).some(n=>n.props?.href===ccc.CCC_SYLLABUS_URL));
+    assert.ok(nodes(tree).some(n=>n.props?.href==='#ccc-leaderboard'));
+    assert.ok(nodes(tree).some(n=>n.props?.['aria-label']==='Student leaderboard'));
+});
+
+test('CCC rankings paginate authenticated results and offer retry without losing visible ranks',async()=>{
+    const h=harness(),calls=[];
+    const ccc=load('src/lib/ccc-catalog.ts',{});
+    const me={rank:1,name:'Ananya',score:34,completed:2,isYou:true};
+    const second={rank:2,name:'Kabir',score:18,completed:1,isYou:false};
+    let failNext=true;
+    const Board=load('src/app/dashboard/CccLeaderboard.tsx',{
+        react:h.React,'react/jsx-runtime':jsx,'lucide-react':icons,'@/lib/ccc-catalog':ccc,
+        './ccc-dashboard.module.css':{default:new Proxy({},{get:(_,key)=>key})},
+    },{AbortController,fetch:async(url,options)=>{
+        calls.push({url,authorization:options.headers.Authorization});
+        if(!url.includes('?'))return{ok:true,json:async()=>({entries:[me],nextCursor:'page/2',yourEntry:me})};
+        if(failNext)return{ok:false};
+        return{ok:true,json:async()=>({entries:[second],nextCursor:null,yourEntry:me})};
+    }}).default;
+    const user={uid:'student',getIdToken:async()=> 'test-token'};
+    const component=nodes(Board({user,expanded:true,onOpen(){}})).find(node=>node.props?.user===user);
+    const render=()=>h.render(()=>component.type(component.props));
+    let tree=render();
+    assert.ok(text(tree).includes('Loading CCC ranks'));
+    await flush();tree=render();
+    assert.ok(text(tree).includes('Your CCC rank is #1'));
+    assert.equal(calls[0].authorization,'Bearer test-token');
+    const click=label=>nodes(tree).find(node=>node.type==='button'&&text(node).includes(label)).props.onClick();
+    click('Show more students');render();await flush();tree=render();
+    assert.ok(text(tree).includes('CCC ranks could not load.'));
+    assert.ok(nodes(tree).some(node=>node.props?.entry?.name==='Ananya'));
+    assert.equal(calls.at(-1).url,'/api/ccc/leaderboard?cursor=page%2F2');
+    failNext=false;click('Retry');render();await flush();tree=render();
+    assert.ok(nodes(tree).some(node=>node.props?.entry?.name==='Kabir'));
+    assert.ok(!text(tree).includes('Show more students'));
 });

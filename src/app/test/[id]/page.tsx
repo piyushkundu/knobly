@@ -12,13 +12,15 @@ import { useRouter } from 'next/navigation';
 import ExamWorkspace from '@/components/exam/ExamWorkspace';
 import ExamEntryScreen from '@/components/exam/ExamEntryScreen';
 import ExamResultScreen from '@/components/exam/ExamResultScreen';
-import {transitionBreakdown} from '@/lib/exam-transition';
+import {transitionBreakdown, transitionFromOutcome, type ExamOutcome} from '@/lib/exam-transition';
 import { htmlOptionHindi } from '@/lib/html-test-option-language';
 import { createExamAnswerSync } from '@/lib/exam-answer-sync';
 import { startExamCountdown } from '@/lib/exam-countdown';
 import type { ExamSaveStatus } from '@/lib/exam-presentation';
 import QuestionBookmark from '@/components/learning/QuestionBookmark';
 import { practiceResume } from '@/lib/practice-resume';
+import { getCccTest } from '@/lib/ccc-catalog';
+import { cccExamRequest } from '@/lib/ccc-client';
 
 // --- Types ---
 interface TestData {
@@ -100,10 +102,60 @@ function isOptionCorrect(val: unknown): boolean {
     return false;
 }
 
+async function loadTest(testId: string, user: NonNullable<ReturnType<typeof useAuth>['user']>) {
+    const cccTest = getCccTest(testId);
+    if (cccTest) {
+        const { questions } = await cccExamRequest<{ questions: QuestionData[] }>(user, new URLSearchParams({ test: testId }));
+        return { test: cccTest, questions: questions.map(question => ({
+            ...question, exam_options: shuffleArray(question.exam_options || []),
+        })) };
+    }
+    // 1. Load Test + Questions in parallel
+    const [docSnap, qSnap] = await Promise.all([
+        getDoc(doc(db, 'exam_tests', testId)),
+        getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', testId)))
+    ]);
+    if (!docSnap.exists()) return null;
+    const tData = { id: docSnap.id, ...docSnap.data() } as TestData;
+
+    // 2. Load ALL options for ALL questions in ONE query
+    const questionIds = qSnap.docs.map(d => d.id);
+    const allOptions: Option[] = [];
+    if (questionIds.length > 0) {
+        const batches: string[][] = [];
+        for (let i = 0; i < questionIds.length; i += 30) {
+            batches.push(questionIds.slice(i, i + 30));
+        }
+        const optResults = await Promise.all(
+            batches.map(batch => getDocs(query(collection(db, 'exam_options'), where('question_id', 'in', batch))))
+        );
+        optResults.forEach(snap => {
+            snap.docs.forEach(o => allOptions.push({ id: o.id, ...o.data() } as Option));
+        });
+    }
+
+    // 3. Map options to questions
+    const optionsByQuestion: Record<string, Option[]> = {};
+    allOptions.forEach(o => {
+        const qid = (o as Option & {question_id:string}).question_id;
+        if (!optionsByQuestion[qid]) optionsByQuestion[qid] = [];
+        optionsByQuestion[qid].push(o);
+    });
+
+    const loadedQ: QuestionData[] = qSnap.docs.map(d => {
+        const quest = { id: d.id, ...d.data() } as QuestionData;
+        quest.exam_options = shuffleArray(optionsByQuestion[quest.id] || []);
+        return quest;
+    });
+    return { test: tData, questions: loadedQ };
+}
+
 export default function TestPlayPage({ params }: { params: Promise<{ id: string }> }) {
     const { id: testId } = use(params);
     const { user } = useAuth();
     const router = useRouter();
+    const cccTest = getCccTest(testId);
+    const dashboardUrl = cccTest ? '/dashboard?subject=ccc#tests' : '/dashboard';
 
 
     const [loading, setLoading] = useState(true);
@@ -146,7 +198,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     // Dialogs
 
     // UI State
-    const [resultData, setResultData] = useState<{ score: number, total: number, accuracy: number, pointsEarned: number, statusType: string, correctCount: number, wrongCount: number, skippedCount: number } | null>(null);
+    const [resultData, setResultData] = useState<ExamOutcome | null>(null);
 
 
     // --------------------------------------------------
@@ -157,47 +209,10 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
 
         const init = async () => {
             try {
-                // 1. Load Test + Questions in parallel
-                const [docSnap, qSnap] = await Promise.all([
-                    getDoc(doc(db, 'exam_tests', testId)),
-                    getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', testId)))
-                ]);
-                if (!docSnap.exists()) {
-                    setLoading(false);
-                    return;
-                }
-                const tData = { id: docSnap.id, ...docSnap.data() } as TestData;
+                const paper = await loadTest(testId, user);
+                if (!paper) return;
+                const { test: tData, questions: loadedQ } = paper;
                 setTestData(tData);
-
-                // 2. Load ALL options for ALL questions in ONE query
-                const questionIds = qSnap.docs.map(d => d.id);
-                const allOptions: Option[] = [];
-                if (questionIds.length > 0) {
-                    const batches: string[][] = [];
-                    for (let i = 0; i < questionIds.length; i += 30) {
-                        batches.push(questionIds.slice(i, i + 30));
-                    }
-                    const optResults = await Promise.all(
-                        batches.map(batch => getDocs(query(collection(db, 'exam_options'), where('question_id', 'in', batch))))
-                    );
-                    optResults.forEach(snap => {
-                        snap.docs.forEach(o => allOptions.push({ id: o.id, ...o.data() } as Option));
-                    });
-                }
-
-                // 3. Map options to questions
-                const optionsByQuestion: Record<string, Option[]> = {};
-                allOptions.forEach(o => {
-                    const qid = (o as Option & {question_id:string}).question_id;
-                    if (!optionsByQuestion[qid]) optionsByQuestion[qid] = [];
-                    optionsByQuestion[qid].push(o);
-                });
-
-                const loadedQ: QuestionData[] = qSnap.docs.map(d => {
-                    const quest = { id: d.id, ...d.data() } as QuestionData;
-                    quest.exam_options = shuffleArray(optionsByQuestion[quest.id] || []);
-                    return quest;
-                });
                 let orderedQuestions = shuffleArray(loadedQ);
                 const resumeId = new URLSearchParams(window.location.search).get('resume');
                 if (resumeId) {
@@ -228,6 +243,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
 
             } catch (err) {
                 console.error(err);
+                if (getCccTest(testId)) setStartError(err instanceof Error ? err.message : 'The CCC test could not be loaded.');
             } finally {
                 setLoading(false);
             }
@@ -396,7 +412,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     const handleClearAnswer = (questionId:string) => saveAnswer(questionId,{option_id:null,short_answer:null});
     const retryAnswerSave = () => {void getAnswerWriter()?.flush().catch(()=>{});};
     const exitExam = async () => {
-        try {await getAnswerWriter()?.flush();router.push('/dashboard');}
+        try {await getAnswerWriter()?.flush();router.push(dashboardUrl);}
         catch { /* The save status explains the error; keep the answers open. */ }
     };
 
@@ -405,6 +421,17 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
         submittingRef.current=true;setSubmitting(true);setSubmitError('');
         try {
         await getAnswerWriter()?.flush();
+
+        if (cccTest && user) {
+            const result = await cccExamRequest<ExamOutcome>(user, {
+                action: 'submit', attemptId: attempt.id, auto: type === 'AUTO_SUBMITTED',
+            });
+            finishedRef.current = true;
+            if (isFullscreenAny()) await exitFullscreenAny().catch(() => {});
+            setResultData(result);
+            setExamFinished(true);
+            return;
+        }
 
         let score = 0;
         let correctCount = 0;
@@ -487,6 +514,8 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
         return <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' }}><div className="animate-spin h-8 w-8 rounded-full border-3 border-indigo-200 border-t-indigo-500 mb-3"></div><span className="text-sm font-medium" style={{ color: '#6366f1' }}>Loading exam...</span></div>;
     }
 
+    if (startError) return <div className="min-h-screen flex flex-col items-center justify-center gap-5 bg-indigo-50 p-8 text-center"><p role="alert" className="max-w-md text-slate-700">{startError}</p><button className="rounded-xl bg-indigo-600 px-5 py-3 text-white" onClick={() => router.push(dashboardUrl)}>Back to Dashboard</button></div>;
+
     if (!testData || questions.length === 0) {
         return (
             <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' }}>
@@ -494,13 +523,11 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
                     <div className="h-16 w-16 rounded-2xl mx-auto flex items-center justify-center mb-2" style={{ background: '#fef2f2', border: '2px solid #fecaca' }}><span className="text-2xl">❌</span></div>
                     <h1 className="text-xl font-black" style={{ color: '#0f172a' }}>Exam Invalid</h1>
                     <p className="text-sm font-medium" style={{ color: '#64748b' }}>This exam could not be loaded or has no questions.</p>
-                    <button onClick={() => router.push('/dashboard')} className="px-6 py-2.5 rounded-xl text-sm font-bold text-white transition hover:scale-[1.02]" style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', boxShadow: '0 4px 14px rgba(99,102,241,0.35)' }}>Return to Dashboard</button>
+                    <button onClick={() => router.push(dashboardUrl)} className="px-6 py-2.5 rounded-xl text-sm font-bold text-white transition hover:scale-[1.02]" style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', boxShadow: '0 4px 14px rgba(99,102,241,0.35)' }}>Return to Dashboard</button>
                 </div>
             </div>
         );
     }
-
-    if (startError) return <div className="min-h-screen flex flex-col items-center justify-center gap-5 bg-indigo-50 p-8 text-center"><p role="alert" className="max-w-md text-slate-700">{startError}</p><button className="rounded-xl bg-indigo-600 px-5 py-3 text-white" onClick={() => router.push('/dashboard')}>Back to Dashboard</button></div>;
 
     // Click to re-enter fullscreen when user clicks anywhere
     const handleContainerClick = () => {
@@ -525,6 +552,13 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
                 deadlineRef.current = resumeAttempt.deadline;
                 setTimeLeft(Math.ceil((resumeAttempt.deadline - Date.now()) / 1000));
                 setAttempt({ id: resumeAttempt.id });
+            } else if (cccTest) {
+                const saved = await cccExamRequest<{ id: string; deadline: number }>(user, {
+                    action: 'start', testId, order: questions.map(question => question.id),
+                });
+                setAttempt({ id: saved.id });
+                deadlineRef.current = saved.deadline;
+                setTimeLeft(Math.max(0, Math.ceil((saved.deadline - Date.now()) / 1000)));
             } else {
             const startedAt = new Date().toISOString();
             const attRef = await addDoc(collection(db, 'exam_attempts'), {
@@ -585,13 +619,13 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
 
             {/* Result and entry screens share the exam/review design. */}
             {resultData && <ExamResultScreen title={testData.title} result={resultData}
-                breakdown={transitionBreakdown(questions,responsesMap)} totalPoints={testData.xp_reward||resultData.total}
+                breakdown={cccTest ? transitionFromOutcome(resultData) : transitionBreakdown(questions,responsesMap)} totalPoints={testData.xp_reward||resultData.total}
                 timeUsedSeconds={Math.max(0,(testData.duration_minutes||60)*60-(timeLeft??(testData.duration_minutes||60)*60))}
-                reviewAvailable={Boolean(attempt?.id)} onReview={filter=>router.push(`/review/${attempt?.id}?filter=${filter}`)} onBack={()=>router.push('/dashboard')}/>}
+                reviewAvailable={Boolean(attempt?.id)} onReview={filter=>router.push(`/review/${attempt?.id}?filter=${filter}`)} onBack={()=>router.push(dashboardUrl)}/>}
             {!examStarted&&!examFinished&&<ExamEntryScreen title={testData.title} durationMinutes={testData.duration_minutes||60}
                 questionCount={questions.length} totalPoints={testData.xp_reward||questions.length} maxWarnings={MAX_WARNINGS}
                 resuming={Boolean(resumeAttempt)} remainingSeconds={timeLeft??undefined} resumeDeadline={resumeAttempt?.deadline} starting={starting}
-                onStart={()=>void handleStartClick()} onBack={()=>router.push('/dashboard')}/>}
+                onStart={()=>void handleStartClick()} onBack={()=>router.push(dashboardUrl)}/>}
 
             {/* ═══ MAIN EXAM SHELL — FUTURISTIC FULLSCREEN ═══ */}
             {examStarted&&!examFinished&&<ExamWorkspace key={attempt?.id||testId} test={testData} questions={workspaceQuestions}

@@ -3,14 +3,13 @@
 import { useState, useEffect } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@/context/AuthContext';
+import { CCC_TESTS } from '@/lib/ccc-catalog';
 import Link from 'next/link';
-import { ArrowLeft, Home, Play, Trophy, Clock } from 'lucide-react';
+import { ArrowLeft, Home, Play } from 'lucide-react';
 
 interface CccTest { id: string; title: string; questions: { text: string; options: string[]; correct_answer: number }[]; }
 
 export default function CccTests() {
-    const { user } = useAuth();
     const [tests, setTests] = useState<CccTest[]>([]);
 
     useEffect(() => {
@@ -42,13 +41,16 @@ export default function CccTests() {
             </header>
 
             <main className="max-w-5xl mx-auto px-4 py-6">
-                {tests.length === 0 ? (
-                    <div className="text-center py-16 text-gray-500">
-                        <Trophy size={32} className="mx-auto mb-3 text-yellow-400/50" />
-                        <p className="text-sm mb-2">No CCC tests available yet</p>
-                        <p className="text-[10px] text-gray-600">Ask your admin to create tests with category &quot;CCC&quot;</p>
+                <section className="glass-card mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+                    <div>
+                        <h2 className="font-semibold text-white">NIELIT CCC practice tests</h2>
+                        <p className="mt-1 text-xs text-gray-300">{CCC_TESTS.length} bilingual tests and a dedicated CCC leaderboard.</p>
                     </div>
-                ) : (
+                    <Link href="/dashboard?subject=ccc#tests" className="flex items-center gap-2 rounded-xl bg-yellow-500 px-4 py-2 text-xs font-bold text-black hover:bg-yellow-400">
+                        <Play size={14} aria-hidden="true"/> View CCC tests
+                    </Link>
+                </section>
+                {tests.length > 0 && (
                     <div className="grid gap-3">
                         {tests.map(test => (
                             <div key={test.id} className="glass-card rounded-2xl p-4 flex items-center justify-between">

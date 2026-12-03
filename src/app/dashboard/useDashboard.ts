@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
+import { CCC_TESTS, getCccTest } from '@/lib/ccc-catalog';
 import {
     collection, getDocs, getDoc, doc, setDoc, updateDoc,
     query, where, orderBy, limit, addDoc
@@ -31,7 +32,11 @@ export function useDashboard() {
     const [userState, setUserState] = useState<UserState | null>(null);
     const [levels, setLevels] = useState<Level[]>([]);
     const [activeLevelId, setActiveLevelId] = useState<string | null>(null);
-    const [availableTests, setAvailableTests] = useState<ExamTest[]>([]);
+    const [fetchedTests, setAvailableTests] = useState<ExamTest[]>([]);
+    const availableTests = useMemo<ExamTest[]>(() => [
+        ...fetchedTests.filter(test => !getCccTest(test.id)),
+        ...CCC_TESTS,
+    ], [fetchedTests]);
     const [lockedTests, setLockedTests] = useState<ExamTest[]>([]);
     const [liveTests, setLiveTests] = useState<ExamTest[]>([]);
     const [leaderboard, setLeaderboard] = useState<LeaderRow[]>([]);
@@ -172,7 +177,7 @@ export function useDashboard() {
             });
             const sorter = (a: ExamTest, b: ExamTest) => (a.level_no || 1) - (b.level_no || 1);
             setAvailableTests(unlocked.sort(sorter));
-            setLockedTests(locked.sort(sorter));
+            setLockedTests(locked.filter(test => !getCccTest(test.id)).sort(sorter));
         } catch (e) { console.error('loadTests error:', e); }
     }
 
@@ -291,6 +296,7 @@ export function useDashboard() {
             const recentAttempts = attempts.slice(0, 20);
             const testMap: Record<string, any> = {};
             [...availableTests, ...lockedTests].forEach(t => testMap[t.id] = t);
+            CCC_TESTS.forEach(test => { testMap[test.id] = test; });
 
             // Fetch titles for test_ids not in testMap
             const missingIds = [...new Set(recentAttempts.map((r: any) => r.test_id).filter((id: string) => id && !testMap[id]))];

@@ -18,11 +18,14 @@ import {
   type ReviewTest,
 } from "./review-model";
 import { htmlOptionHindi } from "./html-test-option-language";
+import { getCccTest } from "./ccc-catalog";
+import { cccExamRequest } from "./ccc-client";
 
 export async function loadCompletedReview(
   db: Firestore,
   uid: string,
   attemptId: string,
+  getIdToken?: () => Promise<string>,
 ): Promise<ReviewData> {
   const snapshot = await getDoc(doc(db, "exam_attempts", attemptId));
   if (!snapshot.exists()) throw Error("This review could not be found.");
@@ -35,6 +38,20 @@ export async function loadCompletedReview(
     )
   )
     throw Error("Complete this test before opening its answer review.");
+  const cccTest = getCccTest(attempt.test_id);
+  if (cccTest) {
+    if (!getIdToken) throw Error("Please sign in again.");
+    const { questions, responses } = await cccExamRequest<{
+      questions: ReviewQuestion[];
+      responses: Record<string, ReviewResponse>;
+    }>({ getIdToken }, new URLSearchParams({ review: attemptId }));
+    return {
+      attempt,
+      test: cccTest,
+      responses,
+      ...orderReviewQuestions(questions, attempt.question_order),
+    };
+  }
   const [testSnapshot, responsesSnapshot, questionsSnapshot] =
     await Promise.all([
       getDoc(doc(db, "exam_tests", attempt.test_id)),

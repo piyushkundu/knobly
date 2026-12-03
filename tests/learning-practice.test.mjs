@@ -96,6 +96,7 @@ function backend() {
         'server-only':{},'next/cache':{unstable_cache:(fn,keys)=>async(...args)=>{const key=JSON.stringify([keys,args]);if(!cache.has(key))cache.set(key,fn(...args));return cache.get(key);}},
         'node:crypto':{randomUUID:()=>String(++serial)},'firebase-admin/firestore':{FieldValue:{arrayUnion:(...values)=>({transform:'union',values}),arrayRemove:(...values)=>({transform:'remove',values})}},
         '@/lib/firebase-admin':{getAdminDb:()=>state.db},'../../content/exams/html-olevel-test-1.mjs':{htmlExam},'./learning-practice':pure,
+        './ccc-bank':{CCC_PRACTICE_POOL:[]},'./ccc-catalog':{CCC_TESTS:[],getCccTest:()=>undefined},
     });
     const api=load('src/app/api/practice/route.ts',{'next/server':{NextResponse:{json:(data,options)=>({data,status:options.status,headers:options.headers})}},
         '@/lib/firebase-admin':{getAdminAuth:()=>({verifyIdToken:async token=>{authCalls++;if(token!=='valid')throw Error('invalid');return{uid:'u1',name:'Student One'};}})},'@/lib/learning-practice-server':service});

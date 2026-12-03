@@ -80,7 +80,7 @@ function CompletedReview({
     [bookmarkRetry, setBookmarkRetry] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadCompletedReview(db, user.uid, attemptId)
+    loadCompletedReview(db, user.uid, attemptId, () => user.getIdToken())
       .then((value) => {
         if (!cancelled) setData(value);
       })
@@ -95,7 +95,7 @@ function CompletedReview({
     return () => {
       cancelled = true;
     };
-  }, [user.uid, attemptId, retry]);
+  }, [user, attemptId, retry]);
   useEffect(() => {
     let cancelled = false;
     loadReviewBookmarks(user)

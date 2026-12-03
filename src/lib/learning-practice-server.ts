@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { htmlExam } from '../../content/exams/html-olevel-test-1.mjs';
+import { CCC_PRACTICE_POOL } from './ccc-bank';
+import { CCC_TESTS, getCccTest } from './ccc-catalog';
 import { chooseDailyQuestions, currentStreak, gradeSession, indiaDay, publicSession, validateAnswers, weakTopics, weekOf,
     type LearningProfile, type PracticeQuestion, type PracticeSession, type QuestionProgressMap } from './learning-practice';
 
@@ -52,8 +54,8 @@ const cachedPool = unstable_cache(async (tests: { id: string; title: string; cat
 }, ['practice-question-pool-v1'], { revalidate: 86_400 });
 
 export async function questionPool() {
-    const tests = (await activeTests()).sort((a, b) => a.id.localeCompare(b.id));
-    return { tests, pool: await cachedPool(tests, indiaDay()) };
+    const tests = (await activeTests()).filter(test => !getCccTest(test.id)).sort((a, b) => a.id.localeCompare(b.id));
+    return { tests: [...tests, ...CCC_TESTS], pool: [...await cachedPool(tests, indiaDay()), ...CCC_PRACTICE_POOL] };
 }
 export async function learningOverview(uid: string) {
     const db = getAdminDb(), day = indiaDay(), week = weekOf(day);
@@ -196,10 +198,12 @@ export async function setLearningPreference(uid: string, body: { action: string;
         await ref.set({ weeklyGoal: body.weeklyGoal }, { merge: true }); return;
     }
     if (!body.questionId || !/^[a-zA-Z0-9_-]{1,150}$/.test(body.questionId) || typeof body.saved !== 'boolean') throw Error('Invalid bookmark');
-    const question = await db.collection('exam_questions').doc(body.questionId).get();
-    if (!question.exists) throw Error('Question not found');
-    const test = await db.collection('exam_tests').doc(question.data()!.test_id).get();
-    if (test.data()?.is_active !== true) throw Error('This test is no longer active');
+    if (!CCC_PRACTICE_POOL.some(question => question.id === body.questionId)) {
+        const question = await db.collection('exam_questions').doc(body.questionId).get();
+        if (!question.exists) throw Error('Question not found');
+        const test = await db.collection('exam_tests').doc(question.data()!.test_id).get();
+        if (test.data()?.is_active !== true) throw Error('This test is no longer active');
+    }
     // Field transforms preserve simultaneous bookmarks and learning statistics.
     await ref.set({ bookmarks: body.saved ? FieldValue.arrayUnion(body.questionId) : FieldValue.arrayRemove(body.questionId) }, { merge: true });
 }
