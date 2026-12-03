@@ -117,12 +117,13 @@ test('actual admin importer round-trips all 80 questions and 320 options without
     const questions = [], options = [];
     const api = load('src/app/api/admin-delete/route.ts', {
         'next/server': {NextResponse: {json: data => data}},
+        '@/lib/admin-api-auth': {requireAdmin: async request => request.authorized ? null : {status: 401}},
         '@/lib/firebase-admin': {getAdminDb: () => ({collection(name) {
             assert.ok(['exam_questions', 'exam_options'].includes(name));
             return {doc() {const id = 'question-' + questions.length; return {id, async set(data) {questions.push({id, ...data});}};}, async add(data) {options.push(data);}};
         }})}, 'firebase-admin/firestore': {FieldValue: {serverTimestamp: () => 'server-timestamp'}},
     });
-    const result = await api.POST({json: async () => ({action: 'import_questions', testId: 'new-html-test-only', text: examImportText()})});
+    const result = await api.POST({authorized: true,json: async () => ({action: 'import_questions', testId: 'new-html-test-only', text: examImportText()})});
     assert.equal(result.importedCount, 80); assert.equal(questions.length, 80); assert.equal(options.length, 320);
     questions.forEach((question, i) => {
         const expected = htmlExam.questions[i], choices = options.filter(o => o.question_id === question.id);
@@ -144,19 +145,28 @@ test('prepared import is detected only for complete MCQs with exactly one correc
 });
 
 test('admin imports reviewed questions without calling AI or altering text and retains errors for review', async () => {
-    const states = new Map([[0, 'questions'], [6, 'new-html-test'], [13, true], [14, examImportText()]]);
+    const state = { tab: 0, testId: 9, importMode: 15, draft: 16, log: 17, importing: 18 };
+    const states = new Map([[state.tab, 'questions'], [state.testId, 'new-html-test'], [state.importMode, true], [state.draft, examImportText()]]);
     let index = 0, fail = false, writes = 0;
     const component = load('src/app/superadmin/page.tsx', {
-        react: {...React, useState(initial) {const i = index++; if (!states.has(i)) states.set(i, initial); return [states.get(i), value => states.set(i, value)];}},
+        react: {...React, useEffect() {}, useRef: () => ({current: null}), useState(initial) {const i = index++; if (!states.has(i)) states.set(i, initial); return [states.get(i), value => states.set(i, value)];}},
         'react/jsx-runtime': runtime, 'lucide-react': new Proxy({}, {get: () => () => null}),
         '@/lib/formatted-question-import': formatted,
-        './useSuperAdmin': {useSuperAdmin: () => ({user: {}, isAdmin: true, categories: [], users: [], tests: [], questions: [], async importQuestions(id, text) {assert.equal(id, 'new-html-test'); assert.equal(text, examImportText()); if (fail) throw Error('network'); writes++; return 80;}})},
-    }, {fetch() {throw Error('Prepared questions must not be rewritten by AI');}}).default;
+        '@/lib/admin-fetch': {adminFetch() {throw Error('Prepared questions must not be rewritten by AI');}},
+        '@/lib/learning-courses': {learningCourse: () => 'olevel'},
+        '@/lib/bundled-exams': {getBundledExam: () => undefined},
+        './AdminOverview': {default: () => null},
+        './AdminTestEngine': {default: () => null},
+        './AdminCourseActivity': {default: () => null},
+        './AdminPeople': {},
+        './admin-workspace.module.css': {default: new Proxy({}, {get: (_, key) => key})},
+        './useSuperAdmin': {useSuperAdmin: () => ({user: {}, isAdmin: true, categories: [], users: [], tests: [entry('new-html-test', 'HTML')], questions: [], async importQuestions(id, text) {assert.equal(id, 'new-html-test'); assert.equal(text, examImportText()); if (fail) throw Error('network'); writes++; return 80;}})},
+    }).default;
     const render = () => {index = 0; return component();};
     const button = () => walk(render(), node => node.type === 'button' && text(node).includes('Import 80 prepared questions'))[0];
-    await button().props.onClick(); assert.equal(writes, 1); assert.equal(states.get(14), '');
-    assert.match(states.get(15), /Imported 80 prepared questions unchanged/); assert.equal(states.get(16), false);
-    states.set(14, examImportText()); fail = true;
-    await button().props.onClick(); assert.equal(writes, 1); assert.equal(states.get(14), examImportText());
-    assert.match(states.get(15), /Error:.*network/); assert.equal(states.get(16), false);
+    await button().props.onClick(); assert.equal(writes, 1); assert.equal(states.get(state.draft), '');
+    assert.match(states.get(state.log), /Imported 80 prepared questions unchanged/); assert.equal(states.get(state.importing), false);
+    states.set(state.draft, examImportText()); fail = true;
+    await button().props.onClick(); assert.equal(writes, 1); assert.equal(states.get(state.draft), examImportText());
+    assert.match(states.get(state.log), /Error:.*network/); assert.equal(states.get(state.importing), false);
 });

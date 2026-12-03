@@ -1,8 +1,9 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { auth, db } from '@/lib/firebase';
+import { adminFetch } from '@/lib/admin-fetch';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
-import { collection, addDoc, getDocs, getDoc, doc, updateDoc, deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, getCountFromServer, getDoc, doc, updateDoc, deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 export function useSuperAdmin() {
     const [user, setUser] = useState<User | null>(null);
@@ -10,6 +11,11 @@ export function useSuperAdmin() {
     const [loading, setLoading] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const [authError, setAuthError] = useState('');
+    const [authChecking, setAuthChecking] = useState(true);
+    const [loadWarning, setLoadWarning] = useState('');
+    const [questionsLoading, setQuestionsLoading] = useState(false);
+    const questionRequest = useRef(0);
+    const refreshRequest = useRef(0);
     const [stats, setStats] = useState({ users: 0, tests: 0, questions: 0, apps: 0 });
     const [tests, setTests] = useState<any[]>([]);
     const [questions, setQuestions] = useState<any[]>([]);
@@ -17,25 +23,45 @@ export function useSuperAdmin() {
     const [levels, setLevels] = useState<any[]>([]);
     const [badges, setBadges] = useState<any[]>([]);
     const [results, setResults] = useState<any[]>([]);
+    const [resultsLoading, setResultsLoading] = useState(false);
+    const [resultsError, setResultsError] = useState('');
+    const resultRequest = useRef(0);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [apps, setApps] = useState<any[]>([]);
     const [videos, setVideos] = useState<any[]>([]);
     const [leaderboard, setLeaderboard] = useState<any[]>([]);
     const [categories, setCategories] = useState<any[]>([]);
 
-    // Auth
     useEffect(() => {
-        const unsub = onAuthStateChanged(auth, async (u) => {
-            if (u) {
-                setUser(u);
-                try {
-                    const snap = await getDoc(doc(db, 'profiles', u.uid));
-                    if (snap.exists() && snap.data().role === 'admin') { setIsAdmin(true); }
-                    else { await signOut(auth); setIsAdmin(false); setAuthError('Access Denied: Admin Role Required'); }
-                } catch (e) { console.error(e); }
-            } else { setUser(null); setIsAdmin(false); }
+        let current = true;
+        const unsubscribe = onAuthStateChanged(auth, async account => {
+            setIsAdmin(false);
+            setUser(account);
+            if (!account) {
+                setAuthChecking(false);
+                return;
+            }
+            setAuthChecking(true);
+            try {
+                const profile = await getDoc(doc(db, 'profiles', account.uid));
+                if (!current || auth.currentUser?.uid !== account.uid) return;
+                if (profile.data()?.role === 'admin') {
+                    setAuthError('');
+                    setIsAdmin(true);
+                } else {
+                    setAuthError('This account does not have Super Admin access.');
+                    await signOut(auth);
+                }
+            } catch {
+                if (current && auth.currentUser?.uid === account.uid) setAuthError('Unable to check admin access. Please try again.');
+            } finally {
+                if (current && auth.currentUser?.uid === account.uid) setAuthChecking(false);
+            }
         });
-        return () => unsub();
+        return () => {
+            current = false;
+            unsubscribe();
+        };
     }, []);
 
     const login = async (email: string, pass: string) => {
@@ -46,93 +72,80 @@ export function useSuperAdmin() {
     };
     const logout = async () => { await signOut(auth); };
 
-    // Helper: try ordered query first, fallback to unordered
-    const safeDocs = async (col: string, ...orderings: any[]) => {
-        try {
-            if (orderings.length > 0) {
-                return await getDocs(query(collection(db, col), ...orderings));
-            }
-            return await getDocs(collection(db, col));
-        } catch (e) {
-            console.warn(`[SuperAdmin] Ordered query failed for ${col}, trying unordered`, e);
-            try { return await getDocs(collection(db, col)); }
-            catch (e2) { console.error(`[SuperAdmin] Failed to load ${col}`, e2); return null; }
-        }
-    };
-    const snapToArr = (snap: any) => snap ? snap.docs.map((d: any) => ({ id: d.id, ...d.data() })) : [];
-
-    // Data Loading — each collection independent
     const refreshAll = useCallback(async () => {
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
+        const version = ++refreshRequest.current;
         setSyncing(true);
-        const pSnap = await safeDocs('profiles');
-        const u = snapToArr(pSnap);
-        setUsers(u);
+        const [profiles, tests, levels, badges, notifications, apps, videos, questions, categories, points, accounts] = await Promise.allSettled([
+            getDocs(collection(db, 'profiles')),
+            getDocs(collection(db, 'exam_tests')),
+            getDocs(collection(db, 'exam_levels')),
+            getDocs(collection(db, 'exam_badges')),
+            getDocs(collection(db, 'notifications')),
+            getDocs(collection(db, 'apps')),
+            getDocs(collection(db, 'videos')),
+            getCountFromServer(collection(db, 'exam_questions')),
+            getDocs(collection(db, 'exam_categories')),
+            getDocs(collection(db, 'exam_user_state')),
+            getDocs(collection(db, 'users')),
+        ]);
+        if (version !== refreshRequest.current || auth.currentUser?.uid !== uid) return;
 
-        const tSnap = await safeDocs('exam_tests');
-        const t = snapToArr(tSnap);
-        setTests(t);
-
-        const lSnap = await safeDocs('exam_levels');
-        setLevels(snapToArr(lSnap));
-
-        const bSnap = await safeDocs('exam_badges');
-        setBadges(snapToArr(bSnap));
-
-        const nSnap = await safeDocs('notifications');
-        setNotifications(snapToArr(nSnap));
-
-        const aSnap = await safeDocs('apps');
-        const appsArr = snapToArr(aSnap);
-        setApps(appsArr);
-
-        const vSnap = await safeDocs('videos');
-        setVideos(snapToArr(vSnap));
-
-        const qSnap = await safeDocs('exam_questions');
-        setStats({ users: u.length, tests: t.length, questions: qSnap ? qSnap.size : 0, apps: appsArr.length });
-
-        // Load categories
-        const catSnap = await safeDocs('exam_categories');
-        const cats = snapToArr(catSnap).sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-        setCategories(cats);
-
-        // Build leaderboard from exam_user_state + profiles (deduplicated by user_id)
-        const xpSnap = await safeDocs('exam_user_state');
-        const xpArr = snapToArr(xpSnap);
-        const profileMap: Record<string, any> = {};
-        u.forEach((p: any) => { profileMap[p.id] = p; });
-        let board: any[] = [];
-        // Build a set of admin user IDs to exclude from leaderboard
-        // Check both profiles (role='admin') and users collection (isAdmin=true)
-        const adminIds = new Set<string>();
-        u.forEach((p: any) => { if (p.role === 'admin' || p.isAdmin) adminIds.add(p.id); });
-        // Also check users collection for isAdmin flag
-        const usersSnap = await safeDocs('users');
-        const usersArr = snapToArr(usersSnap);
-        usersArr.forEach((usr: any) => { if (usr.isAdmin === true) adminIds.add(usr.id); });
-        if (xpArr.length > 0) {
-            // Deduplicate: keep highest points entry per user_id
-            const userMap: Record<string, any> = {};
-            xpArr.forEach((s: any) => {
-                const uid = s.user_id;
-                if (!uid || adminIds.has(uid)) return; // Skip admins
-                if (!userMap[uid] || (s.total_points || s.total_xp || 0) > (userMap[uid].total_xp || 0)) {
-                    const prof = profileMap[uid] || {};
-                    userMap[uid] = { id: uid, full_name: prof.full_name || prof.email || 'Unknown', email: prof.email || '', total_xp: s.total_points || s.total_xp || 0, current_level: s.current_level || 1, stateDocId: s.id };
-                }
+        const rows = (result: typeof profiles) => result.status === 'fulfilled'
+            ? result.value.docs.map(document => ({ ...document.data(), id: document.id }))
+            : null;
+        const profileRows: any[] | null = rows(profiles);
+        const testRows = rows(tests);
+        const appRows = rows(apps);
+        if (profileRows) setUsers(profileRows);
+        if (testRows) setTests(testRows);
+        if (appRows) setApps(appRows);
+        const levelRows = rows(levels);
+        const badgeRows = rows(badges);
+        const notificationRows = rows(notifications);
+        const videoRows = rows(videos);
+        const categoryRows: any[] | null = rows(categories);
+        if (levelRows) setLevels(levelRows);
+        if (badgeRows) setBadges(badgeRows);
+        if (notificationRows) setNotifications(notificationRows);
+        if (videoRows) setVideos(videoRows);
+        if (categoryRows) setCategories(categoryRows.sort((a, b) => (a.order || 0) - (b.order || 0)));
+        setStats(previous => ({
+            users: profileRows?.length ?? previous.users,
+            tests: testRows?.length ?? previous.tests,
+            questions: questions.status === 'fulfilled' ? questions.value.data().count : previous.questions,
+            apps: appRows?.length ?? previous.apps,
+        }));
+        const pointRows: any[] | null = rows(points);
+        const accountRows: any[] | null = rows(accounts);
+        if (profileRows && pointRows && accountRows) {
+            const profilesById = new Map(profileRows.map(profile => [profile.id, profile]));
+            const admins = new Set([
+                ...profileRows.filter(profile => profile.role === 'admin' || profile.isAdmin).map(profile => profile.id),
+                ...accountRows.filter(account => account.isAdmin === true).map(account => account.id),
+            ]);
+            const ranked = new Map<string, { id: string; full_name: string; email: string; total_xp: number; current_level: number; stateDocId: string | null }>();
+            pointRows.forEach(row => {
+                const id = row.user_id;
+                const points = row.total_points || row.total_xp || 0;
+                if (!id || admins.has(id) || (ranked.get(id)?.total_xp ?? -Infinity) >= points) return;
+                const profile = profilesById.get(id);
+                ranked.set(id, { id, full_name: profile?.full_name || profile?.email || 'Unknown', email: profile?.email || '', total_xp: points, current_level: row.current_level || 1, stateDocId: row.id });
             });
-            board = Object.values(userMap);
-        } else {
-            board = u.filter((p: any) => !adminIds.has(p.id)).map((p: any) => ({ id: p.id, full_name: p.full_name || p.email || 'Unknown', email: p.email || '', total_xp: 0, current_level: 1, stateDocId: null }));
+            if (pointRows.length === 0) {
+                profileRows.filter(profile => !admins.has(profile.id)).forEach(profile => ranked.set(profile.id, {
+                    id: profile.id, full_name: profile.full_name || profile.email || 'Unknown', email: profile.email || '', total_xp: 0, current_level: 1, stateDocId: null,
+                }));
+            }
+            setLeaderboard([...ranked.values()].sort((a, b) => b.total_xp - a.total_xp).map((row, index) => ({ ...row, rank: index + 1 })));
         }
-        board.sort((a: any, b: any) => (b.total_xp || 0) - (a.total_xp || 0));
-        board.forEach((r: any, i: number) => { r.rank = i + 1; });
-        setLeaderboard(board);
-
+        const incomplete = [profiles, tests, levels, badges, notifications, apps, videos, questions, categories, points, accounts].some(result => result.status === 'rejected');
+        setLoadWarning(incomplete ? 'Some workspace data could not be loaded. Use Refresh to try again.' : '');
         setSyncing(false);
     }, []);
 
-    useEffect(() => { if (isAdmin) refreshAll(); }, [isAdmin, refreshAll]);
+    useEffect(() => { if (isAdmin) void refreshAll(); }, [isAdmin, refreshAll]);
 
     // Test CRUD
     const saveTest = async (data: any) => {
@@ -146,8 +159,19 @@ export function useSuperAdmin() {
 
     // Question CRUD
     const loadQuestions = async (testId: string) => {
-        const snap = await getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', testId)));
-        setQuestions(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => (a.created_at?.seconds || 0) - (b.created_at?.seconds || 0)));
+        const version = ++questionRequest.current;
+        setQuestionsLoading(true);
+        try {
+            const snapshot = await getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', testId)));
+            if (version === questionRequest.current) {
+                setQuestions(snapshot.docs.map(document => ({ ...document.data(), id: document.id }))
+                    .sort((a: any, b: any) => (a.created_at?.seconds || 0) - (b.created_at?.seconds || 0)));
+            }
+        } catch (error) {
+            if (version === questionRequest.current) throw error;
+        } finally {
+            if (version === questionRequest.current) setQuestionsLoading(false);
+        }
     };
     const saveQuestion = async (testId: string, data: any) => {
         try {
@@ -185,7 +209,7 @@ export function useSuperAdmin() {
     };
     const deleteQuestion = async (id: string, testId: string) => {
         try {
-            const res = await fetch('/api/admin-delete', {
+            const res = await adminFetch('/api/admin-delete', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'delete_question', questionId: id, testId })
@@ -201,7 +225,7 @@ export function useSuperAdmin() {
     const deleteAllQuestions = async (testId: string): Promise<string> => {
         if (!window.confirm('Delete ALL questions for this test? This cannot be undone.')) return 'cancelled';
         try {
-            const res = await fetch('/api/admin-delete', {
+            const res = await adminFetch('/api/admin-delete', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'delete_all_questions', testId })
@@ -231,7 +255,7 @@ export function useSuperAdmin() {
     };
     const importQuestions = async (testId: string, text: string) => {
         // Route through server API (uses Firebase Admin SDK, bypasses Firestore Security Rules)
-        const res = await fetch('/api/admin-delete', {
+        const res = await adminFetch('/api/admin-delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'import_questions', testId, text }),
@@ -263,33 +287,66 @@ export function useSuperAdmin() {
     };
 
     // Results
-    const loadResults = async (testId?: string, userId?: string) => {
+    const loadResults = useCallback(async (testId?: string, userId?: string) => {
+        const request = ++resultRequest.current;
+        setResultsLoading(true);
+        setResultsError('');
         try {
-            let snap;
+            const attempts = collection(db, 'exam_attempts');
+            let snapshot;
             try {
-                snap = await getDocs(query(collection(db, 'exam_attempts'), orderBy('started_at', 'desc'), limit(50)));
+                snapshot = await getDocs(query(attempts, orderBy('started_at', 'desc'), limit(50)));
             } catch {
-                snap = await getDocs(collection(db, 'exam_attempts'));
+                snapshot = await getDocs(query(attempts, orderBy('created_at', 'desc'), limit(50)));
             }
-            let r = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            if (testId) r = r.filter((a: any) => a.test_id === testId);
-            if (userId) r = r.filter((a: any) => a.user_id === userId);
-            setResults(r);
-        } catch (e) { console.error('[SuperAdmin] loadResults failed', e); }
-    };
-    const viewAttemptDetail = async (attempt: any) => {
-        const rSnap = await getDocs(query(collection(db, 'exam_responses'), where('attempt_id', '==', attempt.id)));
-        const responses = rSnap.docs.map(d => d.data());
-        const qIds = responses.map((r: any) => r.question_id);
-        if (!qIds.length) return { userName: '', testTitle: '', questions: [] };
-        const qsSnap = await getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', attempt.test_id)));
-        const qs = qsSnap.docs.filter(d => qIds.includes(d.id)).map(d => ({ id: d.id, ...d.data() }));
-        const optsSnap = await getDocs(query(collection(db, 'exam_options'), where('question_id', 'in', qIds.slice(0, 10))));
-        const opts = optsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const rows = snapshot.docs
+                .filter(row => (!testId || row.get('test_id') === testId) && (!userId || row.get('user_id') === userId))
+                .map(row => ({ ...row.data(), id: row.id }));
+            if (request === resultRequest.current) setResults(rows);
+        } catch (error) {
+            console.error('[SuperAdmin] loadResults failed', error);
+            if (request === resultRequest.current) setResultsError('Could not load recent attempts. Please reload to try again.');
+        } finally {
+            if (request === resultRequest.current) setResultsLoading(false);
+        }
+    }, []);
+
+    const viewAttemptDetail = async (attempt: { id: string; user_id?: string; test_id?: string; question_order?: string[] }) => {
+        const userName = users.find(user => user.id === attempt.user_id)?.full_name || attempt.user_id || 'Unknown student';
+        const testTitle = tests.find(test => test.id === attempt.test_id)?.title || attempt.test_id || 'Unknown test';
+        if (!attempt.test_id) return { userName, testTitle, questions: [] };
+
+        const [responseSnapshot, questionSnapshot] = await Promise.all([
+            getDocs(query(collection(db, 'exam_responses'), where('attempt_id', '==', attempt.id))),
+            getDocs(query(collection(db, 'exam_questions'), where('test_id', '==', attempt.test_id))),
+        ]);
+        const responses = new Map(responseSnapshot.docs.map(row => [row.get('question_id'), row.data()]));
+        const questions = questionSnapshot.docs.filter(row => responses.has(row.id));
+        const order = Array.isArray(attempt.question_order) ? attempt.question_order : [];
+        const rank = new Map(order.map((id, index) => [id, index]));
+        questions.sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
+
+        const optionsByQuestion = new Map<string, { id: string; option_text?: string; is_correct?: boolean | string }[]>();
+        for (let start = 0; start < questions.length; start += 10) {
+            const ids = questions.slice(start, start + 10).map(question => question.id);
+            const optionSnapshot = await getDocs(query(collection(db, 'exam_options'), where('question_id', 'in', ids)));
+            for (const row of optionSnapshot.docs) {
+                const id = row.get('question_id');
+                const options = optionsByQuestion.get(id) ?? [];
+                options.push({ id: row.id, option_text: row.get('option_text'), is_correct: row.get('is_correct') });
+                optionsByQuestion.set(id, options);
+            }
+        }
+
         return {
-            userName: users.find(u => u.id === attempt.user_id)?.full_name || attempt.user_id,
-            testTitle: tests.find(t => t.id === attempt.test_id)?.title || attempt.test_id,
-            questions: qs.map((q: any) => ({ text: q.question_text, userSelected: responses.find((r: any) => r.question_id === q.id)?.option_id, options: opts.filter((o: any) => o.question_id === q.id) })),
+            userName,
+            testTitle,
+            questions: questions.map(question => ({
+                text: question.get('question_text'),
+                userSelected: responses.get(question.id)?.option_id,
+                shortAnswer: responses.get(question.id)?.short_answer,
+                options: optionsByQuestion.get(question.id) ?? [],
+            })),
         };
     };
 
@@ -334,7 +391,7 @@ export function useSuperAdmin() {
             return analytics.sort((a, b) => a.accuracy !== b.accuracy ? a.accuracy - b.accuracy : b.incorrect - a.incorrect);
         } catch (e) {
             console.error('[SuperAdmin] getTestAnalytics failed', e);
-            return [];
+            throw e;
         }
     };
 
@@ -433,12 +490,12 @@ export function useSuperAdmin() {
     const deleteCategory = async (id: string) => { await deleteDoc(doc(db, 'exam_categories', id)); refreshAll(); };
 
     return {
-        user, isAdmin, loading, syncing, authError, stats,
+        user, isAdmin, loading, syncing, authError, authChecking, loadWarning, questionsLoading, stats,
         tests, questions, users, levels, badges, results, notifications, apps, videos, leaderboard, categories,
         login, logout, refreshAll,
         saveTest, deleteTest,
         loadQuestions, saveQuestion, deleteQuestion, setCorrectOption, getOptionsForQuestion, importQuestions, getTestPreviewData, deleteAllQuestions,
-        loadResults, viewAttemptDetail, getTestAnalytics,
+        loadResults, resultsLoading, resultsError, viewAttemptDetail, getTestAnalytics,
         deleteUser, deleteLeaderboardUser, updateLeaderboardPoints, getUserProfile,
         saveLevel, deleteLevel, saveBadge, deleteBadge,
         sendNotification, deleteNotification,
