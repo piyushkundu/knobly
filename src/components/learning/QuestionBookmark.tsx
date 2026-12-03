@@ -3,21 +3,26 @@ import { useEffect, useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { practiceRequest, type LearningOverview } from './useLearning';
-export default function QuestionBookmark({ questionId, compact = false }: { questionId: string; compact?:boolean }) {
+import { loadReviewBookmarks, saveReviewBookmark } from '@/lib/review-bookmarks';
+export default function QuestionBookmark({ questionId, compact = false, localPreview = false }: { questionId: string; compact?: boolean; localPreview?: boolean }) {
     const { user } = useAuth();
     const [saved, setSaved] = useState<Set<string>>(new Set()), [busy, setBusy] = useState(false), [error, setError] = useState('');
     useEffect(() => {
         let cancelled = false;
-        if (user) practiceRequest<LearningOverview>(user).then(data => { if (!cancelled) setSaved(new Set(data.bookmarks)); }).catch(() => {});
+        if (user) {
+            const request = localPreview ? loadReviewBookmarks(user, true) : practiceRequest<LearningOverview>(user);
+            request.then(data => { if (!cancelled) setSaved(new Set(data.bookmarks)); }).catch(() => {});
+        }
         return () => { cancelled = true; };
-    }, [user]);
+    }, [user, localPreview]);
     if (!user) return null;
     const active = saved.has(questionId);
     return <div className="text-right">
         <button type="button" aria-label={active?'Remove saved revision':'Save for revision'} title={active?'Saved for revision':'Save for revision'} aria-pressed={active} disabled={busy} onClick={async () => {
             setBusy(true); setError('');
             try {
-                await practiceRequest(user, { action: 'bookmark', questionId, saved: !active });
+                if (localPreview) await saveReviewBookmark(user, questionId, !active, 'browser');
+                else await practiceRequest(user, { action: 'bookmark', questionId, saved: !active });
                 setSaved(current => { const next = new Set(current); if (active) next.delete(questionId); else next.add(questionId); return next; });
             } catch (error) { setError(error instanceof Error ? error.message : 'Could not save question'); }
             finally { setBusy(false); }

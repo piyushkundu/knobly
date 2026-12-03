@@ -21,6 +21,7 @@ import QuestionBookmark from '@/components/learning/QuestionBookmark';
 import { practiceResume } from '@/lib/practice-resume';
 import { getCccTest } from '@/lib/ccc-catalog';
 import { cccExamRequest } from '@/lib/ccc-client';
+import LoginModal from '@/components/auth/LoginModal';
 
 // --- Types ---
 interface TestData {
@@ -105,8 +106,8 @@ function isOptionCorrect(val: unknown): boolean {
 async function loadTest(testId: string, user: NonNullable<ReturnType<typeof useAuth>['user']>) {
     const cccTest = getCccTest(testId);
     if (cccTest) {
-        const { questions } = await cccExamRequest<{ questions: QuestionData[] }>(user, new URLSearchParams({ test: testId }));
-        return { test: cccTest, questions: questions.map(question => ({
+        const { questions, preview } = await cccExamRequest<{ questions: QuestionData[]; preview: boolean }>(user, new URLSearchParams({ test: testId }));
+        return { test: cccTest, preview, questions: questions.map(question => ({
             ...question, exam_options: shuffleArray(question.exam_options || []),
         })) };
     }
@@ -147,18 +148,19 @@ async function loadTest(testId: string, user: NonNullable<ReturnType<typeof useA
         quest.exam_options = shuffleArray(optionsByQuestion[quest.id] || []);
         return quest;
     });
-    return { test: tData, questions: loadedQ };
+    return { test: tData, questions: loadedQ, preview: false };
 }
 
 export default function TestPlayPage({ params }: { params: Promise<{ id: string }> }) {
     const { id: testId } = use(params);
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const router = useRouter();
     const cccTest = getCccTest(testId);
     const dashboardUrl = cccTest ? '/dashboard?subject=ccc#tests' : '/dashboard';
 
 
     const [loading, setLoading] = useState(true);
+    const [localPreview, setLocalPreview] = useState(false);
     const [testData, setTestData] = useState<TestData | null>(null);
     const [questions, setQuestions] = useState<QuestionData[]>([]);
     const [attempt, setAttempt] = useState<AttemptData | null>(null);
@@ -213,9 +215,31 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
                 if (!paper) return;
                 const { test: tData, questions: loadedQ } = paper;
                 setTestData(tData);
+                setLocalPreview(paper.preview);
                 let orderedQuestions = shuffleArray(loadedQ);
                 const resumeId = new URLSearchParams(window.location.search).get('resume');
-                if (resumeId) {
+                if (resumeId && getCccTest(testId)) {
+                    const saved = await cccExamRequest<{
+                        attempt: { test_id: string; question_order: string[]; started_at: string };
+                        deadline: number;
+                        responses: Record<string, { option_id: string }>;
+                    }>(user, new URLSearchParams({ resume: resumeId }));
+                    if (saved.attempt.test_id !== testId) throw Error('This attempt belongs to a different test.');
+                    const byId = new Map(loadedQ.map(question => [question.id, question]));
+                    orderedQuestions = saved.attempt.question_order.flatMap(id => {
+                        const question = byId.get(id);
+                        return question ? [question] : [];
+                    });
+                    if (!orderedQuestions.length) throw Error('This attempt has no available questions.');
+                    const restored = Object.fromEntries(Object.entries(saved.responses)
+                        .map(([id, answer]) => [id, { ...answer, short_answer: null }]));
+                    setResponsesMap(restored);
+                    setCurrentIndex(Math.max(0, orderedQuestions.findIndex(question => !restored[question.id])));
+                    setResumeAttempt({ id: resumeId, deadline: saved.deadline });
+                    setTimeLeft(Math.max(0, Math.ceil((saved.deadline - Date.now()) / 1000)));
+                    setTestData({ ...tData, xp_reward: orderedQuestions.length,
+                        duration_minutes: Math.round((saved.deadline - Date.parse(saved.attempt.started_at)) / 60_000) });
+                } else if (resumeId) {
                     const savedAttempt = await getDoc(doc(db, 'exam_attempts', resumeId));
                     const plan = savedAttempt.exists() ? practiceResume(savedAttempt.data(), user.uid, { id: testId, mode: tData.mode, duration_minutes: tData.duration_minutes }) : null;
                     if (!plan) { setStartError('This practice cannot be resumed. It may have expired or already been submitted.'); setQuestions(orderedQuestions); return; }
@@ -274,6 +298,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     // PROCTOR LOG
     // --------------------------------------------------
     const logProctor = async (eventType: string, details: string) => {
+        if (localPreview) return;
         if (!attempt || !user) return;
         try {
             await addDoc(collection(db, 'exam_proctor_log'), {
@@ -396,7 +421,11 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
             writerRef.current?.sync.dispose();
             const id=attempt.id;
             writerRef.current={id,sync:createExamAnswerSync(async(questionId,answer)=>{
-                await setDoc(doc(db,'exam_responses',id+'_'+questionId),{attempt_id:id,question_id:questionId,...answer,updated_at:serverTimestamp()},{merge:true});
+                  if (id.startsWith('ccc-local-') && user) {
+                      await cccExamRequest(user, { action: 'answer', attemptId: id, questionId, optionId: answer.option_id });
+                  } else {
+                      await setDoc(doc(db,'exam_responses',id+'_'+questionId),{attempt_id:id,question_id:questionId,...answer,updated_at:serverTimestamp()},{merge:true});
+                  }
             },(status,error)=>{setSaveStatus(status);setSaveError(error||'');})};
         }
         return writerRef.current.sync;
@@ -510,6 +539,9 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
     // --------------------------------------------------
     // RENDER HELPERS
     // --------------------------------------------------
+    if (cccTest && !authLoading && !user) {
+        return <LoginModal isOpen onClose={() => router.push(dashboardUrl)} />;
+    }
     if (loading) {
         return <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' }}><div className="animate-spin h-8 w-8 rounded-full border-3 border-indigo-200 border-t-indigo-500 mb-3"></div><span className="text-sm font-medium" style={{ color: '#6366f1' }}>Loading exam...</span></div>;
     }
@@ -618,6 +650,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
             )}
 
             {/* Result and entry screens share the exam/review design. */}
+            {localPreview && <div className="bg-amber-50 px-3 py-1 text-center text-xs text-amber-900">Local CCC preview · Scores stay in this preview session</div>}
             {resultData && <ExamResultScreen title={testData.title} result={resultData}
                 breakdown={cccTest ? transitionFromOutcome(resultData) : transitionBreakdown(questions,responsesMap)} totalPoints={testData.xp_reward||resultData.total}
                 timeUsedSeconds={Math.max(0,(testData.duration_minutes||60)*60-(timeLeft??(testData.duration_minutes||60)*60))}
@@ -631,7 +664,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
             {examStarted&&!examFinished&&<ExamWorkspace key={attempt?.id||testId} test={testData} questions={workspaceQuestions}
                 answers={responsesMap} currentIndex={currentIndex} visited={visitedSet} timeLeft={timeLeft??0} warningCount={warningCount} maxWarnings={MAX_WARNINGS}
                 submitting={submitting} saveStatus={saveStatus} saveError={submitError||saveError} metadataScope={[user?.uid,attempt?.id||testId].join(':')} bookmarkScope={user?.uid||'guest'}
-                bookmarkControl={<QuestionBookmark questionId={questions[currentIndex].id} compact/>}
+                bookmarkControl={<QuestionBookmark questionId={questions[currentIndex].id} compact localPreview={localPreview}/>}
                 onSelect={handleOptionClick} onShortAnswer={handleShortAnswerChange} onClear={handleClearAnswer}
                 onNavigate={index=>{setCurrentIndex(index);setVisitedSet(previous=>new Set(previous).add(questions[index].id));}}
                 onSubmit={()=>void finalizeSubmit('SUBMITTED')} onExit={()=>void exitExam()} onRetrySave={retryAnswerSave}/>}

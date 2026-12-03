@@ -36,10 +36,7 @@ function getCredential() {
 }
 
 export function getAdminApp(): App {
-  if (getApps().length) {
-    return getApps()[0];
-  }
-  return initializeApp({ credential: getCredential() });
+  return getApps().find(app => app.name === '[DEFAULT]') ?? initializeApp({ credential: getCredential() });
 }
 
 export function getAdminAuth(): Auth {

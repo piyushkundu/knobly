@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { CCC_TESTS, getCccTest } from '@/lib/ccc-catalog';
+import { cccExamRequest } from '@/lib/ccc-client';
 import {
     collection, getDocs, getDoc, doc, setDoc, updateDoc,
     query, where, orderBy, limit, addDoc
@@ -288,8 +289,16 @@ export function useDashboard() {
         if (!user) return;
         try {
             const q = query(collection(db, 'exam_attempts'), where('user_id', '==', user.uid));
-            const snap = await getDocs(q);
-            const attempts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const isLocal = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+            const [remote, local] = await Promise.allSettled([
+                getDocs(q),
+                isLocal ? cccExamRequest<{ attempts: Record<string, unknown>[] }>(user, new URLSearchParams({ history: 'local' })) : null,
+            ]);
+            if (remote.status === 'rejected' && (local.status === 'rejected' || !local.value)) throw remote.reason;
+            const attempts = [
+                ...(remote.status === 'fulfilled' ? remote.value.docs.map(d => ({ id: d.id, ...d.data() })) : []),
+                ...(local.status === 'fulfilled' ? local.value?.attempts || [] : []),
+            ];
             setAllAttempts(attempts);
             // Sort client-side to avoid Firebase composite index errors
             attempts.sort((a: any, b: any) => new Date(b.submitted_at || 0).getTime() - new Date(a.submitted_at || 0).getTime());
@@ -314,7 +323,8 @@ export function useDashboard() {
             const hist = recentAttempts.map((row: any) => {
                 const t = testMap[row.test_id] || { title: 'Unknown Test' };
                 return {
-                    id: row.id, test_id: row.test_id, test_title: t.title, total_marks: t.total_marks || t.total_points || row.score || 0,
+                    id: row.id, test_id: row.test_id, test_title: t.title,
+                    total_marks: (getCccTest(row.test_id) ? row.question_count || row.question_order?.length : 0) || t.total_marks || t.total_points || row.score || 0,
                     durationLabel: t.duration_minutes ? `${t.duration_minutes} min` : '-',
                     status: row.status, score: row.score, accuracy: row.accuracy || 0,
                     submitted_at: row.submitted_at, started_at: row.started_at,
@@ -329,7 +339,8 @@ export function useDashboard() {
             const allHist = attempts.map((row: any) => {
                 const t = testMap[row.test_id] || { title: 'Unknown Test' };
                 return {
-                    id: row.id, test_id: row.test_id, test_title: t.title, total_marks: t.total_marks || t.total_points || row.score || 0,
+                    id: row.id, test_id: row.test_id, test_title: t.title,
+                    total_marks: (getCccTest(row.test_id) ? row.question_count || row.question_order?.length : 0) || t.total_marks || t.total_points || row.score || 0,
                     durationLabel: t.duration_minutes ? `${t.duration_minutes} min` : '-',
                     status: row.status, score: row.score, accuracy: row.accuracy || 0,
                     submitted_at: row.submitted_at, started_at: row.started_at,

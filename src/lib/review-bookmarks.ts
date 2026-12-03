@@ -28,7 +28,9 @@ async function request(user: User, body?: Record<string, unknown>) {
 }
 export async function loadReviewBookmarks(
   user: User,
+  localPreview = false,
 ): Promise<{ bookmarks: string[]; scope: ReviewBookmarkScope }> {
+  if (localPreview) return { ...browserBookmarks(user.uid), scope: "browser" };
   const response = await request(user);
   if (response.status === 404)
     return { ...browserBookmarks(user.uid), scope: "browser" };

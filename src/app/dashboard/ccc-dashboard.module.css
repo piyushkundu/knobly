@@ -18,6 +18,17 @@
 .catalogLinks a { display: inline-flex; align-items: center; gap: 5px; color: #076351; font-size: 11px; font-weight: 750; }
 .catalogLinks a:hover { text-decoration: underline; }
 
+.testGroup + .testGroup {
+    margin-top: 12px;
+    border-top: 1px solid #e3ece8;
+    padding-top: 15px;
+}
+
+.groupHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; margin: 3px 0 12px; }
+.groupHeader h3 { color: #1d5147; font-size: 15px; font-weight: 800; }
+.groupHeader span { min-width: 22px; padding: 2px 6px; border-radius: 6px; background: #e5f5ef; color: #155e4d; text-align: center; font-size: 10px; font-weight: 750; }
+.groupHeader p { flex-basis: 100%; color: #52645f; font-size: 11px; }
+
 .board {
     min-width: 0;
     background: #fff;

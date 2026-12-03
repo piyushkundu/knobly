@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
@@ -135,25 +135,34 @@ function makeDatabase() {
     return { db, records, updatedAt, writes };
 }
 
-function setup() {
+function setup({ preview = false, adminUnavailable = false } = {}) {
     const state = makeDatabase();
+    const verifier = () => ({
+        async verifyIdToken(token) {
+            if (token === 'owner') return { uid: 'owner', name: 'Anu Sharma' };
+            if (token === 'other') return { uid: 'other', name: 'Rohan Singh' };
+            throw Object.assign(new Error('Unauthorized test token'), { code: 'auth/invalid-id-token' });
+        },
+    });
+    const previewMode = { isCccLocalPreview: () => preview, getCccPreviewAuth: verifier };
     const server = load('src/lib/ccc-server.ts', {
         'server-only': {},
-        'node:crypto': { createHash },
+        'node:crypto': { createHash, randomUUID },
         'firebase-admin/firestore': {
             FieldPath: { documentId: () => '__docId__' },
             FieldValue: { serverTimestamp: () => Date.now() },
         },
         './firebase-admin': {
-            getAdminDb: () => state.db,
-            getAdminAuth: () => ({
-                async verifyIdToken(token) {
-                    if (token === 'owner') return { uid: 'owner', name: 'Anu Sharma' };
-                    if (token === 'other') return { uid: 'other', name: 'Rohan Singh' };
-                    throw new Error('Unauthorized test token');
-                },
-            }),
+            getAdminDb: () => {
+                if (preview) throw Error('Preview must not reach Firestore');
+                return state.db;
+            },
+            getAdminAuth: () => {
+                if (adminUnavailable) throw Error('Missing Admin credentials');
+                return verifier();
+            },
         },
+        './ccc-local-preview': previewMode,
         './ccc-catalog': catalog,
         './ccc-bank': bank,
         './ccc-scoring': scoring,
@@ -161,6 +170,7 @@ function setup() {
     const dependencies = {
         'next/server': { NextResponse: Response },
         '@/lib/ccc-server': server,
+        '@/lib/ccc-local-preview': previewMode,
     };
     const exam = load('src/app/api/ccc/exam/route.ts', dependencies);
     const ranks = load('src/app/api/ccc/leaderboard/route.ts', dependencies);
@@ -175,21 +185,21 @@ function setup() {
     return { ...state, exam, ranks, get, post };
 }
 
-test('all ten CCC test papers are distinct and bilingual, with exactly one answer key per question in the private bank', async () => {
+test('all ten chapter papers provide 50 distinct bilingual questions with exactly one answer key per question', async () => {
     const state = setup();
     const ids = new Set();
     const prompts = new Set();
-    assert.equal(catalog.CCC_TESTS.length, 10);
-    assert.equal(catalog.CCC_TOTAL_MARKS, 200);
+    assert.equal(catalog.CCC_CHAPTER_TESTS.length, 10);
+    assert.equal(catalog.CCC_TOTAL_MARKS, 1000);
     assert.equal((await state.get(state.exam, 'test=ccc-r4-computer', null)).status, 401);
     assert.equal((await state.get(state.exam, 'test=missing')).status, 404);
-    for (const test of catalog.CCC_TESTS) {
+    for (const test of catalog.CCC_CHAPTER_TESTS) {
         const response = await state.get(state.exam, `test=${test.id}`);
         assert.equal(response.status, 200);
         assert.match(response.headers.get('cache-control'), /no-store/);
         const { questions } = await response.json();
         const privateQuestions = bank.cccQuestions(test, true);
-        assert.equal(questions.length, 20);
+        assert.equal(questions.length, 50);
         assert.equal(questions.length, test.question_count);
         assert.equal(questions.reduce((sum, question) => sum + question.marks, 0), test.total_marks);
         questions.forEach((question, index) => {
@@ -205,7 +215,7 @@ test('all ten CCC test papers are distinct and bilingual, with exactly one answe
             assert.ok(privateQuestions[index].explanation);
         });
     }
-    assert.equal(ids.size, 200);
+    assert.equal(ids.size, 500);
     assert.equal(state.writes.length, 0);
 });
 
@@ -247,7 +257,7 @@ test('CCC awards only the best score per test, grades saved responses once and r
     const [result, retry] = await Promise.all(completed.map(response => response.json()));
     assert.equal(result.score, 4);
     assert.equal(result.wrongCount, 1);
-    assert.equal(result.skippedCount, 15);
+    assert.equal(result.skippedCount, 45);
     assert.deepEqual(retry, result);
     assert.equal(state.writes.length - before, 3, 'A concurrent retry cannot add any further writes');
 
@@ -311,4 +321,78 @@ test('CCC leaderboard returns all ranked learners across pages with shared ranks
     assert.equal(new Set(allNames).size, 26);
     assert.ok(!allNames.includes('Non-CCC Student'));
     assert.equal(state.writes.length, 0);
+});
+
+test('five full CCC mocks have 100 questions and 90 minutes, with different questions from all ten topics', async () => {
+    const state = setup();
+    assert.equal(catalog.CCC_MOCK_TESTS.length, 5);
+    assert.equal(bank.CCC_PRACTICE_POOL.length, 500, 'Mock copies do not crowd Daily 10');
+    const usedAcrossMocks = new Set();
+    for (const mock of catalog.CCC_MOCK_TESTS) {
+        assert.equal(mock.duration_minutes, 90);
+        assert.equal(mock.total_marks, 100);
+        const response = await state.get(state.exam, `test=${mock.id}`);
+        assert.equal(response.status, 200);
+        const { questions } = await response.json();
+        assert.equal(questions.length, 100);
+        const sizes = new Map();
+        for (const question of questions) {
+            assert.ok(!usedAcrossMocks.has(question.id));
+            usedAcrossMocks.add(question.id);
+            sizes.set(question.chapter, (sizes.get(question.chapter) || 0) + 1);
+        }
+        assert.equal(sizes.size, 10);
+        assert.ok([...sizes.values()].every(size => size === 10));
+    }
+    assert.equal(usedAcrossMocks.size, 500);
+});
+
+test('missing Firebase Admin is reported as a service problem and the signed-in local preview can finish a mock', async () => {
+    const production = setup({ adminUnavailable: true });
+    const test = catalog.CCC_MOCK_TESTS[0];
+    assert.equal((await production.get(production.exam, `test=${test.id}`)).status, 503);
+    const local = setup({ preview: true, adminUnavailable: true });
+    assert.equal((await local.get(local.exam, `test=${test.id}`, 'forged')).status, 401);
+    const paper = await (await local.get(local.exam, `test=${test.id}`)).json();
+    assert.equal(paper.preview, true);
+    const start = await local.post({ action: 'start', testId: test.id, order: paper.questions.map(question => question.id) });
+    assert.equal(start.status, 200);
+    const { id } = await start.json();
+    const [question] = bank.cccQuestions(test, true);
+    const payload = { action: 'answer', attemptId: id, questionId: question.id, optionId: question.exam_options.find(option => option.is_correct).id };
+    assert.equal((await local.post(payload, 'other')).status, 404);
+    assert.equal((await local.post(payload)).status, 200);
+    const resume = await (await local.get(local.exam, 'resume=' + id)).json();
+    assert.equal(resume.responses[question.id].option_id, payload.optionId);
+    assert.equal(resume.attempt.question_count, 100);
+    const submit = { action: 'submit', attemptId: id };
+    const result = await (await local.post(submit)).json();
+    assert.equal(result.total, 100);
+    assert.equal(result.score, 1);
+    assert.deepEqual(await (await local.post(submit)).json(), result);
+    const review = await (await local.get(local.exam, 'review=' + id)).json();
+    assert.equal(review.test.total_marks, 100);
+    assert.equal(review.questions.find(row => row.id === question.id).exam_options.find(option => option.is_correct).id, payload.optionId);
+    const board = await (await local.get(local.ranks)).json();
+    assert.equal(board.preview, true);
+    assert.equal(board.yourEntry.score, 1);
+    assert.equal((await (await local.get(local.exam, 'history=local', 'other')).json()).attempts.length, 0);
+    assert.equal(local.writes.length, 0);
+});
+
+test('a saved 20-question chapter attempt still uses its original questions, marks and time', async () => {
+    const state = setup();
+    const test = catalog.CCC_CHAPTER_TESTS[0];
+    const questions = bank.cccQuestions(test, true).slice(0, 20);
+    const id = 'A'.repeat(20);
+    const started = Date.now() - 1000;
+    const attempt = { user_id: 'owner', test_id: test.id, started_at: new Date(started).toISOString(), question_order: questions.map(row => row.id) };
+    state.records.set('exam_attempts/' + id, { ...attempt, status: 'IN_PROGRESS' });
+    state.records.set('ccc_ranked_attempts/' + id, { ...attempt, deadline: started + 18 * 60_000 });
+    const result = await (await state.post({ action: 'submit', attemptId: id })).json();
+    assert.equal(result.total, 20);
+    const review = await (await state.get(state.exam, 'review=' + id)).json();
+    assert.equal(review.test.total_marks, 20);
+    assert.equal(review.test.duration_minutes, 18);
+    assert.equal(review.questions.length, 20);
 });

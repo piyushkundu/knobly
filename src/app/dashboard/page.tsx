@@ -12,13 +12,17 @@ import { practiceRequest, useLearning } from '@/components/learning/useLearning'
 import ProgressChart from '@/components/learning/ProgressChart';
 import { DashboardGreeting, DailyProgress, RankJourney } from './DashboardHighlights';
 import { latestScoreComparison } from '@/lib/dashboard-highlights';
-import { CCC_QUESTIONS_PER_TEST, CCC_SYLLABUS_URL, CCC_TESTS, getCccTest } from '@/lib/ccc-catalog';
+import { CCC_CHAPTER_TESTS, CCC_MOCK_QUESTIONS, CCC_MOCK_TESTS, CCC_QUESTIONS_PER_TEST, CCC_SYLLABUS_URL, getCccTest } from '@/lib/ccc-catalog';
 import styles from './dashboard.module.css';
 import cccStyles from './ccc-dashboard.module.css';
 
 const completed = (status?: string) => status === 'SUBMITTED' || status === 'AUTO_SUBMITTED';
 const CCC_CATEGORY = { id: 'ccc', name: 'CCC', emoji: '🖥️' };
 const isCccCategory = (category?: string) => category?.trim().toLowerCase() === 'ccc';
+const CCC_GROUPS = [
+    { kind: 'chapter', title: 'CCC Chapter Tests', description: CCC_QUESTIONS_PER_TEST + ' questions · 45 min each' },
+    { kind: 'mock', title: 'CCC Full Mock Tests', description: CCC_MOCK_QUESTIONS + ' questions · 90 min each' },
+] as const;
 function Metric({ label, value, help, icon }: { label: string; value: string | number; help: string; icon: React.ReactNode }) {
     return <div className={styles.metric}><div className={styles.metricIcon}>{icon}</div><div><strong>{value}</strong><span>{label}</span></div><details className={styles.metricHelp}><summary aria-label={'About ' + label}><HelpCircle size={14}/></summary><p>{help}</p></details></div>;
 }
@@ -61,6 +65,12 @@ export default function DashboardPage() {
     const simple = tests.some(test => !getCccTest(test.id))
         ? []
         : d.simpleTests.filter(test => test.is_active === true && !getCccTest(test.id) && matches(test));
+    const cccGroups = cccSelected ? CCC_GROUPS.map(group => ({
+        ...group,
+        tests: available.filter(test => getCccTest(test.id)?.kind === group.kind),
+    })) : [];
+    const otherCccAvailable = cccSelected ? available.filter(test => !getCccTest(test.id)) : [];
+    const hasOtherCccTests = otherCccAvailable.length + locked.length + simple.length > 0;
     const recent = d.attemptHistory.filter(a => completed(a.status));
     const comparison = latestScoreComparison(d.attemptHistory);
     const chart = recent.slice(0, 10).reverse().filter(row => row.total_marks > 0).map(row =>
@@ -115,17 +125,36 @@ export default function DashboardPage() {
                     <section className={styles.card} id="tests"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>CHOOSE YOUR NEXT CHALLENGE</span><h2>Available tests <small>{available.length + locked.length + simple.length}</small></h2></div><BookOpen size={22}/></div>
                         <div className={styles.filters}><div className={styles.search} role="search" aria-label="Find an available test"><span className={styles.searchIcon}><Search size={18} aria-hidden="true"/></span><input ref={searchInput} type="search" autoComplete="off" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tests, subjects or chapters…" aria-label="Search tests"/>{search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); searchInput.current?.focus(); }}><X size={15}/></button>}</div>
                             <select aria-label="Attempt status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All attempts</option><option value="unattempted">Not attempted</option><option value="attempted">Attempted</option></select>
-                            <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option></select></div>
+                            <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option></select></div>
                         <div className={styles.subjects}><button aria-pressed={subject === 'all'} onClick={() => setSubject('all')}>📚 All</button>{categories.map((category: { id: string; name: string; emoji?: string }) => <button key={category.id} aria-pressed={subject.toLowerCase() === category.name.toLowerCase()} onClick={() => setSubject(category.name)}>{category.emoji || '📚'} {category.name}</button>)}</div>
                         {cccSelected && <div className={cccStyles.catalogNote}>
-                            <div><strong>NIELIT CCC practice</strong><p>{CCC_TESTS.length} bilingual tests · {CCC_QUESTIONS_PER_TEST} questions and {CCC_TESTS[0].duration_minutes} minutes per test</p></div>
+                            <div><strong>NIELIT CCC practice</strong><p>{CCC_CHAPTER_TESTS.length} chapter tests · {CCC_MOCK_TESTS.length} full mocks · English and Hindi</p></div>
                             <div className={cccStyles.catalogLinks}>
                                 <a href={CCC_SYLLABUS_URL} target="_blank" rel="noreferrer">Official syllabus <ExternalLink size={13} aria-hidden="true"/></a>
                                 <a href="#ccc-leaderboard">CCC leaderboard <Trophy size={13} aria-hidden="true"/></a>
                             </div>
                         </div>}
-                        <div className={styles.testList}>{d.isLoadingMain ? <p className={styles.empty}><Loader2 size={17} className="animate-spin"/>Loading your tests…</p> :
-                            <DashboardTestList available={[...available, ...simple]} locked={locked} simple={[]} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/>}</div>
+                        <div className={styles.testList}>
+                            {d.isLoadingMain ? <p className={styles.empty}><Loader2 size={17} className="animate-spin"/>Loading your tests…</p> : cccSelected ? <>
+                                {cccGroups.map(group => (
+                                    <section key={group.kind} className={cccStyles.testGroup} aria-labelledby={'ccc-group-' + group.kind}>
+                                        <header className={cccStyles.groupHeader}>
+                                            <h3 id={'ccc-group-' + group.kind}>{group.title}</h3>
+                                            <span aria-label={group.tests.length + ' matching tests'}>{group.tests.length}</span>
+                                            <p>{group.description}</p>
+                                        </header>
+                                        <div className={styles.testList}>
+                                            {group.tests.length ? <DashboardTestList available={group.tests} locked={[]} simple={[]} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/> :
+                                                <p className={styles.empty}>No tests match the selected filters.</p>}
+                                        </div>
+                                    </section>
+                                ))}
+                                {hasOtherCccTests && <section className={cccStyles.testGroup} aria-labelledby="ccc-group-other">
+                                    <header className={cccStyles.groupHeader}><h3 id="ccc-group-other">Other CCC Tests</h3></header>
+                                    <div className={styles.testList}><DashboardTestList available={[...otherCccAvailable, ...simple]} locked={locked} simple={[]} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/></div>
+                                </section>}
+                            </> : <DashboardTestList available={[...available, ...simple]} locked={locked} simple={[]} subject={subject} attempted={d.attemptedTestIds} history={d.allAttempts}/>}
+                        </div>
                     </section>
                     <section className={styles.card} id="progress"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SEE HOW FAR YOU’VE COME</span><h2>Your progress</h2></div><TrendingUp size={22}/></div><p className={styles.caption}>Score percentage on your last {chart.length || 'few'} completed tests, including retakes. Select a point to see its test and score.</p><ProgressChart entries={chart}/>
                         <div className={styles.attempts}>{recent.slice(0, showHistory ? 20 : 5).map(row => <Link key={row.id} href={'/review/' + row.id}><div><strong>{row.test_title}</strong><small>{row.submitted_at ? new Date(row.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</small></div><b>{row.total_marks ? Math.round((row.score || 0) / row.total_marks * 100) + '%' : row.score + ' correct'}</b><ChevronRight size={15}/></Link>)}</div>

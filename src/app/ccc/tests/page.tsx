@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { CCC_TESTS } from '@/lib/ccc-catalog';
+import { CCC_CHAPTER_TESTS, CCC_MOCK_TESTS } from '@/lib/ccc-catalog';
 import Link from 'next/link';
 import { ArrowLeft, Home, Play } from 'lucide-react';
 
@@ -44,7 +44,7 @@ export default function CccTests() {
                 <section className="glass-card mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
                     <div>
                         <h2 className="font-semibold text-white">NIELIT CCC practice tests</h2>
-                        <p className="mt-1 text-xs text-gray-300">{CCC_TESTS.length} bilingual tests and a dedicated CCC leaderboard.</p>
+                        <p className="mt-1 text-xs text-gray-300">{CCC_CHAPTER_TESTS.length} chapter tests and {CCC_MOCK_TESTS.length} full mock tests in English and Hindi.</p>
                     </div>
                     <Link href="/dashboard?subject=ccc#tests" className="flex items-center gap-2 rounded-xl bg-yellow-500 px-4 py-2 text-xs font-bold text-black hover:bg-yellow-400">
                         <Play size={14} aria-hidden="true"/> View CCC tests

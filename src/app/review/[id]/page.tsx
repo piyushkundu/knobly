@@ -80,7 +80,7 @@ function CompletedReview({
     [bookmarkRetry, setBookmarkRetry] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadCompletedReview(db, user.uid, attemptId, () => user.getIdToken())
+    loadCompletedReview(db, user.uid, attemptId, (forceRefresh) => user.getIdToken(forceRefresh))
       .then((value) => {
         if (!cancelled) setData(value);
       })
@@ -98,7 +98,7 @@ function CompletedReview({
   }, [user, attemptId, retry]);
   useEffect(() => {
     let cancelled = false;
-    loadReviewBookmarks(user)
+    loadReviewBookmarks(user, attemptId.startsWith("ccc-local-"))
       .then((value) => {
         if (!cancelled) {
           setSaved(new Set(value.bookmarks));
@@ -119,7 +119,7 @@ function CompletedReview({
     return () => {
       cancelled = true;
     };
-  }, [user, bookmarkRetry]);
+  }, [user, attemptId, bookmarkRetry]);
   async function bookmark(questionId: string, isSaved: boolean) {
     await saveReviewBookmark(user, questionId, isSaved, bookmarkScope);
     setSaved((current) => {

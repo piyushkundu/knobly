@@ -18,6 +18,7 @@ interface RankPage {
     entries: RankEntry[];
     nextCursor: string | null;
     yourEntry: RankEntry | null;
+    preview?: boolean;
 }
 
 async function fetchRanks(user: User, cursor: string | null, signal: AbortSignal): Promise<RankPage> {
@@ -81,6 +82,7 @@ function CccRanks({ user }: { user: User }) {
 
     return (
         <div className={styles.ranks}>
+            {latestPage?.preview && <p className={styles.status}>Local preview rankings</p>}
             {yourEntry && (
                 <div className={styles.yourRank}>
                     <Award size={17} aria-hidden="true" />

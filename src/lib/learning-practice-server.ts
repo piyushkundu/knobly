@@ -91,6 +91,9 @@ export async function syncExamLearning(uid: string, pool: PracticeQuestion[]) {
     const attemptsSnap = await db.collection('exam_attempts').where('user_id', '==', uid).get();
     const done = new Set(profile.analysedAttempts || []);
     const activeIds = new Set(pool.map(question => question.testId));
+    if (pool.some(question => getCccTest(question.testId))) {
+        for (const test of CCC_TESTS) activeIds.add(test.id);
+    }
     const eligible = attemptsSnap.docs.filter(doc => activeIds.has(doc.data().test_id) && ['SUBMITTED', 'AUTO_SUBMITTED'].includes(doc.data().status));
     const pending = eligible.filter(doc => !done.has(doc.id)).sort((a, b) => String(b.data().submitted_at || '').localeCompare(String(a.data().submitted_at || '')));
     // Bound each initial-analysis step; the UI continues remaining steps.

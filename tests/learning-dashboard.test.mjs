@@ -89,14 +89,23 @@ test('dashboard search, completion and duration filters combine without changing
     state.availableTests = ccc.CCC_TESTS;
     state.simpleTests = [{ id: 'old-python', title: 'Python practice', category: 'Python', is_active: true }];
     tree=h.render(Page);
-    assert.equal(list().available.length,11,'The CCC catalog preserves the legacy test fallback');
+    assert.equal(list().available.length,16,'The CCC catalog preserves the legacy test fallback');
     assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,false);
     nodes(tree).find(n=>n.type==='button'&&text(n).trim().endsWith(' CCC')).props.onClick();tree=h.render(Page);
-    assert.equal(list().available.length,10);
+    const testGroups=()=>nodes(tree).filter(n=>n.type===List).map(n=>n.props.available.length);
+    assert.equal(testGroups().join(','),'10,5');
+    assert.ok(text(tree).includes('CCC Chapter Tests'));
+    assert.ok(text(tree).includes('CCC Full Mock Tests'));
     assert.equal(nodes(tree).find(n=>n.type===Board).props.expanded,true);
     assert.ok(nodes(tree).some(n=>n.props?.href===ccc.CCC_SYLLABUS_URL));
     assert.ok(nodes(tree).some(n=>n.props?.href==='#ccc-leaderboard'));
     assert.ok(nodes(tree).some(n=>n.props?.['aria-label']==='Student leaderboard'));
+    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'60'}});tree=h.render(Page);
+    assert.equal(testGroups().join(','),'10','The duration filter hides 90-minute mocks');
+    nodes(tree).find(n=>n.props?.['aria-label']==='Maximum duration').props.onChange({target:{value:'90'}});tree=h.render(Page);
+    assert.equal(testGroups().join(','),'10,5','The 90-minute filter includes both CCC groups');
+    nodes(tree).find(n=>n.props?.['aria-label']==='Search tests').props.onChange({target:{value:'calc'}});tree=h.render(Page);
+    assert.equal(testGroups().join(','),'1','The search filter applies to both CCC groups');
 });
 
 test('CCC rankings paginate authenticated results and offer retry without losing visible ranks',async()=>{

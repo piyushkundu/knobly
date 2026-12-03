@@ -1,11 +1,12 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { getAdminAuth, getAdminDb } from './firebase-admin';
 import { CCC_TOTAL_MARKS, getCccTest } from './ccc-catalog';
 import { cccQuestions } from './ccc-bank';
 import { cccBestScores, scoreCccAttempt, type CccResponses } from './ccc-scoring';
 import type { ExamOutcome } from './exam-transition';
+import { getCccPreviewAuth, isCccLocalPreview } from './ccc-local-preview';
 
 const scoresCollection = 'ccc_ranked_scores';
 const attemptsCollection = 'ccc_ranked_attempts';
@@ -19,10 +20,20 @@ type CccAttempt = {
     started_at: string;
     deadline: number;
     question_order: string[];
+    question_count?: number;
     submitted_at?: string;
     result?: ExamOutcome;
     responses?: CccResponses;
 };
+
+type CccPreviewRank = ReturnType<typeof cccBestScores> & { name: string };
+type CccPreviewStore = { attempts: Map<string, CccAttempt>; ranks: Map<string, CccPreviewRank> };
+
+function previewStore() {
+    // Next can load the exam and leaderboard handlers in different bundles.
+    const host = globalThis as typeof globalThis & { cccPreviewStore?: CccPreviewStore };
+    return host.cccPreviewStore ??= { attempts: new Map(), ranks: new Map() };
+}
 
 export class CccRequestError extends Error {
     constructor(message: string, readonly status: number) {
@@ -33,15 +44,26 @@ export class CccRequestError extends Error {
 export async function cccIdentity(request: Request) {
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return null;
+    let auth;
     try {
-        return await getAdminAuth().verifyIdToken(token);
+        auth = isCccLocalPreview(request) ? getCccPreviewAuth() : getAdminAuth();
     } catch {
-        return null;
+        throw new CccRequestError('CCC cannot connect to its account service. Please try again later.', 503);
+    }
+    try {
+        return await auth.verifyIdToken(token);
+    } catch (error) {
+        const code = typeof error === 'object' && error && 'code' in error ? error.code : '';
+        if (['auth/argument-error', 'auth/invalid-id-token', 'auth/id-token-expired', 'auth/id-token-revoked', 'auth/user-disabled'].includes(String(code))) {
+            return null;
+        }
+        throw new CccRequestError('CCC could not verify your session. Please try again.', 503);
     }
 }
 
-function readAttemptId(id: unknown): string {
-    if (typeof id !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(id)) {
+function readAttemptId(id: unknown, preview: boolean): string {
+    const pattern = preview ? /^ccc-local-[a-f0-9]{32}$/ : /^[a-zA-Z0-9]{20}$/;
+    if (typeof id !== 'string' || !pattern.test(id)) {
         throw new CccRequestError('Attempt not found.', 404);
     }
     return id;
@@ -58,7 +80,7 @@ export function cccPaper(id: string) {
     return { questions: cccQuestions(test) };
 }
 
-export async function startCccAttempt(uid: string, testId: unknown, order: unknown) {
+export async function startCccAttempt(uid: string, testId: unknown, order: unknown, preview = false) {
     const test = testFor(testId);
     const questions = cccQuestions(test);
     const ids = new Set(questions.map(question => question.id));
@@ -66,12 +88,17 @@ export async function startCccAttempt(uid: string, testId: unknown, order: unkno
         !order.every(id => typeof id === 'string' && ids.has(id))) {
         throw new CccRequestError('Refresh the test to load its questions.', 400);
     }
-    const db = getAdminDb();
-    const attempt = db.collection('exam_attempts').doc();
     const started = Date.now();
     const started_at = new Date(started).toISOString();
     const deadline = started + test.duration_minutes * 60_000;
-    const data = { user_id: uid, test_id: test.id, started_at, question_order: order };
+    const data = { user_id: uid, test_id: test.id, started_at, question_order: order, question_count: questions.length };
+    if (preview) {
+        const id = 'ccc-local-' + randomUUID().replaceAll('-', '');
+        previewStore().attempts.set(id, { ...data, deadline });
+        return { id, deadline };
+    }
+    const db = getAdminDb();
+    const attempt = db.collection('exam_attempts').doc();
     const batch = db.batch();
     batch.create(attempt, { ...data, status: 'IN_PROGRESS', created_at: FieldValue.serverTimestamp() });
     batch.create(db.collection(attemptsCollection).doc(attempt.id), { ...data, deadline });
@@ -84,8 +111,87 @@ function displayName(value: unknown) {
     return value.replace(/\s+/g, ' ').trim().slice(0, 80);
 }
 
-export async function submitCccAttempt(uid: string, name: unknown, id: unknown, auto: boolean) {
-    const attemptId = readAttemptId(id);
+function ownedAttempt(data: CccAttempt | undefined, uid: string): CccAttempt {
+    if (!data || data.user_id !== uid) throw new CccRequestError('Attempt not found.', 404);
+    return data;
+}
+
+function attemptedQuestions(data: CccAttempt, reveal: boolean) {
+    const ids = new Set(data.question_order);
+    return cccQuestions(testFor(data.test_id), reveal).filter(question => ids.has(question.id));
+}
+
+function attemptRecord(data: CccAttempt, id: string) {
+    return {
+        id, user_id: data.user_id, test_id: data.test_id, question_order: data.question_order,
+        question_count: data.question_count ?? data.question_order.length,
+        started_at: data.started_at, submitted_at: data.submitted_at,
+        status: data.result?.statusType ?? 'IN_PROGRESS',
+        score: data.result?.score ?? 0, accuracy: data.result?.accuracy ?? 0,
+        points_earned: data.result?.pointsEarned ?? 0,
+    };
+}
+
+async function loadAttempt(uid: string, id: string, preview: boolean) {
+    if (preview) return ownedAttempt(previewStore().attempts.get(id), uid);
+    const snapshot = await getAdminDb().collection(attemptsCollection).doc(id).get();
+    return ownedAttempt(snapshot.data() as CccAttempt | undefined, uid);
+}
+
+export async function resumeCccAttempt(uid: string, id: unknown, preview: boolean) {
+    const attemptId = readAttemptId(id, preview);
+    const data = await loadAttempt(uid, attemptId, preview);
+    if (data.result || data.deadline <= Date.now()) {
+        throw new CccRequestError('This practice cannot be resumed. It may have expired or already been submitted.', 409);
+    }
+    if (preview) return { attempt: attemptRecord(data, attemptId), deadline: data.deadline, responses: data.responses || {} };
+    const saved = await getAdminDb().collection('exam_responses').where('attempt_id', '==', attemptId).get();
+    const questions = new Map(attemptedQuestions(data, false).map(question => [question.id, question]));
+    const responses: CccResponses = {};
+    for (const row of saved.docs) {
+        const question = questions.get(row.get('question_id'));
+        const optionId = row.get('option_id');
+        if (question?.exam_options.some(option => option.id === optionId)) responses[question.id] = { option_id: optionId };
+    }
+    return { attempt: attemptRecord(data, attemptId), deadline: data.deadline, responses };
+}
+
+export function saveCccPreviewAnswer(uid: string, id: unknown, questionId: string, option: unknown) {
+    const attemptId = readAttemptId(id, true);
+    const data = ownedAttempt(previewStore().attempts.get(attemptId), uid);
+    if (data.result || Date.now() > data.deadline + submitGraceMs) throw new CccRequestError('The attempt is closed.', 409);
+    const question = attemptedQuestions(data, false).find(question => question.id === questionId);
+    if (!question || (option !== null && !question.exam_options.some(row => row.id === option))) {
+        throw new CccRequestError('Invalid answer.', 400);
+    }
+    const responses = data.responses ??= {};
+    if (typeof option === 'string') responses[questionId] = { option_id: option };
+    else delete responses[questionId];
+}
+
+export function cccPreviewHistory(uid: string) {
+    return Array.from(previewStore().attempts)
+        .filter(([, data]) => data.user_id === uid)
+        .map(([id, data]) => attemptRecord(data, id));
+}
+
+export async function submitCccAttempt(uid: string, name: unknown, id: unknown, auto: boolean, preview = false) {
+    const attemptId = readAttemptId(id, preview);
+    if (preview) {
+        const store = previewStore();
+        const data = ownedAttempt(store.attempts.get(attemptId), uid);
+        if (data.result) return data.result;
+        const now = Date.now();
+        const status = auto || now >= data.deadline ? 'AUTO_SUBMITTED' : 'SUBMITTED';
+        const result = scoreCccAttempt(attemptedQuestions(data, true), data.responses || {}, status);
+        const rankId = rankDocId(uid);
+        const ranked = cccBestScores(store.ranks.get(rankId)?.best, data.test_id, result.score);
+        store.ranks.set(rankId, { ...ranked, name: displayName(name) || 'Student' });
+        data.result = result;
+        data.submitted_at = new Date(now).toISOString();
+        return result;
+    }
+
     const db = getAdminDb();
     const privateAttempt = db.collection(attemptsCollection).doc(attemptId);
     const attempt = db.collection('exam_attempts').doc(attemptId);
@@ -93,12 +199,11 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
     const profile = await db.collection('profiles').doc(uid).get();
     const safeName = displayName(profile.get('full_name')) || displayName(name) || 'Student';
     return db.runTransaction(async transaction => {
-        const data = (await transaction.get(privateAttempt)).data() as CccAttempt | undefined;
-        if (!data || data.user_id !== uid) throw new CccRequestError('Attempt not found.', 404);
+        const data = ownedAttempt((await transaction.get(privateAttempt)).data() as CccAttempt | undefined, uid);
         if (data.result) return data.result;
 
         const test = testFor(data.test_id);
-        const questions = cccQuestions(test, true);
+        const questions = attemptedQuestions(data, true);
         const [rank, ...saved] = await transaction.getAll(rankRef, ...questions.map(question =>
             db.collection('exam_responses').doc(`${attemptId}_${question.id}`)));
         const responses: CccResponses = {};
@@ -126,26 +231,50 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
     });
 }
 
-export async function cccReview(uid: string, id: unknown) {
-    const attemptId = readAttemptId(id);
-    const snapshot = await getAdminDb().collection(attemptsCollection).doc(attemptId).get();
-    const data = snapshot.data() as CccAttempt | undefined;
-    if (!data || data.user_id !== uid || !data.result) {
+export async function cccReview(uid: string, id: unknown, preview = false) {
+    const attemptId = readAttemptId(id, preview);
+    const data = await loadAttempt(uid, attemptId, preview);
+    if (!data.result) {
         throw new CccRequestError('Completed CCC review not found.', 404);
     }
     const test = testFor(data.test_id);
-    return { questions: cccQuestions(test, true), responses: data.responses || {} };
+    const count = data.question_count ?? data.question_order.length;
+    return {
+        attempt: attemptRecord(data, attemptId),
+        test: { ...test, xp_reward: count, total_marks: count, duration_minutes: Math.round((data.deadline - Date.parse(data.started_at)) / 60_000) },
+        questions: attemptedQuestions(data, true),
+        responses: data.responses || {},
+    };
 }
 
-export async function cccLeaderboard(uid: string, cursor: string | null) {
-    const board = getAdminDb().collection(scoresCollection);
-    const order = board.orderBy('score', 'desc').orderBy(FieldPath.documentId(), 'desc');
+export async function cccLeaderboard(uid: string, cursor: string | null, preview = false) {
     const ownId = rankDocId(uid);
-    const match = cursor?.match(/^(\d{1,3})\.([a-f0-9]{64})$/);
+    const match = cursor?.match(/^(\d{1,4})\.([a-f0-9]{64})$/);
     const afterScore = Number(match?.[1]);
     if (cursor && (!match || afterScore > CCC_TOTAL_MARKS)) {
         throw new CccRequestError('Invalid leaderboard page.', 400);
     }
+    if (preview) {
+        const rows = Array.from(previewStore().ranks).sort(([leftId, left], [rightId, right]) =>
+            right.score - left.score || rightId.localeCompare(leftId));
+        let rank = 0;
+        const entries = rows.map(([id, row], index) => {
+            if (index === 0 || rows[index - 1][1].score !== row.score) rank = index + 1;
+            return { id, rank, name: row.name, score: row.score, completed: row.completed, isYou: id === ownId };
+        });
+        const page = entries.filter(row => !match || row.score < afterScore || (row.score === afterScore && row.id < match[2])).slice(0, pageSize + 1);
+        const yourEntry = entries.find(row => row.isYou);
+        const clean = ({ id: _id, ...entry }: typeof entries[number]) => entry;
+        const last = page[pageSize - 1];
+        return {
+            entries: page.slice(0, pageSize).map(clean),
+            nextCursor: page.length > pageSize ? `${last.score}.${last.id}` : null,
+            yourEntry: yourEntry ? clean(yourEntry) : null,
+            preview: true,
+        };
+    }
+    const board = getAdminDb().collection(scoresCollection);
+    const order = board.orderBy('score', 'desc').orderBy(FieldPath.documentId(), 'desc');
     const page = match ? order.startAfter(afterScore, match[2]) : order;
     const [snapshot, own] = await Promise.all([page.limit(pageSize + 1).get(), board.doc(ownId).get()]);
     const rows = snapshot.docs.slice(0, pageSize);

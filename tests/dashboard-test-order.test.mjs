@@ -81,6 +81,17 @@ test('cards filter categories, retain locks and attempts, show 80Q/160pts, and e
     cleanup(); assert.equal(timers.size, 0); assert.equal(listeners.size, 0);
     const legacy = component({...props, available: [], locked: [], simple: [entry('hidden', 'Hidden', {is_active: false}), entry('old', 'Old', {is_active: true, questions: [1,2], total_points: 4})], subject: 'all'});
     assert.equal(articles(legacy).length, 1); assert.match(text(legacy), /2Q/); assert.match(text(legacy), /4 pts/);
+    const ccc = component({
+        ...props,
+        available: [entry('ccc-test', 'CCC Chapter Test', {category: 'CCC', question_count: 50})],
+        subject: 'CCC',
+        history: [
+            {test_id: 'ccc-test', status: 'SUBMITTED', score: 17, question_order: new Array(20), submitted_at: '2026-12-03'},
+            {test_id: 'ccc-test', status: 'SUBMITTED', score: 40, question_count: 50, submitted_at: '2026-12-04'},
+        ],
+    });
+    assert.match(text(ccc), /50Q/);
+    assert.match(text(ccc), /Last score: 80% · Best: 85%/);
 });
 
 test('80 original bilingual questions have four unique choices, balanced answers and exactly 160 points', () => {

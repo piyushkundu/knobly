@@ -6,7 +6,16 @@ import { testSubjectAppearance } from '@/lib/dashboard-highlights';
 import styles from './dashboard.module.css';
 
 interface TestEntry extends DashboardTest { locked?: boolean }
-export default function DashboardTestList({ available, locked, simple, subject, attempted, history = [] }: { available: DashboardTest[]; locked: DashboardTest[]; simple: DashboardTest[]; subject: string; attempted: Set<string>; history?: { test_id?: string; status?: string; score?: number; submitted_at?: string }[] }) {
+interface TestAttempt {
+    test_id?: string;
+    status?: string;
+    score?: number;
+    submitted_at?: string;
+    question_count?: number;
+    question_order?: string[];
+}
+
+export default function DashboardTestList({ available, locked, simple, subject, attempted, history = [] }: { available: DashboardTest[]; locked: DashboardTest[]; simple: DashboardTest[]; subject: string; attempted: Set<string>; history?: TestAttempt[] }) {
     const [now, setNow] = useState(() => Date.now());
     const entries = useMemo<TestEntry[]>(() => available.length || locked.length
         ? [...available.map(test => ({ ...test, locked: false })), ...locked.map(test => ({ ...test, locked: true }))]
@@ -27,6 +36,10 @@ export default function DashboardTestList({ available, locked, simple, subject, 
         const results = history.filter(row => row.test_id === test.id && ['SUBMITTED', 'AUTO_SUBMITTED'].includes(row.status || '')).sort((a, b) => String(b.submitted_at || '').localeCompare(String(a.submitted_at || '')));
         const total = dashboardQuestionCount(test) || 1;
         const subjectStyle = testSubjectAppearance(test.category), accent = fresh ? '#b45309' : subjectStyle.accent;
+        const scores = results.map(row => {
+            const questionCount = subjectStyle.kind === 'ccc' ? row.question_count || row.question_order?.length || total : total;
+            return Math.round((row.score || 0) / questionCount * 100);
+        });
         const SubjectIcon = subjectStyle.kind === 'web' ? Globe : subjectStyle.kind === 'python' ? Code2 : ['ccc', 'tools'].includes(subjectStyle.kind) ? Monitor : BookOpen;
         return <article key={test.id} className={styles.testCard} aria-label={`${test.title}${fresh ? ', new test' : ''}${test.locked ? ', locked' : ''}`} style={{ '--subject-accent': accent, '--subject-surface': fresh ? '#fff3e2' : subjectStyle.surface,
             background: fresh ? 'linear-gradient(120deg, #fff7ed, #fffbeb)' : '#fff', border: `1px ${test.locked ? 'dashed' : 'solid'} ${fresh ? '#fb923c' : done ? '#bbf7d0' : subjectStyle.border}`,
@@ -35,7 +48,7 @@ export default function DashboardTestList({ available, locked, simple, subject, 
                 {fresh && <span title="Highlighted for 24 hours after creation" className={styles.freshTest}>NEW · 24H</span>}{done && <span className={styles.attemptedTest}>Attempted ✓</span>}<span className={styles.testMode}>{test.locked ? 'Locked' : test.mode === 'LIVE' ? 'LIVE' : 'Practice'}</span></div></div>
                 <div className={styles.testMeta}><span><Clock size={12}/>{test.duration_minutes}m</span><span><Target size={12}/>{dashboardQuestionCount(test)}Q</span><span><Zap size={12}/>{test.xp_reward ?? test.total_points ?? test.total_marks ?? 0} pts</span></div></div></div>
             <div className={styles.testCardFooter}><span className={styles.testSubject}><SubjectIcon size={13}/>{test.category || test.level_title || 'Level test'}</span>{test.locked ? <span className={styles.testLocked}><Lock size={12}/>Unlock at Level {test.level_no || 1}</span> : <button onClick={() => { window.location.href = `/test/${test.id}`; }} className={styles.testStart}><Play size={12}/>{done ? 'Try Again' : 'Start'}<ArrowRight size={13}/></button>}</div>
-            {results.length > 0 && <div className={styles.testResults}><TrendingUp size={13}/>Last score: {Math.round((results[0].score || 0) / total * 100)}% · Best: {Math.round(Math.max(...results.map(row => row.score || 0)) / total * 100)}% · {results.length} completed attempt{results.length === 1 ? '' : 's'}</div>}
+            {scores.length > 0 && <div className={styles.testResults}><TrendingUp size={13}/>Last score: {scores[0]}% · Best: {Math.max(...scores)}% · {scores.length} completed attempt{scores.length === 1 ? '' : 's'}</div>}
         </article>;
     })}</>;
 }
