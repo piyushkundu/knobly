@@ -1479,6 +1479,7 @@ export default function HomePage() {
 
         {/* KnoblyAI CTA */}
         <div
+          data-knobly-toggle
           onClick={() => {
             window.dispatchEvent(new Event('toggle-knobly-ai'));
           }}

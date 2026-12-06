@@ -1,0 +1,92 @@
+.mascot {
+    position: fixed;
+    right: 0;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 9999;
+    width: 124px;
+    height: 146px;
+    pointer-events: none;
+    color: #492581;
+}
+
+.scene {
+    position: absolute;
+    width: 184px;
+    height: 118px;
+    right: 0;
+    bottom: 28px;
+    overflow: hidden;
+}
+
+.sprite {
+    position: absolute;
+    right: 3px;
+    width: 118px;
+    height: 118px;
+    background-image: url('/knobly/mascot.webp');
+    background-repeat: no-repeat;
+    background-size: 1180px 2832px;
+}
+
+.launcher {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 124px;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    pointer-events: auto;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: inherit;
+}
+
+.launcher[data-peeking='true'] {
+    width: 44px;
+    bottom: 28px;
+    border-radius: 10px 0 0 10px;
+}
+
+.launcher[data-loaded='false'] {
+    top: auto;
+}
+
+.launcher:focus-visible {
+    outline: 2px solid #8963d1;
+    outline-offset: -3px;
+}
+
+.label, .greeting, .invitation {
+    border: 1px solid #ddd1f6;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 5px 18px #41277816;
+}
+
+.label, .greeting {
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.greeting {
+    position: absolute;
+    top: 10px;
+    right: 9px;
+}
+
+.invitation {
+    position: absolute;
+    bottom: 75px;
+    right: 124px;
+    width: min(205px, calc(100vw - 138px));
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.invitation:empty {
+    display: none;
+}

@@ -80,7 +80,12 @@ function widgetHarness(initialPath = '/') {
     },
     'lucide-react': new Proxy({}, { get: () => () => null }),
     './SafeAIContent': { SafeAIContent: () => null },
+    './KnoblyMascot': { __esModule: true, default: () => null },
+    './KnoblyStudy': { KnoblyStudy: () => null },
+    './KnoblyAI.module.css': { __esModule: true, default: {} },
     '@/lib/ai-limits': { AI_LIMITS: { chatMessage: 8000 }, buildAIChatHistory: messages => messages },
+    '@/lib/knobly-pages': { isKnoblyPage: () => false, getKnoblyContext: () => null },
+    '@/lib/knobly-study': { interpretStudyRequest: () => undefined },
   };
   const exports = {};
   vm.runInNewContext(compiled, {
@@ -142,14 +147,10 @@ test('direct task-page load followed by a visible page also preserves Hook order
   assert.equal(widget.render('/html/tasks/1'), null);
 });
 
-test('hiding the widget cancels nested animation timers too', () => {
+test('the shared chat delegates mascot playback without scheduling a second greeting', () => {
   const widget = widgetHarness();
   widget.render();
-  widget.runTimeout(1000);
-  widget.runTimeout(2500);
-  widget.runTimeout(10000);
-  assert.ok([...widget.timers.values()].some(timer => timer.delay === 300));
-  assert.ok([...widget.timers.values()].some(timer => timer.delay === 400));
+  assert.equal(widget.timers.size, 0);
   widget.render('/html/tasks/1');
   assert.equal(widget.timers.size, 0);
 });
