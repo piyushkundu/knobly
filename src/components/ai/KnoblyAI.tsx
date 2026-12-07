@@ -51,12 +51,6 @@ function Portrait({ size }: { size: 'small' | 'large' | 'message' }) {
 export default function KnoblyAI() {
     const router = useRouter();
     const pathname = usePathname();
-    const hidden = Boolean(pathname?.startsWith('/test/') || pathname?.startsWith('/review/') ||
-        pathname?.includes('/compiler') || pathname?.startsWith('/html/tasks') ||
-        pathname?.startsWith('/web-design/css/tasks/') || pathname?.startsWith('/web-design/w3css/tasks/') ||
-        pathname === '/python-lab' || pathname === '/c-lab' || pathname === '/typing' ||
-        pathname === '/test-preview' || pathname === '/exam-screens-preview' || pathname === '/review-preview' || pathname === '/practice' ||
-        pathname === '/admin' || pathname?.startsWith('/admin/') || pathname === '/superadmin' || pathname?.startsWith('/superadmin/'));
 
     const context = getKnoblyContext(pathname);
     const [open, setOpen] = useState(false);
@@ -80,26 +74,24 @@ export default function KnoblyAI() {
     }, []);
 
     useEffect(() => {
-        if (hidden) return;
         const check = () => setIsDark(document.documentElement.classList.contains('dark'));
         check();
         const observer = new MutationObserver(check);
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         return () => observer.disconnect();
-    }, [hidden]);
+    }, []);
 
     useEffect(() => {
-        if (hidden) return;
         const toggle = () => {
             setMinimized(false);
             setOpen(previous => !previous);
         };
         window.addEventListener('toggle-knobly-ai', toggle);
         return () => window.removeEventListener('toggle-knobly-ai', toggle);
-    }, [hidden]);
+    }, []);
 
     useEffect(() => {
-        if (hidden || !open) return;
+        if (!open) return;
         const outside = (event: MouseEvent) => {
             const target = event.target as HTMLElement;
             if (target.closest?.('[data-knobly-toggle]')) return;
@@ -114,18 +106,18 @@ export default function KnoblyAI() {
             document.removeEventListener('mousedown', outside);
             document.removeEventListener('keydown', escape);
         };
-    }, [hidden, open]);
+    }, [open]);
 
     useEffect(() => {
-        if (hidden || !open || minimized) return;
+        if (!open || minimized) return;
         const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 110);
         return () => clearTimeout(timer);
-    }, [hidden, open, minimized]);
+    }, [open, minimized]);
 
     useEffect(() => {
-        if (hidden || !open || minimized || study || !logRef.current) return;
+        if (!open || minimized || study || !logRef.current) return;
         logRef.current.scrollTop = logRef.current.scrollHeight;
-    }, [hidden, open, minimized, loading, messages, study]);
+    }, [open, minimized, loading, messages, study]);
 
     const navigate = useCallback((path: string) => {
         if (!isKnoblyPage(path) && !/^\/ai\/topic\/[a-z0-9-]{1,120}\?lang=(?:en|hi)$/.test(path)) return;
@@ -205,7 +197,6 @@ export default function KnoblyAI() {
         }
     }
 
-    if (hidden) return null;
     const shortcuts = [
         { label: 'Explain this lesson', text: 'Explain this page in simple words', icon: MessageCircle, visible: Boolean(context && pathname !== '/') },
         { label: 'Find notes', text: context?.notes && pathname !== '/' ? 'Find notes for this page' : 'Find notes', icon: FolderSearch, visible: true },
@@ -215,7 +206,9 @@ export default function KnoblyAI() {
 
     return (
         <>
-            <div ref={launcherRef}><KnoblyMascot page={pathname ?? '/'} open={open} onOpen={openChat} /></div>
+            {pathname && pathname !== '/' && (
+                <div ref={launcherRef}><KnoblyMascot page={pathname} open={open} onOpen={openChat} /></div>
+            )}
             {open && (
                 <aside ref={panelRef} className={styles.panel} data-wide={wide} data-minimized={minimized} data-theme={isDark ? 'dark' : 'light'} aria-label="Knobly chat">
                     <header className={styles.header}>

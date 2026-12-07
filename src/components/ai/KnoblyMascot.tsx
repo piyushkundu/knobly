@@ -171,7 +171,6 @@ export default function KnoblyMascot({ page, open, onOpen }: {
     if (open) return null;
     const peeking = stage === 'peek';
     const loaded = stage !== 'loading' && stage !== 'fallback';
-    const opensChat = stage === 'offer' || stage === 'reveal' || !loaded;
 
     return (
         <div className={styles.mascot} data-stage={stage}>
@@ -183,12 +182,12 @@ export default function KnoblyMascot({ page, open, onOpen }: {
             <button
                 className={styles.launcher}
                 type="button"
-                aria-label={opensChat ? 'Ask Knobly' : 'Show Knobly'}
+                aria-label="Ask Knobly"
                 onClick={() => activate.current()}
                 data-peeking={peeking}
                 data-loaded={loaded}
             >
-                {!peeking && <span className={styles.label}>{opensChat ? 'Ask Knobly' : 'Show Knobly'}</span>}
+                {!peeking && <span className={styles.label}>Ask Knobly</span>}
             </button>
         </div>
     );

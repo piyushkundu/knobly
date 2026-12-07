@@ -13,6 +13,13 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 
+const mascot = () => null;
+function findElement(tree, type) {
+  if (Array.isArray(tree)) return tree.map(child => findElement(child, type)).find(Boolean);
+  if (!tree || typeof tree !== 'object') return undefined;
+  return tree.type === type ? tree : findElement(tree.props?.children, type);
+}
+
 // Model persistent Hooks/effect cleanup across route changes without loading the
 // app's authentication, storage, or AI APIs. Every render must have the same
 // ordered Hooks, including routes where the widget returns null.
@@ -80,7 +87,7 @@ function widgetHarness(initialPath = '/') {
     },
     'lucide-react': new Proxy({}, { get: () => () => null }),
     './SafeAIContent': { SafeAIContent: () => null },
-    './KnoblyMascot': { __esModule: true, default: () => null },
+    './KnoblyMascot': { __esModule: true, default: mascot },
     './KnoblyStudy': { KnoblyStudy: () => null },
     './KnoblyAI.module.css': { __esModule: true, default: {} },
     '@/lib/ai-limits': { AI_LIMITS: { chatMessage: 8000 }, buildAIChatHistory: messages => messages },
@@ -126,25 +133,26 @@ function widgetHarness(initialPath = '/') {
   };
 }
 
-for (const path of ['/html/tasks/1', '/html/tasks/1/compiler', '/html/compiler', '/python-lab', '/c-lab', '/test/example', '/practice']) {
-  test(`home → ${path} → home preserves Hook order and hides the widget`, () => {
+for (const path of ['/dashboard', '/python/lists', '/html/tasks/1', '/html/compiler', '/python-lab', '/typing', '/test/example', '/review/example', '/practice', '/superadmin']) {
+  test(`home → ${path} → home shows the avatar only away from home`, () => {
     const widget = widgetHarness();
-    assert.ok(widget.render('/'));
-    assert.equal(widget.render(path), null);
+    assert.equal(findElement(widget.render('/'), mascot), undefined);
+    assert.equal(findElement(widget.render(path), mascot)?.props.page, path);
     assert.equal(widget.timers.size, 0);
-    assert.equal(widget.listeners.size, 0);
-    assert.equal(widget.observers.size, 0);
-    assert.ok(widget.render('/'));
+    assert.equal(widget.observers.size, 1);
+    assert.equal(findElement(widget.render('/'), mascot), undefined);
     assert.ok(widget.listeners.has('window:toggle-knobly-ai'));
   });
 }
 
-test('direct task-page load followed by a visible page also preserves Hook order', () => {
-  const widget = widgetHarness('/html/tasks/1');
-  assert.equal(widget.render(), null);
-  assert.equal(widget.timers.size, 0);
-  assert.ok(widget.render('/python'));
-  assert.equal(widget.render('/html/tasks/1'), null);
+test('the built-in home button can still open chat without mounting the avatar', () => {
+  const widget = widgetHarness('/');
+  const closed = widget.render();
+  assert.equal(findElement(closed, 'aside'), undefined);
+  widget.listeners.get('window:toggle-knobly-ai')();
+  const opened = widget.render();
+  assert.ok(findElement(opened, 'aside'));
+  assert.equal(findElement(opened, mascot), undefined);
 });
 
 test('the shared chat delegates mascot playback without scheduling a second greeting', () => {
