@@ -44,7 +44,7 @@ test('CSS curriculum places priorities directly after selectors and preserves al
     assert.deepEqual([...after].sort(),[...before].sort());
     assert.deepEqual(generated.css.lessons.map(lesson=>lesson.id),before,'source import stays untouched');
     assert.deepEqual(courses.courseSummary('css').lessons.map(lesson=>lesson.id),after);
-    assert.equal(courses.getStyleCourse('w3css'),generated.w3css);
+    assert.equal(courses.getStyleCourse('w3css').lessons,generated.w3css.lessons);
 });
 
 test('HTML and CSS instructor actions share one server-only password verifier',()=>{
@@ -129,6 +129,8 @@ test('direct CSS task and compiler routes hide locked content; unlocked tasks, l
     const previousReads=reads;
     assert.match(await render(pages.StyleCompilerPage({id:'css',lessonId:'css-selectors'})),/COMPILER/);
     assert.match(await render(pages.StyleTaskPage({id:'w3css',taskId:generated.w3css.tasks[0].id})),/<iframe/);
+    assert.match(await render(pages.StyleTaskPage({id:'w3css',taskId:'color-border-notice'})),/src="\/style-course\/color-border-notice\.html"/);
+    assert.match(await render(pages.StyleCompilerPage({id:'w3css',taskId:'color-border-notice'})),/COMPILER/);
     assert.equal(reads,previousReads);
     await assert.rejects(()=>pages.StyleTaskPage({id:'css',taskId:'missing'}),/NOT_FOUND/);
     assert.match(source('src/app/web-design/css/tasks/[id]/page.tsx'),/force-dynamic/);

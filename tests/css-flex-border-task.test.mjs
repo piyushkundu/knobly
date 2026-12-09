@@ -27,7 +27,27 @@ test('authored flex/border task preserves the imported course and exposes only p
     assert.equal(task.lesson,'display-flex');assert.equal(task.inlineAfter,'display-flex');
     const summary=courses.courseSummary('css').tasks.find(t=>t.id===task.id);
     assert.ok(summary);assert.equal(summary.solution,undefined);assert.equal(summary.starter,undefined);
-    assert.equal(courses.getStyleCourse('w3css'),generated.w3css);
+});
+test('W3.CSS notice uses the existing practice flow after Colors and Border Classes',()=>{
+    const callout=load('src/components/style-course/LessonTaskCard.tsx',basic);
+    const Reader=load('src/components/style-course/CourseReader.tsx',{...basic,'@/lib/style-course-reading':load('src/lib/style-course-reading.ts'),'./LessonTaskCard':callout,'./CourseProgress':{useCourseProgress:()=>({completed:[]})},'./LessonReader':{default:({lesson})=>React.createElement('h2',{},lesson.title)}}).default;
+    const course=courses.getStyleCourse('w3css');
+    const [noticeTask,...existingTasks]=course.tasks;
+    assert.deepEqual(existingTasks,generated.w3css.tasks);
+    const summary=courses.courseSummary('w3css');
+    const html=renderToStaticMarkup(React.createElement(Reader,{course:summary,initialId:noticeTask.lesson,chapters:course.lessons.map(lesson=>({lesson,demo:demos.lessonDraft('w3css',lesson)}))}));
+    const colors=html.indexOf('id="chapter-w3-css-classes-colors-and-hover-effects"');
+    const borders=html.indexOf('id="chapter-w3-css-border-classes"');
+    const taskCard=html.indexOf('id="lesson-task-color-border-notice"');
+    const fonts=html.indexOf('id="chapter-w3-css-font-size-classes"');
+    assert.ok(colors>=0&&colors<borders&&borders<taskCard&&taskCard<fonts);
+    assert.match(html,/href="\/web-design\/w3css\/tasks\/color-border-notice\/compiler"/);
+    const target=source('public'+noticeTask.target).replace(/\r\n/g,'\n');
+    assert.ok(target.includes(noticeTask.solution.html.replace(/\n/g,'\n    ')));
+    const preview=demos.previewDocument(noticeTask.solution,'w3css');
+    assert.match(preview,/href="\/style-course\/w3\.css"/);
+    assert.match(target,/href="\/style-course\/w3\.css"/);
+    assert.equal(noticeTask.solution.css,'');
 });
 test('task callout occurs once after Display: Flex and before Box Model in the continuous reader',()=>{
     const callout=load('src/components/style-course/LessonTaskCard.tsx',basic);
