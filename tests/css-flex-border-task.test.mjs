@@ -47,6 +47,10 @@ test('W3.CSS notice uses the existing practice flow after Colors and Border Clas
     const preview=demos.previewDocument(noticeTask.solution,'w3css');
     assert.match(preview,/href="\/style-course\/w3\.css"/);
     assert.match(target,/href="\/style-course\/w3\.css"/);
+    assert.match(target,/<header class="w3-container w3-teal">/);
+    assert.match(target,/<section class="w3-panel w3-pale-blue w3-border w3-border-blue">/);
+    assert.match(target,/<section class="w3-panel w3-pale-yellow w3-leftbar w3-border-orange">/);
+    assert.match(target,/<footer class="w3-container w3-light-grey">/);
     assert.equal(noticeTask.solution.css,'');
 });
 test('task callout occurs once after Display: Flex and before Box Model in the continuous reader',()=>{

@@ -19,26 +19,42 @@ const cssCourse = { ...generated.css, lessons: cssLessons, tasks: cssTasks } as 
 const noticeLesson = 'w3-css-border-classes';
 const noticeTask: StyleTask = {
     id: 'color-border-notice',
-    title: 'Colors & Borders — Class Notice',
-    subtitle: 'Ek simple class notice ko halka neela background aur neela border dein.',
+    title: 'Colors & Borders — School Notice Board',
+    subtitle: 'Ek school notice board banayein jisme teal header, do rang ke notices aur ek footer ho.',
     source: 'Knobly original exercise',
     lesson: noticeLesson,
     inlineAfter: noticeLesson,
-    inlineDescription: 'Colors aur Border Classes saath mein practice karein. Ek chhota notice box banayein aur teen W3.CSS classes lagayein.',
+    inlineDescription: 'Ek chhota school notice board banayein. Ek notice par chaaron taraf border lagayein aur doosre par sirf mota left border.',
     target: '/style-course/color-border-notice.html',
-    skills: ['w3-pale-blue', 'w3-border', 'w3-border-blue'],
+    skills: ['w3-teal', 'w3-pale-blue', 'w3-border', 'w3-border-blue', 'w3-pale-yellow', 'w3-leftbar', 'w3-border-orange', 'w3-light-grey'],
     steps: [
-        'Ek notice box banayein. Uske andar “Class Notice” heading aur “Bring your notebook tomorrow.” message likhein.',
-        'Notice box mein w3-pale-blue add karein taaki background halka neela ho.',
-        'Usi box mein w3-border se border lagayein aur w3-border-blue se uska rang neela karein.',
+        'School Notice Board naam ka header banayein aur w3-teal se uska rang set karein.',
+        'Library Day notice ko w3-pale-blue dein. Chaaron taraf neela border lagane ke liye w3-border aur w3-border-blue use karein.',
+        'Sports Practice notice ko w3-pale-yellow dein. Sirf baayi taraf mota narangi border lagane ke liye w3-leftbar aur w3-border-orange use karein.',
+        'Neeche School Office ka footer banayein aur w3-light-grey use karein. Compare mein apna page target ke saath dekhein.',
     ],
-    note: 'W3.CSS compiler mein pehle se loaded hai. Spacing ke liye w3-panel bhi laga sakte hain.',
+    note: 'Compiler mein W3.CSS pehle se loaded hai. Spacing ke liye w3-container, w3-panel aur w3-padding use kar sakte hain.',
     starter: { html: '', css: '' },
     solution: {
-        html: `<main class="w3-panel w3-pale-blue w3-border w3-border-blue">
-    <h1>Class Notice</h1>
-    <p>Bring your notebook tomorrow.</p>
-</main>`,
+        html: `<div class="w3-content w3-padding">
+    <header class="w3-container w3-teal">
+        <h1>School Notice Board</h1>
+        <p>Updates for Class 8</p>
+    </header>
+    <main>
+        <section class="w3-panel w3-pale-blue w3-border w3-border-blue">
+            <h2>Library Day</h2>
+            <p>Bring one book to exchange on Wednesday.</p>
+        </section>
+        <section class="w3-panel w3-pale-yellow w3-leftbar w3-border-orange">
+            <h2>Sports Practice</h2>
+            <p>Meet on the playground after school on Friday.</p>
+        </section>
+    </main>
+    <footer class="w3-container w3-light-grey">
+        <p>Questions? Visit the School Office.</p>
+    </footer>
+</div>`,
         css: '',
     },
 };
