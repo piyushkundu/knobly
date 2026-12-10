@@ -133,7 +133,7 @@ function widgetHarness(initialPath = '/') {
   };
 }
 
-for (const path of ['/dashboard', '/python/lists', '/html/tasks/1', '/html/compiler', '/python-lab', '/typing', '/test/example', '/review/example', '/practice', '/superadmin']) {
+for (const path of ['/dashboard', '/python/lists', '/html/tasks/1', '/html/compiler', '/python-lab', '/typing', '/ccc/tests', '/review/example', '/practice', '/superadmin']) {
   test(`home → ${path} → home shows the avatar only away from home`, () => {
     const widget = widgetHarness();
     assert.equal(findElement(widget.render('/'), mascot), undefined);
@@ -144,6 +144,26 @@ for (const path of ['/dashboard', '/python/lists', '/html/tasks/1', '/html/compi
     assert.ok(widget.listeners.has('window:toggle-knobly-ai'));
   });
 }
+
+test('exam screens remove the launcher and any open chat until the student leaves', () => {
+  const widget = widgetHarness('/dashboard');
+  widget.render();
+  widget.listeners.get('window:toggle-knobly-ai')();
+  assert.ok(findElement(widget.render(), 'aside'));
+  assert.ok(widget.timers.size > 0);
+
+  for (const path of ['/test/html-test-1', '/test/ccc-r4-computer', '/test-preview', '/exam-screens-preview']) {
+    assert.equal(widget.render(path), null);
+    assert.equal(widget.listeners.has('window:toggle-knobly-ai'), false);
+    assert.equal(widget.listeners.has('document:keydown'), false);
+    assert.equal(widget.timers.size, 0);
+  }
+
+  const review = widget.render('/review/example');
+  assert.ok(findElement(review, mascot));
+  assert.equal(findElement(review, 'aside'), undefined);
+  assert.ok(widget.listeners.has('window:toggle-knobly-ai'));
+});
 
 test('the built-in home button can still open chat without mounting the avatar', () => {
   const widget = widgetHarness('/');

@@ -51,6 +51,7 @@ function Portrait({ size }: { size: 'small' | 'large' | 'message' }) {
 export default function KnoblyAI() {
     const router = useRouter();
     const pathname = usePathname();
+    const onExamScreen = /^\/(?:test|test-preview|exam-screens-preview)(?:\/|$)/.test(pathname ?? '');
 
     const context = getKnoblyContext(pathname);
     const [open, setOpen] = useState(false);
@@ -74,24 +75,30 @@ export default function KnoblyAI() {
     }, []);
 
     useEffect(() => {
+        if (onExamScreen) return;
         const check = () => setIsDark(document.documentElement.classList.contains('dark'));
         check();
         const observer = new MutationObserver(check);
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         return () => observer.disconnect();
-    }, []);
+    }, [onExamScreen]);
 
     useEffect(() => {
+        if (onExamScreen) {
+            requestRef.current?.abort();
+            setOpen(false);
+            return;
+        }
         const toggle = () => {
             setMinimized(false);
             setOpen(previous => !previous);
         };
         window.addEventListener('toggle-knobly-ai', toggle);
         return () => window.removeEventListener('toggle-knobly-ai', toggle);
-    }, []);
+    }, [onExamScreen]);
 
     useEffect(() => {
-        if (!open) return;
+        if (onExamScreen || !open) return;
         const outside = (event: MouseEvent) => {
             const target = event.target as HTMLElement;
             if (target.closest?.('[data-knobly-toggle]')) return;
@@ -106,13 +113,13 @@ export default function KnoblyAI() {
             document.removeEventListener('mousedown', outside);
             document.removeEventListener('keydown', escape);
         };
-    }, [open]);
+    }, [onExamScreen, open]);
 
     useEffect(() => {
-        if (!open || minimized) return;
+        if (onExamScreen || !open || minimized) return;
         const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 110);
         return () => clearTimeout(timer);
-    }, [open, minimized]);
+    }, [onExamScreen, open, minimized]);
 
     useEffect(() => {
         if (!open || minimized || study || !logRef.current) return;
@@ -203,6 +210,8 @@ export default function KnoblyAI() {
         { label: 'Practice questions', text: context?.practice && pathname !== '/' ? 'Find practice questions for this page' : 'Find practice questions', icon: BookOpen, visible: true },
         { label: 'What’s coming soon?', text: 'What is coming soon?', icon: Compass, visible: !context || pathname === '/' },
     ];
+
+    if (onExamScreen) return null;
 
     return (
         <>
