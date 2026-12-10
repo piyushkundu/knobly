@@ -177,7 +177,12 @@ test('cascade compares importance, specificity and source order without mutating
     assert.equal(rules[0].id,'id');
 });
 
-test('handwritten notes are visibly locked with no PDF action and foundation styles parse',()=>{
+test('handwritten notes show the PDF when available and the lock otherwise',()=>{
+    const notesUrl='https://drive.google.com/file/d/example/view';
+    const unlocked=renderToStaticMarkup(React.createElement(Locked,{full:true,notesUrl}));
+    assert.ok(unlocked.includes(`href="${notesUrl}"`));
+    assert.match(unlocked,/Open PDF/);
+    assert.doesNotMatch(unlocked,/Coming Soon|disabled/);
     const html=renderToStaticMarkup(React.createElement(Locked,{full:true}));
     assert.match(html,/<h1>Handwritten Notes<\/h1>/);assert.match(html,/Coming Soon/);assert.match(html,/<button[^>]+disabled/);assert.ok(!html.includes('href='));
     assert.doesNotThrow(()=>postcss.parse(readFileSync(new URL('src/components/style-course/style-foundations.css',root),'utf8')));

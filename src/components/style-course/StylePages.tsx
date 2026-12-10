@@ -45,7 +45,7 @@ export async function StyleTaskPage({ id, taskId }: { id: StyleCourseId; taskId:
 }
 export function StyleNotesPage({ id }: { id: StyleCourseId }) {
     const course = getStyleCourse(id);
-    return <CourseShell course={id}><main className="sc-main"><div className="sc-kicker">{course.name} STUDY MATERIAL</div><LockedNotes full/><div className="sc-actions"><Link className="sc-primary" href={`/web-design/${id}/learn/${course.lessons[0].id}`}><BookOpen size={16}/>Continue with illustrated lessons</Link><Link className="sc-secondary" href={`/web-design/${id}`}>Course overview</Link></div></main></CourseShell>;
+    return <CourseShell course={id}><main className="sc-main"><div className="sc-kicker">{course.name} STUDY MATERIAL</div><LockedNotes full notesUrl={courseSummary(id).notesUrl}/><div className="sc-actions"><Link className="sc-primary" href={`/web-design/${id}/learn/${course.lessons[0].id}`}><BookOpen size={16}/>Continue with illustrated lessons</Link><Link className="sc-secondary" href={`/web-design/${id}`}>Course overview</Link></div></main></CourseShell>;
 }
 export function StyleQuizPage({ id }: { id: StyleCourseId }) {
     const course = getStyleCourse(id);

@@ -66,7 +66,7 @@ export function getStyleCourse(id: StyleCourseId): StyleCourse {
 export function courseSummary(id: StyleCourseId): CourseSummary {
     const course = getStyleCourse(id);
     return {
-        id, name: course.name, description: course.description, notesUrl: '',
+        id, name: course.name, description: course.description, notesUrl: id === 'css' ? course.notesUrl : '',
         lessons: course.lessons.map(({ id, title, group }) => ({ id, title, group })),
         tasks: course.tasks.map(({ id, title, subtitle, skills, inlineAfter, inlineDescription }) => ({ id, title, subtitle, skills, inlineAfter, inlineDescription })),
         quizCount: course.quiz.length,

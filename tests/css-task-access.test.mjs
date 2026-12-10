@@ -45,6 +45,8 @@ test('CSS curriculum places priorities directly after selectors and preserves al
     assert.deepEqual(generated.css.lessons.map(lesson=>lesson.id),before,'source import stays untouched');
     assert.deepEqual(courses.courseSummary('css').lessons.map(lesson=>lesson.id),after);
     assert.equal(courses.getStyleCourse('w3css').lessons,generated.w3css.lessons);
+    assert.equal(courses.courseSummary('css').notesUrl,generated.css.notesUrl);
+    assert.equal(courses.courseSummary('w3css').notesUrl,'');
 });
 
 test('HTML and CSS instructor actions share one server-only password verifier',()=>{
