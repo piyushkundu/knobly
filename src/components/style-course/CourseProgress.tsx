@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { StyleCourseId } from '@/lib/style-course-types';
+import type { WebCourseId } from '@/lib/style-course-types';
 
 const eventName = 'knobly-style-progress-change';
 function subscribe(notify: () => void) {
@@ -9,7 +9,7 @@ function subscribe(notify: () => void) {
     return () => { window.removeEventListener('storage', notify); window.removeEventListener(eventName, notify); };
 }
 const empty = () => '';
-export function useCourseProgress(course: StyleCourseId) {
+export function useCourseProgress(course: WebCourseId) {
     const key = `knobly_style_progress_v1:${course}`;
     const snapshot = useCallback(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } }, [key]);
     const raw = useSyncExternalStore(subscribe, snapshot, empty);
@@ -25,7 +25,7 @@ export function useCourseProgress(course: StyleCourseId) {
     };
     return { completed, toggle };
 }
-export default function LessonCompletion({ course, lesson }: { course: StyleCourseId; lesson: string }) {
+export default function LessonCompletion({ course, lesson }: { course: WebCourseId; lesson: string }) {
     const { completed, toggle } = useCourseProgress(course);
     return <button type="button" className="sc-primary" aria-pressed={completed.includes(lesson)} onClick={() => toggle(lesson)}>{completed.includes(lesson) ? '✓ Lesson completed' : 'Mark lesson complete'}</button>;
 }

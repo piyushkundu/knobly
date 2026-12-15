@@ -1,0 +1,76 @@
+.sc-site[data-course="javascript"] {
+    --sc-accent: #4338ca;
+    --sc-deep: #6d28d9;
+    --sc-soft: #f5f3ff;
+    --sc-tint: #ddd6fe;
+}
+[data-course="javascript"] .sc-premium-hero {
+    background: radial-gradient(ellipse at 94% 6%, #fef3c7, transparent 42%),
+                radial-gradient(ellipse at 95% 100%, #ede9fe, transparent 56%), white;
+}
+[data-course="javascript"] .sc-art-sample { background: linear-gradient(130deg, #fef3c7, #fffbeb 48%, #ede9fe) }
+[data-course="javascript"] .sc-art-label { font-size: 10px }
+[data-course="javascript"] .sc-art-shield { left: 0; top: -7px; width: 81px }
+[data-course="javascript"] .sc-hero-proof, [data-course="javascript"] .sc-premium-heading p { font-size: 13px }
+[data-course="javascript"] .sc-chapter div > span, [data-course="javascript"] .sc-group-tabs button { font-size: 12px }
+[data-course="javascript"] .sc-chapter small { font-size: 10px }
+[data-course="javascript"] .sc-chapter h3 { font-size: 16px }
+[data-course="javascript"] .sc-module-card p { font-size: 14px }
+[data-course="javascript"] .sc-module-action { font-size: 13px }
+[data-course="javascript"] .sc-module-top > span { font-size: 10px }
+[data-course="javascript"] .sc-premium-heading h2 { margin: 0 }
+[data-course="javascript"] .sc-course-nav a { padding-inline: 7px }
+[data-course="javascript"] .sc-lesson { margin: 0 auto }
+.js-reader .js-lesson { scroll-margin-top: 92px; overflow: visible }
+.js-reader .js-lesson h2 { font-size: clamp(23px, 3vw, 32px); letter-spacing: -.03em }
+.js-reader .js-lesson .sc-explain { font-size: 16px; background: #eff6ff; color: #1e3a8a }
+.js-reader .sc-sidebar { position: sticky }
+.js-reader .sc-sidebar nav { display: block }
+.js-reader .sc-sidebar nav a, .js-reader .sc-sidebar-search input { font-size: 13px }
+.js-reader .sc-sidebar-group { font-size: 10px }
+.js-reader .sc-sidebar nav a[aria-current=page] span { color: white; background: var(--sc-accent) }
+[data-course="javascript"] .sc-reading { font-size: 16px; color: #334155; line-height: 1.8 }
+[data-course="javascript"] .sc-reading h3 { font-size: 20px }
+[data-course="javascript"] .sc-reading table { font-size: 14px; overflow-wrap: normal }
+[data-course="javascript"] .sc-reading th { font-size: 13px }
+[data-course="javascript"] .sc-reading td:first-child { font-weight: 700; color: #4338ca }
+[data-course="javascript"] .sc-reading td:nth-child(n+3) { font: 13px/1.65 Consolas, monospace; min-width: 160px }
+.js-aside, .js-practice { padding: 18px 22px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px }
+.js-practice { background: #f5f3ff; border-color: #ddd6fe }
+.sc-reading :is(.js-aside, .js-practice) > h3:first-child { margin-top: 0 }
+.sc-reading .js-practice h3 { color: #5b21b6 }
+.js-summary { cursor: pointer; color: var(--sc-accent); font-weight: 700; margin-bottom: 14px }
+.js-note h2 { font-size: 18px; margin-top: 0 }
+.js-note:hover { border-color: var(--sc-accent) }
+.js-editor .sc-code-bar { flex-wrap: wrap }
+.js-editor .sc-code-bar span { margin-right: auto }
+.js-editor .sc-code-bar button { font: 600 12px/1.5 var(--font-body); padding: 6px 10px }
+.js-editor .sc-code-bar button:hover { background: #475569 }
+.js-editor .sc-code-bar .js-run { background: #047857 }
+.js-editor label, .js-editor p { display: block; color: #e2e8f0; font: 14px/1.6 var(--font-body); padding: 8px 16px; margin: 0 }
+.js-editor :is(textarea,input:not([type="checkbox"])) {
+    display: block; width: 100%; margin-top: 6px; border: 1px solid #475569; border-radius: 8px;
+    background: #0b1120; color: #f1f5f9; padding: 12px; font: 14px/1.65 Consolas, monospace; resize: vertical;
+}
+.js-editor textarea { white-space: pre; overflow: auto; tab-size: 4 }
+.sc-site .js-editor pre code { font-size: 14px }
+.js-results { background: #fff; color: #172033 }
+.js-results iframe:not([hidden]) { display: block; width: 100%; height: 250px; border: 0 }
+.js-results [role=log] { border-top: 1px solid #cbd5e1; padding: 16px; max-height: 350px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 Consolas, monospace }
+.js-results .js-error { color: #b91c1c }
+@media (max-width: 700px) {
+    .js-reader .sc-mobile-chapters { position: sticky; top: 67px; z-index: 15; font-size: 13px; text-align: left }
+    .js-reader .sc-sidebar { position: fixed; inset: 130px 12px auto; z-index: 20; max-height: calc(100dvh - 155px); background: white; box-shadow: 0 16px 32px #17203325 }
+    .js-reader .js-lesson { scroll-margin-top: 145px }
+    .js-reader .js-lesson.sc-card { padding: 17px }
+    [data-course="javascript"] .sc-reading { font-size: 15px }
+    .js-aside, .js-practice { padding: 14px }
+    .js-editor .sc-code-bar { padding: 8px; gap: 5px }
+    .sc-site .js-editor pre code { font-size: 13px }
+    [data-course="javascript"] .sc-hero-proof { font-size: 11px }
+}
+@media (max-width: 430px) {
+    [data-course="javascript"] .sc-premium-hero h1 { font-size: clamp(34px, 10vw, 43px) }
+    [data-course="javascript"] .sc-hero-content { padding: 24px 18px }
+    [data-course="javascript"] .sc-hero-content .sc-actions > * { flex: 1 0 auto }
+}

@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import type { StyleCourseId, StyleQuestion } from '@/lib/style-course-types';
+import type { WebCourseId, StyleQuestion } from '@/lib/style-course-types';
 
-export default function CourseQuiz({ course, questions }: { course: StyleCourseId; questions: StyleQuestion[] }) {
+export default function CourseQuiz({ course, questions }: { course: WebCourseId; questions: Omit<StyleQuestion, 'source' | 'sourceQuestion'>[] }) {
     const [answers, setAnswers] = useState<Record<number, number>>({});
     const [index, setIndex] = useState(0);
     const [finished, setFinished] = useState(false);

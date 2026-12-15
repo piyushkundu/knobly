@@ -1,4 +1,5 @@
 export type StyleCourseId = 'css' | 'w3css';
+export type WebCourseId = StyleCourseId | 'javascript';
 export interface CourseNode { text?: string; code?: string; tag?: string; attrs?: Record<string, string>; children?: CourseNode[] }
 export interface StyleDraft { html: string; css: string }
 export interface StyleLesson {

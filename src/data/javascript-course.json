@@ -1,0 +1,377 @@
+[
+  {
+    "id": "introduction",
+    "title": "Introduction to JavaScript",
+    "group": "Foundations",
+    "note": "JavaScript से आप बटन के क्लिक पर टेक्स्ट बदल सकते हैं। पहले console.log का संदेश देखें, फिर greetUser में नाम बदलकर चलाएँ।",
+    "nodes": [
+      {"tag": "p", "text": "JavaScript is a versatile, high-level programming language primarily used for creating interactive and dynamic web pages. Originally developed by Brendan Eich in 1995 while working at Netscape Communications, JavaScript quickly became a fundamental technology for web development."},
+      {"tag": "h3", "text": "Historical Background"},
+      {"tag": "p", "text": "In the mid-1990s, Netscape Navigator was the dominant web browser, and there was a need for a lightweight, browser-based scripting language. Brendan Eich was tasked with creating a language that could be easily used by web developers to add interactivity to websites. In just 10 days, he developed the initial version of JavaScript, which was originally named \"Mocha\" and later renamed to \"LiveScript\" before finally becoming \"JavaScript\"."},
+      {"tag": "h3", "text": "Key Characteristics"},
+      {"tag": "ul", "children": [{"tag": "li", "children": [{"tag": "strong", "text": "Interpreted Language:"}, {"text": " JavaScript is an interpreted language, which means it is executed directly by the browser without needing to be compiled beforehand. This allows for more flexible and dynamic code execution."}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Client-Side Scripting:"}, {"text": " Primarily used in web browsers to create interactive web pages, JavaScript can manipulate HTML and CSS, handle events, validate forms, and create dynamic content."}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Multi-Paradigm:"}, {"text": " Supports multiple programming paradigms including object-oriented, functional, and imperative programming styles."}]}]},
+      {"code": "// Basic JavaScript example demonstrating its interpretive nature\nconsole.log(\"Hello, JavaScript!\");\n\nfunction greetUser(name) {\n    return `Welcome, ${name}!`;\n}\n\n// This code is interpreted and executed directly by the browser\nalert(greetUser(\"Developer\"));"},
+      {"tag": "h3", "text": "Standardization"},
+      {"tag": "p", "text": "After its creation at Netscape, JavaScript was submitted to ECMA International for standardization. This led to the ECMAScript specification, with JavaScript being the most well-known implementation. The language has undergone several versions, with ES6 (ECMAScript 2015) introducing significant improvements and modern features."}
+    ]
+  },
+  {
+    "id": "variables",
+    "title": "Understanding Variables",
+    "group": "Foundations",
+    "note": "जिस मान को बदलना हो उसके लिए let और जिसे दोबारा असाइन नहीं करना हो उसके लिए const चुनें।",
+    "nodes": [
+      {"tag": "p", "text": "Variables are containers for storing data values. In JavaScript, you can declare variables using three keywords:"},
+      {"code": "// var: Function or globally scoped\nvar age = 25;\n\n// let: Block-scoped, can be updated\nlet name = \"John\";\n\n// const: Block-scoped, cannot be reassigned\nconst PI = 3.14159;"},
+      {"tag": "ul", "children": [{"tag": "li", "children": [{"tag": "strong", "text": "var:"}, {"text": " Older way of declaring variables, function-scoped"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "let:"}, {"text": " Introduced in ES6, block-scoped, can be updated"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "const:"}, {"text": " Block-scoped, cannot be reassigned once declared"}]}]},
+      {"tag": "h3", "text": "More examples"},
+      {"code": "let name = \"Knobly\";      // can change\nconst PI = 3.14;          // constant\nvar old = \"avoid using\";  // old style"}
+    ]
+  },
+  {
+    "id": "variable-rules",
+    "title": "Variable Naming Rules",
+    "group": "Foundations",
+    "note": "firstName और FirstName दो अलग नाम हैं। नाम की शुरुआत अंक से नहीं हो सकती।",
+    "nodes": [
+      {"tag": "p", "text": "JavaScript has specific rules for naming variables:"},
+      {"tag": "h3", "text": "Correct Variable Names:"},
+      {"code": "// Valid variable names\nlet name = \"John\";\nlet age123 = 25;\nlet _privateVar = \"secret\";\nlet $specialVar = \"special\";\nlet firstName = \"John\";\nlet user_name = \"jane\";"},
+      {"tag": "h3", "text": "Incorrect Variable Names:"},
+      {"code": "// Invalid variable names\nlet 123name = \"John\";  // Cannot start with a number\nlet first-name = \"John\";  // Cannot use hyphens\nlet class = \"JavaScript\";  // Cannot use reserved keywords\nlet #specialVar = \"test\";  // Cannot use special characters except $ and _"},
+      {"tag": "h4", "text": "Variable Naming Rules:"},
+      {"tag": "ul", "children": [{"tag": "li", "text": "Must start with a letter, underscore (_), or dollar sign ($)"}, {"tag": "li", "text": "Can contain letters, numbers, underscores, and dollar signs"}, {"tag": "li", "text": "Are case-sensitive (age and Age are different variables)"}, {"tag": "li", "text": "Cannot use JavaScript reserved keywords"}, {"tag": "li", "text": "Use camelCase for naming (firstName, lastName)"}]}
+    ]
+  },
+  {
+    "id": "variable-practice",
+    "title": "Variable Practice Exercises",
+    "group": "Foundations",
+    "note": "हर नाम का पहला अक्षर और बीच के चिह्न जाँचें। अंडरस्कोर और डॉलर का चिह्न मान्य हैं।",
+    "nodes": [
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Identify Correct and Incorrect Variable Names"}, {"tag": "p", "text": "Determine if the following variable names are correct or incorrect:"}, {"tag": "ol", "children": [{"tag": "li", "text": "user_name"}, {"tag": "li", "text": "123username"}, {"tag": "li", "text": "firstName"}, {"tag": "li", "text": "first-name"}, {"tag": "li", "text": "$price"}, {"tag": "li", "text": "_hidden"}]}]}
+    ]
+  },
+  {
+    "id": "variable-quiz",
+    "title": "Variable Quiz",
+    "group": "Foundations",
+    "note": "पहले अपने शब्दों में उत्तर लिखें। फिर Variables और Naming Rules से मिलान करें।",
+    "nodes": [
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Test Your Knowledge"}, {"tag": "ol", "children": [{"tag": "li", "text": "What is the difference between 'let' and 'const'?"}, {"tag": "li", "text": "Can you start a variable name with a number?"}, {"tag": "li", "text": "What naming convention is recommended in JavaScript?"}, {"tag": "li", "text": "How many ways can you declare a variable in JavaScript?"}]}]}
+    ]
+  },
+  {
+    "id": "keywords",
+    "title": "JavaScript Keywords",
+    "group": "Foundations",
+    "note": "if और return जैसे शब्दों का अपना काम है। इन्हें वेरिएबल का नाम नहीं बना सकते।",
+    "nodes": [
+      {"tag": "p", "text": "Keywords are reserved words in JavaScript that have special meanings and cannot be used as variable names, function names, or identifiers."},
+      {"code": "// Examples of using keywords\nlet name = \"John\";  // 'let' is a keyword for variable declaration\nconst PI = 3.14159;  // 'const' is a keyword for constant declaration\nif (age >= 18) {  // 'if' is a control flow keyword\n  console.log(\"You are an adult\");\n}\nfunction greet() {  // 'function' is a keyword for defining functions\n  return \"Hello!\";\n}"},
+      {"tag": "h3", "text": "Common JavaScript Keywords"},
+      {"tag": "ul", "children": [{"tag": "li", "children": [{"tag": "strong", "text": "Declaration Keywords:"}, {"text": " var, let, const"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Control Flow:"}, {"text": " if, else, switch, case, default"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Loop Keywords:"}, {"text": " for, while, do, break, continue"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Function Keywords:"}, {"text": " function, return, yield"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Object and Class:"}, {"text": " class, this, super, new, delete"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Error Handling:"}, {"text": " try, catch, finally, throw"}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Other Important Keywords:"}, {"text": " import, export, async, await"}]}]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Important Notes about Keywords"}, {"tag": "ul", "children": [{"tag": "li", "text": "Keywords cannot be used as variable or function names"}, {"tag": "li", "text": "They have predefined meanings in the JavaScript language"}, {"tag": "li", "text": "Using a keyword incorrectly will result in a syntax error"}]}]}
+    ]
+  },
+  {
+    "id": "operators",
+    "title": "JavaScript Operators",
+    "group": "Operators & data",
+    "note": "% भाग देने पर शेषफल देता है। 10 % 3 का परिणाम 1 है।",
+    "nodes": [
+      {"tag": "p", "text": "Operators are special symbols used to perform operations on variables and values. JavaScript supports several types of operators."},
+      {"tag": "h3", "text": "Arithmetic Operators"},
+      {"rows": [["Operator", "Description", "Example"], ["+", "Addition", "let sum = 5 + 3; // sum is 8"], ["-", "Subtraction", "let diff = 10 - 4; // diff is 6"], ["*", "Multiplication", "let product = 5 * 3; // product is 15"], ["/", "Division", "let quotient = 15 / 3; // quotient is 5"], ["%", "Modulus (Remainder)", "let remainder = 17 % 5; // remainder is 2"], ["**", "Exponentiation", "let power = 2 ** 3; // power is 8"], ["++", "Increment", "let x = 5; x++; // x is now 6"], ["--", "Decrement", "let y = 5; y--; // y is now 4"]]},
+      {"code": "// Practical example of arithmetic operators\nlet a = 10;\nlet b = 3;\n\nconsole.log(a + b);  // Addition: 13\nconsole.log(a - b);  // Subtraction: 7\nconsole.log(a * b);  // Multiplication: 30\nconsole.log(a / b);  // Division: 3.333\nconsole.log(a % b);  // Modulus: 1\nconsole.log(a ** b); // Exponentiation: 1000"},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Understanding Arithmetic Operators"}, {"tag": "ul", "children": [{"tag": "li", "text": "Arithmetic operators work with numeric values"}, {"tag": "li", "text": "The + operator can also concatenate strings"}, {"tag": "li", "text": "Increment (++) and decrement (--) can be used as prefix or postfix"}]}]}
+    ]
+  },
+  {
+    "id": "assignment-operators",
+    "title": "Assignment Operators in JavaScript",
+    "group": "Operators & data",
+    "note": "x += 5 में पुराने x में 5 जुड़ता है और परिणाम वापस x में रखा जाता है।",
+    "nodes": [
+      {"tag": "p", "text": "Assignment operators allow you to assign values to variables and perform operations simultaneously. They provide a concise way to modify variable values."},
+      {"rows": [["Operator", "Description", "Example", "Equivalent To"], ["=", "Basic Assignment", "let x = 5;", "x = 5"], ["+=", "Addition Assignment", "x += 3;", "x = x + 3;"], ["-=", "Subtraction Assignment", "x -= 3;", "x = x - 3;"], ["*=", "Multiplication Assignment", "x *= 3;", "x = x * 3;"], ["/=", "Division Assignment", "x /= 3;", "x = x / 3;"], ["%=", "Modulus Assignment", "x %= 3;", "x = x % 3;"], ["**=", "Exponentiation Assignment", "x **= 3;", "x = x ** 3;"]]},
+      {"code": "// Assignment Operator Examples\nlet x = 10;\n\n// Basic assignment\nx = 20;  // x is now 20\n\n// Compound assignment operators\nx += 5;  // Equivalent to x = x + 5, x is now 25\nx -= 3;  // Equivalent to x = x - 3, x is now 22\nx *= 2;  // Equivalent to x = x * 2, x is now 44\nx /= 4;  // Equivalent to x = x / 4, x is now 11\nx %= 3;  // Equivalent to x = x % 3, x is now 2\n\n// Practical example in a real-world scenario\nlet score = 100;\nlet penalty = 20;\n\nscore -= penalty;  // Deduct penalty from score\nconsole.log(score);  // 80"},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Insights about Assignment Operators"}, {"tag": "ul", "children": [{"tag": "li", "text": "Compound assignment operators provide a more concise way to modify variables"}, {"tag": "li", "text": "They combine an arithmetic operation with assignment in a single step"}, {"tag": "li", "text": "They can make code more readable and reduce redundancy"}, {"tag": "li", "text": "They work with all basic arithmetic operations"}]}]}
+    ]
+  },
+  {
+    "id": "relational-logical-operators",
+    "title": "Relational and Logical Operators",
+    "group": "Operators & data",
+    "note": "=== मान और डेटा का प्रकार दोनों जाँचता है। && के लिए दोनों और || के लिए कम से कम एक शर्त सही होनी चाहिए।",
+    "nodes": [
+      {"tag": "p", "text": "Relational and logical operators are essential for comparing values and creating conditional logic in JavaScript."},
+      {"tag": "h3", "text": "Relational Operators"},
+      {"rows": [["Operator", "Description", "Example", "Result"], ["==", "Equal to (loose comparison)", "5 == \"5\"", "true"], ["===", "Strict equal to (checks value and type)", "5 === \"5\"", "false"], ["!=", "Not equal to (loose comparison)", "5 != \"6\"", "true"], [">", "Greater than", "10 > 5", "true"], ["<", "Less than", "5 < 10", "true"], [">=", "Greater than or equal to", "10 >= 10", "true"], ["<=", "Less than or equal to", "5 <= 5", "true"]]},
+      {"tag": "h3", "text": "Logical Operators"},
+      {"rows": [["Operator", "Description", "Example", "Result"], ["&&", "Logical AND", "true && false", "false"], ["||", "Logical OR", "true || false", "true"], ["!", "Logical NOT", "!true", "false"]]},
+      {"code": "// Relational Operators Examples\nlet x = 10;\nlet y = 5;\n\nconsole.log(x > y);     // true\nconsole.log(x == \"10\"); // true (loose comparison)\nconsole.log(x === 10);  // true\nconsole.log(x !== \"10\"); // true\n\n// Logical Operators Examples\nlet isAdult = true;\nlet hasLicense = false;\n\nconsole.log(isAdult && hasLicense);  // false\nconsole.log(isAdult || hasLicense);  // true\nconsole.log(!isAdult);               // false"},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Insights"}, {"tag": "ul", "children": [{"tag": "li", "text": "Use === for strict equality comparison"}, {"tag": "li", "text": "Logical AND (&&) requires all conditions to be true"}, {"tag": "li", "text": "Logical OR (||) requires at least one condition to be true"}, {"tag": "li", "text": "Logical NOT (!) reverses the boolean value"}]}]}
+    ]
+  },
+  {
+    "id": "conditional-operator",
+    "title": "Conditional (Ternary) Operator in JavaScript",
+    "group": "Operators & data",
+    "note": "शर्त सही होने पर ? के बाद का और गलत होने पर : के बाद का मान मिलता है।",
+    "nodes": [
+      {"tag": "p", "text": "The conditional operator, also known as the ternary operator, is a compact way to write conditional statements in a single line."},
+      {"code": "// Syntax of Conditional Operator\ncondition ? expressionIfTrue : expressionIfFalse;"},
+      {"tag": "h3", "text": "Basic Structure and Usage"},
+      {"rows": [["Component", "Description", "Example"], ["Condition", "A boolean expression that is evaluated", "age >= 18"], ["Expression If True", "Value or expression returned if condition is true", "\"Adult\""], ["Expression If False", "Value or expression returned if condition is false", "\"Minor\""]]},
+      {"code": "// Simple Conditional Operator Examples\nlet age = 20;\n\n// Basic usage\nlet status = age >= 18 ? \"Adult\" : \"Minor\";\nconsole.log(status);  // \"Adult\"\n\n// More complex example\nlet canVote = age >= 18 ? true : false;\nconsole.log(canVote);  // true\n\n// Nested conditional operator\nlet message = age < 13 ? \"Child\" \n          : age < 20 ? \"Teenager\" \n          : \"Adult\";\nconsole.log(message);  // \"Adult\"\n\n// Using with functions or expressions\nfunction checkDiscount(age) {\n  return age >= 65 ? 0.2 : \n         age >= 18 ? 0.1 : 0;\n}\n\nlet discount = checkDiscount(70);\nconsole.log(discount);  // 0.2 (20% senior discount)"},
+      {"tag": "h3", "text": "Practical Use Cases"},
+      {"code": "// Real-world examples\nlet username = \"\";\nlet displayName = username ? username : \"Anonymous\";\nconsole.log(displayName);  // \"Anonymous\"\n\n// Simple conditional rendering in React-like logic\nlet isLoggedIn = true;\nlet greeting = isLoggedIn \n  ? `Welcome back, ${username}!`\n  : \"Please log in\";\nconsole.log(greeting);  // \"Please log in\"\n\n// Conditional assignment\nlet score = 85;\nlet grade = score >= 90 ? \"A\" \n        : score >= 80 ? \"B\"\n        : score >= 70 ? \"C\"\n        : score >= 60 ? \"D\"\n        : \"F\";\nconsole.log(grade);  // \"B\""},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Insights about Conditional Operator"}, {"tag": "ul", "children": [{"tag": "li", "text": "Provides a shorthand way to write simple if-else statements"}, {"tag": "li", "text": "Can be nested, but excessive nesting can reduce readability"}, {"tag": "li", "text": "Useful for quick, simple conditional assignments"}, {"tag": "li", "text": "Can return any type of value (strings, numbers, booleans, etc.)"}]}]},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Exercises"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a ternary operator to check if a number is even or odd"}, {"tag": "li", "text": "Create a ternary operator that returns a discount rate based on a customer's total purchase"}, {"tag": "li", "text": "Use a nested ternary operator to categorize a temperature reading"}]}]}
+    ]
+  },
+  {
+    "id": "data-types",
+    "title": "JavaScript Data Types",
+    "group": "Operators & data",
+    "note": "typeof से पता करें कि 25 और \"25\" अलग प्रकार के क्यों हैं।",
+    "nodes": [
+      {"tag": "p", "text": "JavaScript has two main categories of data types: Primitive and Reference types. Understanding these types is crucial for effective programming."},
+      {"tag": "h3", "text": "Primitive Data Types"},
+      {"rows": [["Type", "Description", "Example", "Typeof Result"], ["Number", "Represents numeric values", "42, 3.14, -10", "\"number\""], ["String", "Textual data", "\"Hello\", 'JavaScript'", "\"string\""], ["Boolean", "Logical entity", "true, false", "\"boolean\""]]},
+      {"code": "// Primitive Data Types Examples\n// Number\nlet age = 25;\nlet price = 19.99;\n\n// String\nlet name = \"John Doe\";\nlet greeting = 'Hello, World!';\n\n// Boolean\nlet isStudent = true;\nlet hasLicense = false;\n\n\n// Typeof demonstration\nconsole.log(typeof age);          // \"number\"\nconsole.log(typeof name);          // \"string\"\nconsole.log(typeof isStudent);     // \"boolean\""}
+    ]
+  },
+  {
+    "id": "write-methods",
+    "title": "JavaScript Write and WriteLn Methods",
+    "group": "Operators & data",
+    "note": "writeln एक नई लाइन का अक्षर जोड़ता है। HTML में दिखाई देने वाली नई लाइन के लिए <br> चाहिए।",
+    "nodes": [
+      {"tag": "p", "text": "JavaScript provides methods to write output to the document or browser window."},
+      {"code": "// document.write() method\ndocument.write(\"Hello, World!\");  // Writes directly to the HTML document\n\n// document.writeln() method\ndocument.writeln(\"This is a line of text\");  // Writes a line with an automatic line break"},
+      {"tag": "h3", "text": "Important Considerations"},
+      {"tag": "ul", "children": [{"tag": "li", "children": [{"tag": "strong", "text": "document.write():"}, {"tag": "ul", "children": [{"tag": "li", "text": "Writes content directly to the HTML document"}, {"tag": "li", "text": "If used after the page has finished loading, it will overwrite the entire page"}, {"tag": "li", "text": "Primarily used for testing and debugging"}]}]}, {"tag": "li", "children": [{"tag": "strong", "text": "document.writeln():"}, {"tag": "ul", "children": [{"tag": "li", "text": "Similar to write(), but adds a newline character after the content"}, {"tag": "li", "text": "Rarely used in modern web development"}]}]}]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Best Practices"}, {"tag": "ul", "children": [{"tag": "li", "text": "Avoid using document.write() in production websites"}, {"tag": "li", "text": "Prefer modern methods like innerHTML, textContent, or DOM manipulation"}]}]}
+    ]
+  },
+  {
+    "id": "comments",
+    "title": "JavaScript Comments",
+    "group": "Operators & data",
+    "note": "एक लाइन के लिए // और कई लाइनों के लिए /* ... */ लिखें। कमेंट में किसी फ़ैसले की वजह बता सकते हैं।",
+    "nodes": [
+      {"tag": "p", "text": "Comments are used to explain code and make it more readable. JavaScript supports two types of comments:"},
+      {"code": "// Single-line comment\n// This is a single-line comment explaining the code\n\n/* Multi-line comment\nThis comment can span\nmultiple lines */\n\n// Example with actual code\nlet x = 5;  // Declaring a variable\n/* \nComplex calculation\nMultiplying x by 2 \n*/\nlet result = x * 2;"},
+      {"tag": "h3", "text": "Comment Types"},
+      {"tag": "ul", "children": [{"tag": "li", "children": [{"tag": "strong", "text": "Single-line Comments:"}, {"tag": "ul", "children": [{"tag": "li", "text": "Start with //"}, {"tag": "li", "text": "Extend to the end of the line"}]}]}, {"tag": "li", "children": [{"tag": "strong", "text": "Multi-line Comments:"}, {"tag": "ul", "children": [{"tag": "li", "text": "Enclosed between /* and */"}, {"tag": "li", "text": "Can span multiple lines"}]}]}]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Comment Best Practices"}, {"tag": "ul", "children": [{"tag": "li", "text": "Use comments to explain complex logic"}, {"tag": "li", "text": "Keep comments concise and meaningful"}, {"tag": "li", "text": "Update comments when code changes"}]}]}
+    ]
+  },
+  {
+    "id": "popup-boxes",
+    "title": "JavaScript Popup Boxes",
+    "group": "Operators & data",
+    "note": "alert संदेश दिखाता है, confirm हाँ या ना पूछता है और prompt टेक्स्ट लेता है।",
+    "nodes": [
+      {"tag": "p", "text": "JavaScript provides three types of popup boxes for interaction with users:"},
+      {"code": "// Alert Box\nalert(\"This is an alert message!\");\n\n// Confirm Box\nlet result = confirm(\"Are you sure you want to continue?\");\nif (result) {\nconsole.log(\"User clicked OK\");\n} else {\nconsole.log(\"User clicked Cancel\");\n}\n\n// Prompt Box\nlet name = prompt(\"Please enter your name:\", \"John Doe\");\nif (name != null) {\nconsole.log(\"Hello, \" + name + \"!\");\n}"},
+      {"tag": "h3", "text": "Popup Box Types"},
+      {"rows": [["Type", "Description", "Usage"], ["Alert Box", "Displays a message and an OK button", "Showing important information to the user"], ["Confirm Box", "Displays a message with OK and Cancel buttons", "Getting user confirmation before an action"], ["Prompt Box", "Displays a message with an input field and OK/Cancel buttons", "Collecting user input"]]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Important Considerations"}, {"tag": "ul", "children": [{"tag": "li", "text": "Popup boxes block code execution until dismissed"}, {"tag": "li", "text": "Use sparingly in modern web applications"}, {"tag": "li", "text": "Consider using modal dialogs or custom UI elements for better user experience"}]}]}
+    ]
+  },
+  {
+    "id": "conditional-statements",
+    "title": "JavaScript Conditional Statements",
+    "group": "Decisions & loops",
+    "note": "पहले शर्त का परिणाम सोचें। उसी से तय होता है कि कोड का कौन सा हिस्सा चलेगा।",
+    "nodes": [
+      {"tag": "p", "text": "Conditional statements are used to perform different actions based on different conditions. They allow your code to make decisions and execute different code blocks based on those decisions."},
+      {"tag": "h3", "text": "Types of Conditional Statements"},
+      {"tag": "ul", "children": [{"tag": "li", "text": "if statement"}, {"tag": "li", "text": "if...else statement"}, {"tag": "li", "text": "else if statement"}, {"tag": "li", "text": "nested if statement"}]},
+      {"code": "// Basic structure of conditional statements\nif (condition) {\n    // code to be executed if condition is true\n}"}
+    ]
+  },
+  {
+    "id": "if-statement",
+    "title": "If Statement",
+    "group": "Decisions & loops",
+    "note": "if का ब्लॉक तभी चलता है जब शर्त सही हो। उदाहरण में उम्र 17 और 18 करके देखें।",
+    "nodes": [
+      {"tag": "p", "text": "The if statement is the most basic type of conditional statement. It executes a block of code if a specified condition is true."},
+      {"code": "// Simple if statement\nlet age = 18;\n\nif (age >= 18) {\n    console.log(\"You are eligible to vote!\");\n}\n\n// If statement with multiple conditions\nlet score = 85;\nlet attendance = 90;\n\nif (score >= 80 && attendance >= 85) {\n    console.log(\"You qualify for honors!\");\n}"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Questions"}, {"tag": "ul", "children": [{"tag": "li", "text": "Write a program that checks if a number is positive and prints \"The number is positive.\""}, {"tag": "li", "text": "Create a program that checks if a number is greater than 100 and prints \"Large number!\" if it is."}]}]}
+    ]
+  },
+  {
+    "id": "if-else-statement",
+    "title": "If...Else Statement",
+    "group": "Decisions & loops",
+    "note": "दो विकल्पों में से एक चुनने के लिए if और else का प्रयोग करें।",
+    "nodes": [
+      {"tag": "p", "text": "The if...else statement allows you to execute one block of code if the condition is true and another if it's false."},
+      {"code": "// Basic if...else structure\nlet age = 15;\n\nif (age >= 18) {\n    console.log(\"You can vote!\");\n} else {\n    console.log(\"You are too young to vote.\");\n}\n\n// Practical example\nlet onlineStatus = true;\n\nif (onlineStatus) {\n    console.log(\"User is online\");\n} else {\n    console.log(\"User is offline\");\n}"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "When to Use If...Else"}, {"tag": "ul", "children": [{"tag": "li", "text": "Write a program to check if a number is positive or negative.Print \"Positive number\" or \"Negative number\" accordingly."}, {"tag": "li", "text": "Create a program to check if a person’s age is 18 or older. If true, print \"Eligible to vote\"; otherwise, print \"Not eligible to vote.\" \""}, {"tag": "li", "text": "Create a program to check if a number is even or odd. Print \"Even number\" or \"Odd number\" accordingly."}, {"tag": "li", "text": "Write a program to check if the temperature is above 25. If true, print \"It's warm\"; otherwise, print \"It's cold."}]}]}
+    ]
+  },
+  {
+    "id": "else-if-statement",
+    "title": "Else If Statement",
+    "group": "Decisions & loops",
+    "note": "ऊपर से नीचे जाँच होती है। पहली सही शर्त मिलने पर बाकी विकल्प छोड़ दिए जाते हैं।",
+    "nodes": [
+      {"tag": "p", "text": "The else if statement allows you to test multiple conditions in sequence."},
+      {"code": "// Multiple conditions with else if\nlet score = 85;\n\nif (score >= 90) {\n    console.log(\"Grade: A\");\n} else if (score >= 80) {\n    console.log(\"Grade: B\");\n} else if (score >= 70) {\n    console.log(\"Grade: C\");\n} else {\n    console.log(\"Grade: F\");\n}\n\n// Practical example\nlet time = 14;\n\nif (time < 12) {\n    console.log(\"Good morning!\");\n} else if (time < 18) {\n    console.log(\"Good afternoon!\");\n} else {\n    console.log(\"Good evening!\");\n}"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Best Practices"}, {"tag": "ul", "children": [{"tag": "li", "children": [{"text": "Write a program to simulate a traffic light system:"}, {"tag": "br", "children": []}, {"text": " If the light is \"Red\", print \"Stop\"."}, {"tag": "br", "children": []}, {"text": " If the light is \"Yellow\", print \"Get Ready\"."}, {"tag": "br", "children": []}, {"text": " If the light is \"Green\", print \"Go\"."}, {"tag": "br", "children": []}, {"text": " For any other input, print \"Invalid input\""}]}]}]}
+    ]
+  },
+  {
+    "id": "nested-if-statement",
+    "title": "Nested If Statements",
+    "group": "Decisions & loops",
+    "note": "एक शर्त सही होने पर ही अगली जाँच करनी हो तो उसके अंदर दूसरा if लिखें।",
+    "nodes": [
+      {"tag": "p", "text": "Nested if statements are if statements inside other if statements, allowing for more complex condition testing."},
+      {"code": "// Nested if statement example\nlet age = 25;\nlet hasLicense = true;\n\nif (age >= 18) {\n    if (hasLicense) {\n        console.log(\"You can drive a car\");\n    } else {\n        console.log(\"You need to get a license first\");\n    }\n} else {\n    console.log(\"You are too young to drive\");\n}\n\n// Complex nested example\nlet username = \"admin\";\nlet password = \"12345\";\nlet isActive = true;\n\nif (username === \"admin\") {\n    if (password === \"12345\") {\n        if (isActive) {\n            console.log(\"Login successful\");\n        } else {\n            console.log(\"Account is inactive\");\n        }\n    } else {\n        console.log(\"Incorrect password\");\n    }\n} else {\n    console.log(\"Invalid username\");\n}"},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Important Considerations"}, {"tag": "ul", "children": [{"tag": "li", "text": "Avoid deeply nested if statements (more than 3 levels) for better readability"}, {"tag": "li", "text": "Consider using logical operators (&&, ||) instead of nesting when possible"}, {"tag": "li", "text": "Use proper indentation to maintain code clarity"}]}]}
+    ]
+  },
+  {
+    "id": "complex-conditions",
+    "title": "Complex Logical Conditions",
+    "group": "Decisions & loops",
+    "note": "कोष्ठक से तय करें कि किन शर्तों को पहले साथ में जाँचना है।",
+    "nodes": [
+      {"tag": "p", "text": "In JavaScript, you can combine multiple conditions using logical operators (AND &&, OR ||) to create complex conditional statements. Understanding how to combine these operators is crucial for writing sophisticated programming logic."},
+      {"tag": "h3", "text": "Complex AND (&&) Conditions"},
+      {"code": "// AND operator examples\nlet age = 25;\nlet hasLicense = true;\nlet hasClearRecord = true;\n\n// All conditions must be true\nif (age >= 21 && hasLicense && hasClearRecord) {\n    console.log(\"You can rent a car\");\n}\n\n// Complex AND condition with comparisons\nlet score = 85;\nlet attendance = 95;\nif (score >= 80 && attendance >= 90) {\n    console.log(\"Student qualifies for honors\");\n}"},
+      {"tag": "h3", "text": "Complex OR (||) Conditions"},
+      {"code": "// OR operator examples\nlet isEmployee = false;\nlet isMember = true;\nlet isVIP = false;\n\n// Any condition can be true\nif (isEmployee || isMember || isVIP) {\n    console.log(\"Access granted\");\n}\n\n// Complex OR condition with comparisons\nlet creditScore = 650;\nlet income = 50000;\nif (creditScore > 700 || income > 60000) {\n    console.log(\"Loan pre-approved\");\n}"},
+      {"tag": "h3", "text": "Combining AND and OR Operators"},
+      {"code": "// Complex combinations\nlet age = 25;\nlet hasID = true;\nlet isWeekend = true;\nlet isMember = false;\n\n// Complex condition with both && and ||\nif ((age >= 21 && hasID) && (isWeekend || isMember)) {\n    console.log(\"Welcome to the club\");\n}\n\n// Using parentheses for proper grouping\nlet temperature = 75;\nlet isRaining = false;\nlet isHoliday = true;\nif ((temperature > 70 && !isRaining) || isHoliday) {\n    console.log(\"Let's go to the park\");\n}"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "children": [{"text": "What will be the output of the following condition? "}, {"code": "let x = 10;\nlet y = 5;\nlet z = 15;\nconsole.log((x > y && y < z) || (z < x));"}]}, {"tag": "li", "children": [{"text": "Write a condition that checks if: "}, {"tag": "ul", "children": [{"tag": "li", "text": "A person is eligible for a premium credit card"}, {"tag": "li", "text": "Requirements: Credit score > 750 AND (Annual income > 50000 OR existing customer for > 5 years)"}]}]}, {"tag": "li", "children": [{"text": " Write a program that takes three sides of a triangle as input and checks if the triangle is valid. A triangle is valid if:"}, {"tag": "br", "children": []}, {"text": " The sum of any two sides is greater than the third side and"}, {"tag": "br", "children": []}, {"text": " All sides are greater than zero."}, {"tag": "br", "children": []}]}, {"tag": "li", "children": [{"text": " Write a program to check if a number is:"}, {"tag": "br", "children": []}, {"text": " Greater than 50 and divisible by 7 or"}, {"tag": "br", "children": []}, {"text": " Less than 20 and an even number."}, {"tag": "br", "children": []}]}]}]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Points to Remember"}, {"tag": "ul", "children": [{"tag": "li", "text": "Use parentheses to clearly group conditions and control operator precedence"}, {"tag": "li", "text": "AND (&&) has higher precedence than OR (||)"}, {"tag": "li", "text": "When combining multiple conditions, test each part separately first"}, {"tag": "li", "text": "Consider readability when writing complex conditions"}, {"tag": "li", "text": "Use meaningful variable names to make conditions more understandable"}]}]}
+    ]
+  },
+  {
+    "id": "while-loops",
+    "title": "While Loops in JavaScript",
+    "group": "Decisions & loops",
+    "note": "हर चक्र के बाद काउंटर बदलें ताकि शर्त कभी गलत हो सके और लूप रुक जाए।",
+    "nodes": [
+      {"tag": "p", "text": "While loops execute a block of code as long as a specified condition is true. They are useful when you don't know in advance how many times you need to execute the code."},
+      {"tag": "h3", "text": "Basic While Loop Syntax"},
+      {"code": "// Basic while loop structure\nlet count = 0;\nwhile (count < 5) {\n    console.log(\"Count is: \" + count);\n    count++;\n}\n\n// While loop with conditional break\nlet number = 1;\nwhile (true) {\n    console.log(number);\n    if (number >= 5) break;\n    number++;\n}"},
+      {"tag": "h3", "text": "Practical Examples"},
+      {"code": "// Example 1: Password attempt checker\nlet correctPassword = \"secret123\";\nlet attempt = prompt(\"Enter password:\");\nlet attempts = 1;\n\nwhile (attempt !== correctPassword && attempts < 3) {\n    attempt = prompt(\"Wrong password. Try again:\");\n    attempts++;\n}\n\n// Example 2: Number guessing game\nlet targetNumber = Math.floor(Math.random() * 100) + 1;\nlet guess;\nlet tries = 0;\n\nwhile (guess !== targetNumber) {\n    guess = Number(prompt(\"Guess a number between 1 and 100:\"));\n    tries++;\n    \n    if (guess > targetNumber) {\n        console.log(\"Too high!\");\n    } else if (guess < targetNumber) {\n        console.log(\"Too low!\");\n    }\n}\n\n// Example 3: Processing array elements\nlet fruits = [\"apple\", \"banana\", \"orange\", \"grape\"];\nlet i = 0;\n\nwhile (i < fruits.length) {\n    console.log(\"Processing fruit: \" + fruits[i]);\n    i++;\n}"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Exercises"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a program using a while loop to print numbers from 1 to 10."}, {"tag": "li", "text": "Write a program to print numbers from 10 to 1 in reverse order using a while loop."}, {"tag": "li", "text": "Write a program to print all even numbers between 1 and 20 using a while loop."}, {"tag": "li", "text": "Write a program to print the multiplication table of a number (e.g., 5) using a while loop."}, {"tag": "li", "text": "Write a while loop that prints all odd numbers between 1 and 20."}]}]},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Points to Remember"}, {"tag": "ul", "children": [{"tag": "li", "text": "Always ensure there's a way to exit the loop"}, {"tag": "li", "text": "Use while loops when the number of iterations is unknown"}, {"tag": "li", "text": "Use do...while when the code block should execute at least once"}, {"tag": "li", "text": "Be careful with the loop condition to avoid infinite loops"}, {"tag": "li", "text": "Consider using for loops instead if you know the number of iterations"}]}]}
+    ]
+  },
+  {
+    "id": "switch-statements",
+    "title": "Switch Statements in JavaScript",
+    "group": "Decisions & loops",
+    "note": "switch में मान से मेल खाने वाला case चलता है। break अगला case चलने से रोकता है।",
+    "nodes": [
+      {"tag": "p", "text": "A switch statement is a control structure that performs different actions based on different conditions. It's an alternative to multiple if...else statements."},
+      {"code": "// Basic Switch Statement Structure\nswitch(expression) {\n    case value1:\n        // code block\n        break;\n    case value2:\n        // code block\n        break;\n    default:\n        // code block\n}"},
+      {"tag": "h3", "text": "Example with document.write()"},
+      {"code": "let day = new Date().getDay();\ndocument.write(\"<h3>Today is: </h3>\");\n\nswitch(day) {\n    case 0:\n        document.write(\"Sunday\");\n        break;\n    case 1:\n        document.write(\"Monday\");\n        break;\n    case 2:\n        document.write(\"Tuesday\");\n        break;\n    case 3:\n        document.write(\"Wednesday\");\n        break;\n    case 4:\n        document.write(\"Thursday\");\n        break;\n    case 5:\n        document.write(\"Friday\");\n        break;\n    case 6:\n        document.write(\"Saturday\");\n        break;\n    default:\n        document.write(\"Invalid day\");\n}"},
+      {"tag": "h3", "text": "Key Points"},
+      {"tag": "ul", "children": [{"tag": "li", "text": "The switch expression is evaluated once"}, {"tag": "li", "text": "Each case value is compared with the expression"}, {"tag": "li", "text": "The break statement stops execution of the switch block"}, {"tag": "li", "text": "The default case runs if no match is found"}]},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "children": [{"text": "What will be the output of this switch statement if the value of grade is 'B'? "}, {"code": "switch(grade) {\n    case 'A': document.write(\"Excellent!\");\n        break;\n    case 'B': document.write(\"Good job!\");\n        break;\n    default: document.write(\"Keep trying!\");\n}"}]}, {"tag": "li", "text": "What happens if you forget to include a break statement in a case?"}, {"tag": "li", "text": "Write a switch statement that converts number grades (1-5) to letter grades (A-F)"}, {"tag": "li", "text": "How does a switch statement differ from if...else statements?"}]}, {"tag": "h3", "text": "Solutions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Output will be: \"Good job!\""}, {"tag": "li", "text": "The code will continue executing into the next case (fall-through behavior)"}, {"tag": "li", "children": [{"text": "Example solution: "}, {"code": "switch(grade) {\n    case 5: document.write(\"A\"); break;\n    case 4: document.write(\"B\"); break;\n    case 3: document.write(\"C\"); break;\n    case 2: document.write(\"D\"); break;\n    case 1: document.write(\"F\"); break;\n    default: document.write(\"Invalid grade\");\n}"}]}, {"tag": "li", "text": "Switch statements are often cleaner for multiple conditions that check a single value, while if...else is better for complex conditions"}]}]}
+    ]
+  },
+  {
+    "id": "functions",
+    "title": "JavaScript Functions",
+    "group": "Functions & events",
+    "note": "फ़ंक्शन को मान देकर आप उससे परिणाम ले सकते हैं। उदाहरण में लंबाई और चौड़ाई बदलकर क्षेत्रफल निकालें।",
+    "nodes": [
+      {"tag": "p", "text": "A function is a block of code designed to perform a specific task. Functions are fundamental building blocks in JavaScript."},
+      {"code": "// Function Declaration\nfunction functionName(parameters) {\n    // code to be executed\n    return value;\n}\n\n// Function Expression\nconst functionName = function(parameters) {\n    // code to be executed\n    return value;\n}\n\n// Arrow Function (ES6)\nconst functionName = (parameters) => {\n    // code to be executed\n    return value;\n}"},
+      {"tag": "h3", "text": "Function Example"},
+      {"code": "function calculateArea(length, width) {\n    return length * width;\n}\n\ndocument.write(\"Area of rectangle: \" + calculateArea(5, 3));"},
+      {"tag": "h3", "text": "Built-in Math Functions"},
+      {"rows": [["Function", "Description", "Example", "Result"], ["Math.abs()", "Returns absolute value", "Math.abs(-5)", "5"], ["Math.exp()", "Returns e^x", "Math.exp(1)", "2.718"], ["Math.floor()", "Rounds down to nearest integer", "Math.floor(5.7)", "5"], ["Math.ceil()", "Rounds up to nearest integer", "Math.ceil(5.1)", "6"], ["Math.sin()", "Returns sine of angle (radians)", "Math.sin(Math.PI/2)", "1"], ["Math.cos()", "Returns cosine of angle (radians)", "Math.cos(0)", "1"], ["Math.sqrt()", "Returns square root", "Math.sqrt(16)", "4"], ["Math.pow()", "Returns base to the exponent power", "Math.pow(2, 3)", "8"], ["Math.max()", "Returns largest number", "Math.max(1, 5, 3)", "5"], ["Math.min()", "Returns smallest number", "Math.min(1, 5, 3)", "1"]]},
+      {"code": "// Math Functions Examples\ndocument.write(\"<h3>Math Function Examples:</h3>\");\ndocument.write(\"Absolute value of -5: \" + Math.abs(-5) + \"<br>\");\ndocument.write(\"e raised to power 2: \" + Math.exp(2) + \"<br>\");\ndocument.write(\"Floor of 5.7: \" + Math.floor(5.7) + \"<br>\");\ndocument.write(\"Ceiling of 5.1: \" + Math.ceil(5.1) + \"<br>\");\ndocument.write(\"Sine of 90 degrees: \" + Math.sin(Math.PI/2) + \"<br>\");\ndocument.write(\"Square root of 16: \" + Math.sqrt(16) + \"<br>\");\ndocument.write(\"2 raised to power 3: \" + Math.pow(2,3) + \"<br>\");\ndocument.write(\"Maximum of (2,5,1): \" + Math.max(2,5,1) + \"<br>\");\ndocument.write(\"Minimum of (2,5,1): \" + Math.min(2,5,1) + \"<br>\");"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a function that calculates the area of a circle using Math.PI and Math.pow()"}, {"tag": "li", "text": "Create a function that finds the hypotenuse of a right triangle using Math.sqrt()"}, {"tag": "li", "text": "What's the difference between Math.floor() and Math.ceil() for the number 7.3?"}, {"tag": "li", "text": "Write a function that converts degrees to radians using Math functions"}]}, {"tag": "h3", "text": "Sample Solutions"}, {"code": "// Circle Area\nfunction circleArea(radius) {\n    return Math.PI * Math.pow(radius, 2);\n}\n\n// Hypotenuse\nfunction hypotenuse(a, b) {\n    return Math.sqrt(Math.pow(a, 2) + Math.pow(b, 2));\n}\n\n// Degrees to Radians\nfunction degreesToRadians(degrees) {\n    return degrees * (Math.PI / 180);\n}"}]},
+      {"tag": "h3", "text": "More examples"},
+      {"code": "// Regular\nfunction greet(name) {\n  return \"Hello, \" + name;\n}\n\n// Arrow\nconst add = (a, b) => a + b;\n\nconsole.log(greet(\"World\"));\nconsole.log(add(2, 3));"}
+    ]
+  },
+  {
+    "id": "string-functions",
+    "title": "JavaScript String Functions",
+    "group": "Functions & events",
+    "note": "स्ट्रिंग का पहला अक्षर इंडेक्स 0 पर है। JavaScript में substring(0, 4) का परिणाम Java है।",
+    "nodes": [
+      {"tag": "p", "text": "String functions allow you to manipulate and transform text data. Here are the essential string functions:"},
+      {"code": "let str = \"Hello, World!\";"},
+      {"rows": [["Function", "Description", "Example", "Result"], ["length", "Returns string length", "str.length", "13"], ["toUpperCase()", "Converts to uppercase", "str.toUpperCase()", "\"HELLO, WORLD!\""], ["toLowerCase()", "Converts to lowercase", "str.toLowerCase()", "\"hello, world!\""], ["charAt()", "Returns character at index", "str.charAt(0)", "\"H\""], ["concat()", "Joins strings together", "str.concat(\" Welcome!\")", "\"Hello, World! Welcome!\""], ["indexOf()", "Returns first occurrence index", "str.indexOf(\"o\")", "4"], ["lastIndexOf()", "Returns last occurrence index", "str.lastIndexOf(\"o\")", "7"], ["substring()", "Extracts part of string", "str.substring(0,5)", "\"Hello\""]]},
+      {"tag": "h3", "text": "HTML Formatting Methods (Deprecated but still supported)"},
+      {"rows": [["Function", "Description", "Example", "Result"], ["big()", "Makes text bigger", "str.big()", "<big>Hello, World!</big>"], ["bold()", "Makes text bold", "str.bold()", "<b>Hello, World!</b>"], ["fontcolor()", "Sets text color", "str.fontcolor(\"red\")", "<font color=\"red\">Hello, World!</font>"], ["fontsize()", "Sets font size", "str.fontsize(5)", "<font size=\"5\">Hello, World!</font>"], ["italics()", "Makes text italic", "str.italics()", "<i>Hello, World!</i>"], ["strike()", "Adds strikethrough", "str.strike()", "<strike>Hello, World!</strike>"], ["sub()", "Makes text subscript", "str.sub()", "<sub>Hello, World!</sub>"], ["sup()", "Makes text superscript", "str.sup()", "<sup>Hello, World!</sup>"]]},
+      {"code": "// String Function Examples using document.write()\nlet text = \"JavaScript\";\ndocument.write(\"<h3>String Function Examples:</h3>\");\ndocument.write(\"Original text: \" + text + \"<br>\");\ndocument.write(\"Length: \" + text.length + \"<br>\");\ndocument.write(\"Uppercase: \" + text.toUpperCase() + \"<br>\");\ndocument.write(\"Lowercase: \" + text.toLowerCase() + \"<br>\");\ndocument.write(\"Character at index 0: \" + text.charAt(0) + \"<br>\");\ndocument.write(\"Index of 'a': \" + text.indexOf('a') + \"<br>\");\ndocument.write(\"Last index of 'a': \" + text.lastIndexOf('a') + \"<br>\");\ndocument.write(\"Substring (0,4): \" + text.substring(0,4) + \"<br>\");\n\n// HTML Formatting Examples\ndocument.write(text.bold() + \"<br>\");\ndocument.write(text.italics() + \"<br>\");\ndocument.write(text.fontcolor(\"blue\") + \"<br>\");\ndocument.write(\"Normal text with \" + text.sup() + \" superscript<br>\");\ndocument.write(\"Normal text with \" + text.sub() + \" subscript<br>\");"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a function that counts the number of vowels in a string"}, {"tag": "li", "text": "Create a function that capitalizes the first letter of each word in a sentence"}, {"tag": "li", "text": "Write a program that checks if a string is a palindrome using string functions"}, {"tag": "li", "text": "How would you extract the domain from an email address using string functions?"}]}, {"tag": "h3", "text": "Sample Solutions"}, {"code": "// Count vowels\nfunction countVowels(str) {\n    return str.toLowerCase().match(/[aeiou]/g).length;\n}\n\n// Capitalize words\nfunction capitalizeWords(str) {\n    return str.split(' ')\n              .map(word => word.charAt(0).toUpperCase() + \n                   word.substring(1).toLowerCase())\n              .join(' ');\n}\n\n// Check palindrome\nfunction isPalindrome(str) {\n    str = str.toLowerCase().replace(/[^a-z0-9]/g, '');\n    return str === str.split('').reverse().join('');\n}\n\n// Extract domain\nfunction getDomain(email) {\n    return email.substring(email.indexOf('@') + 1);\n}"}]}
+    ]
+  },
+  {
+    "id": "user-functions",
+    "title": "User-Defined Functions",
+    "group": "Functions & events",
+    "note": "पैरामीटर फ़ंक्शन की परिभाषा में होते हैं। फ़ंक्शन को बुलाते समय आप उनके लिए मान देते हैं।",
+    "nodes": [
+      {"tag": "p", "text": "Functions are reusable blocks of code that perform specific tasks. You can create your own functions to organize and simplify your code."},
+      {"tag": "h3", "text": "Basic Function Syntax"},
+      {"code": "function name(parameter1, parameter2, parameter3) {\n  // code to be executed\n}  \n            \n            // Basic function declaration\nfunction sayHello() {\n    console.log(\"Hello!\");\n}\n\n// Function with parameters\nfunction add(a, b) {\n    return a + b;\n}\n\n// Calling functions\nsayHello();           // Output: Hello!\nlet sum = add(5, 3);  // sum = 8"},
+      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Examples"}, {"code": "// Calculate area of rectangle\nfunction calculateArea(length, width) {\n    return length * width;\n}\n\n// Check if number is even\nconst isEven = (number) => {\n    return number % 2 === 0;\n}\n\n// Greet user with custom message\nfunction greetUser(name = \"Guest\") {\n    return `Welcome, ${name}!`;\n}"}]}
+    ]
+  },
+  {
+    "id": "javascript-events",
+    "title": "JavaScript Events",
+    "group": "Functions & events",
+    "note": "बटन दबाना, टाइप करना और फ़ॉर्म भेजना इवेंट हैं। इनके जवाब में एक फ़ंक्शन चलाएँ।",
+    "nodes": [
+      {"tag": "p", "text": "Events are actions that happen on a webpage, like clicking a button or loading a page. JavaScript can detect these events and respond to them."},
+      {"tag": "h3", "text": "Common JavaScript Events"},
+      {"rows": [["Event", "Description", "Example"], ["onclick", "When user clicks an element", "<button onclick=\"alert('Hello!')\">Click Me</button>"], ["onfocus", "When user clicks inside a form field", "<input onfocus=\"this.style.background='yellow'\">"], ["onblur", "When user leaves a form field", "<input onblur=\"checkValue()\">"], ["onchange", "When value of an input changes", "<select onchange=\"updatePrice()\">"], ["onmouseover", "When mouse moves over an element", "<div onmouseover=\"showTooltip()\">"], ["onmouseout", "When mouse leaves an element", "<div onmouseout=\"hideTooltip()\">"], ["onload", "When a page or image finishes loading", "<body onload=\"startApp()\">"], ["onselect", "When text is selected", "<input onselect=\"copyText()\">"], ["onsubmit", "When a form is submitted", "<form onsubmit=\"validateForm()\">"]]},
+      {"tag": "h3", "text": "Simple Examples"},
+      {"code": "// Click Event Example\n<button onclick=\"changeColor()\">Change Color</button>\n\nfunction changeColor() {\n    document.body.style.backgroundColor = 'lightblue';\n}\n\n// Focus and Blur Example\n<input type=\"text\" \n    onfocus=\"this.style.backgroundColor='yellow'\"\n    onblur=\"this.style.backgroundColor='white'\"\n    placeholder=\"Type here...\">\n\n// Mouse Over/Out Example\n<div onmouseover=\"this.style.color='red'\"\n     onmouseout=\"this.style.color='black'\">\n    Hover over me!\n</div>\n\n// Form Submit Example\n<form onsubmit=\"return validateForm()\">\n    <input type=\"text\" id=\"username\">\n    <button type=\"submit\">Submit</button>\n</form>\n\nfunction validateForm() {\n    let username = document.getElementById(\"username\").value;\n    if (username === \"\") {\n        alert(\"Please enter a username\");\n        return false;\n    }\n    return true;\n}"},
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Key Points to Remember"}, {"tag": "ul", "children": [{"tag": "li", "text": "Events make web pages interactive"}, {"tag": "li", "text": "You can respond to user actions (clicks, typing, etc.)"}, {"tag": "li", "text": "Each event can trigger a JavaScript function"}, {"tag": "li", "text": "Events can be added directly in HTML or through JavaScript"}]}]}
+    ]
+  },
+  {
+    "id": "this-keyword",
+    "title": "The 'this' Keyword in JavaScript",
+    "group": "Functions & events",
+    "note": "इस उदाहरण में this उसी बटन को दर्शाता है जिस पर आपने क्लिक किया है।",
+    "nodes": [
+      {"tag": "p", "text": "The 'this' keyword refers to the current object or context. Its value changes depending on how and where it's used."},
+      {"code": "// < button onclick=\"this.style.backgroundColor='yellow'\" > onclick < /button >"}
+    ]
+  },
+  {
+    "id": "dom-manipulation",
+    "title": "DOM Manipulation",
+    "group": "DOM & ES6+",
+    "note": "पहले HTML में एलिमेंट खोजें। फिर textContent या style बदलें और क्लिक होने पर संदेश दिखाएँ।",
+    "nodes": [
+      {"tag": "p", "text": "Use the Document Object Model (DOM) to find an element, change its text and respond to a click. Try clicking the button after running the example."},
+      {"code": "// Select elements\nconst el = document.getElementById(\"myId\");\nconst els = document.querySelectorAll(\".card\");\n\n// Modify\nel.textContent = \"New text\";\nel.style.color = \"blue\";\nel.classList.add(\"active\");\n\n// Events\nel.addEventListener(\"click\", () => {\n  alert(\"Clicked!\");\n});"}
+    ]
+  },
+  {
+    "id": "es6-features",
+    "title": "ES6+ Features",
+    "group": "DOM & ES6+",
+    "note": "बैकटिक वाली स्ट्रिंग में मान जोड़ सकते हैं। स्प्रेड से दो ऑब्जेक्ट की प्रॉपर्टी एक साथ रख सकते हैं।",
+    "nodes": [
+      {"tag": "p", "text": "Use template literals to insert values into strings, destructuring to unpack data, spread to merge objects and optional chaining to read nested values safely."},
+      {"code": "// Template literals\nconst msg = `Hello ${name}, you are ${age} years old`;\n\n// Destructuring\nconst { x, y } = { x: 10, y: 20 };\nconst [first, ...rest] = [1, 2, 3, 4];\n\n// Spread operator\nconst merged = { ...obj1, ...obj2 };\n\n// Optional chaining\nconst value = user?.profile?.name;"}
+    ]
+  }
+]
