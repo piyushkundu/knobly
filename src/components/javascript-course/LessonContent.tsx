@@ -14,6 +14,10 @@ export default function LessonContent({nodes}: {nodes: Block[]}) {
         </div>;
         if (!tag) return text;
         if (tag === 'br') return <br key={index}/>;
+        if (tag === 'answer') return <details key={index} className="js-answer">
+            <summary>Show expected output</summary>
+            <code>{text}</code>
+        </details>;
         const content = children ? <LessonContent nodes={children}/> : text;
         if (tag === 'practice' || tag === 'aside') return <div key={index} className={'js-' + tag}>{content}</div>;
         const Tag = tags[tag as keyof typeof tags];

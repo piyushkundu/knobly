@@ -39,6 +39,10 @@
 .js-practice { background: #f5f3ff; border-color: #ddd6fe }
 .sc-reading :is(.js-aside, .js-practice) > h3:first-child { margin-top: 0 }
 .sc-reading .js-practice h3 { color: #5b21b6 }
+.js-task { scroll-margin-top: 90px }
+.js-answer { margin: 4px 0 16px; font-size: 14px }
+.js-answer summary { cursor: pointer; color: var(--sc-accent); font-weight: 600; width: fit-content }
+.js-answer[open] summary { margin-bottom: 4px }
 .js-summary { cursor: pointer; color: var(--sc-accent); font-weight: 700; margin-bottom: 14px }
 .js-note h2 { font-size: 18px; margin-top: 0 }
 .js-note:hover { border-color: var(--sc-accent) }

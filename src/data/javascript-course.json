@@ -84,7 +84,23 @@
       {"tag": "h3", "text": "Arithmetic Operators"},
       {"rows": [["Operator", "Description", "Example"], ["+", "Addition", "let sum = 5 + 3; // sum is 8"], ["-", "Subtraction", "let diff = 10 - 4; // diff is 6"], ["*", "Multiplication", "let product = 5 * 3; // product is 15"], ["/", "Division", "let quotient = 15 / 3; // quotient is 5"], ["%", "Modulus (Remainder)", "let remainder = 17 % 5; // remainder is 2"], ["**", "Exponentiation", "let power = 2 ** 3; // power is 8"], ["++", "Increment", "let x = 5; x++; // x is now 6"], ["--", "Decrement", "let y = 5; y--; // y is now 4"]]},
       {"code": "// Practical example of arithmetic operators\nlet a = 10;\nlet b = 3;\n\nconsole.log(a + b);  // Addition: 13\nconsole.log(a - b);  // Subtraction: 7\nconsole.log(a * b);  // Multiplication: 30\nconsole.log(a / b);  // Division: 3.333\nconsole.log(a % b);  // Modulus: 1\nconsole.log(a ** b); // Exponentiation: 1000"},
-      {"tag": "aside", "children": [{"tag": "h3", "text": "Understanding Arithmetic Operators"}, {"tag": "ul", "children": [{"tag": "li", "text": "Arithmetic operators work with numeric values"}, {"tag": "li", "text": "The + operator can also concatenate strings"}, {"tag": "li", "text": "Increment (++) and decrement (--) can be used as prefix or postfix"}]}]}
+      {"tag": "aside", "children": [{"tag": "h3", "text": "Understanding Arithmetic Operators"}, {"tag": "ul", "children": [{"tag": "li", "text": "Arithmetic operators work with numeric values"}, {"tag": "li", "text": "The + operator can also concatenate strings"}, {"tag": "li", "text": "Increment (++) and decrement (--) can be used as prefix or postfix"}]}]},
+      {"tag": "practice", "children": [
+        {"tag": "h3", "text": "Arithmetic Operators"},
+        {"tag": "p", "text": "Write a JavaScript program for each question. Store the given values in variables, calculate the result and print it with console.log(). Then check your output."},
+        {"tag": "ol", "children": [
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a triangle. "}, {"text": "Find the area of a triangle with a base of 12 cm and a perpendicular height of 7 cm."}, {"tag": "answer", "text": "42 cm²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a rectangle. "}, {"text": "A garden is 15 m long and 8 m wide. How many square metres of grass are needed to cover it?"}, {"tag": "answer", "text": "120 m²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Simple interest. "}, {"text": "Calculate the interest earned on ₹5,000 at 6% per year for 2 years. Print only the interest."}, {"tag": "answer", "text": "₹600"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Celsius to Fahrenheit. "}, {"text": "Convert 25 °C to Fahrenheit. Multiply the Celsius value by 9/5, then add 32."}, {"tag": "answer", "text": "77 °F"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a circle. "}, {"text": "Find the area of a circular mat with a radius of 7 cm. Use 3.14 for π and the ** operator to square the radius."}, {"tag": "answer", "text": "153.86 cm²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Average marks. "}, {"text": "A student scores 72, 84 and 90 in three subjects. Calculate the average using parentheses, addition and division."}, {"tag": "answer", "text": "82"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Shopping bill. "}, {"text": "You buy 3 notebooks at ₹45 each and 2 pens at ₹10 each. How much change should you get if you pay ₹200?"}, {"tag": "answer", "text": "₹45"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Discounted price. "}, {"text": "A school bag costs ₹800. Calculate the final price after a 15% discount."}, {"tag": "answer", "text": "₹680"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Remainder. "}, {"text": "Share 47 chocolates equally among 6 children without breaking any chocolates. Use % to find how many are left over."}, {"tag": "answer", "text": "5 chocolates"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Minutes to hours. "}, {"text": "A film lasts 135 minutes. Use arithmetic operators to print its duration in whole hours and remaining minutes."}, {"tag": "answer", "text": "2 hours 15 minutes"}]}
+        ]}
+      ]}
     ]
   },
   {

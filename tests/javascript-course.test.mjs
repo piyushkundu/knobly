@@ -24,14 +24,27 @@ test('source chapters, nested practice questions and existing Knobly topics rema
     assert.equal(ids.length, 29);
     for (const id of ['variable-quiz', 'switch-statements', 'string-functions', 'user-functions',
         'javascript-events', 'this-keyword', 'dom-manipulation', 'es6-features']) assert.ok(ids.includes(id));
-    assert.equal(blocks.filter(node => node.tag === 'practice').length, 12);
-    assert.equal(blocks.filter(node => node.tag === 'li').length, 129);
+    assert.equal(blocks.filter(node => node.tag === 'practice').length, 13);
+    assert.equal(blocks.filter(node => node.tag === 'li').length, 139);
     assert.equal(examples.length, 45);
     assert.equal(blocks.filter(node => node.rows).length, 11);
     for (const chapter of chapters) assert.match(chapter.note, /[\u0900-\u097f]/);
     for (const {rows} of blocks.filter(node => node.rows)) {
         assert.ok(rows.every(row => row.length === rows[0].length));
     }
+});
+
+test('arithmetic practice has ten questions with matching sample outputs', () => {
+    const chapter = chapters.find(item => item.id === 'operators');
+    const set = chapter.nodes.find(node => node.tag === 'practice');
+    const questions = set.children.find(node => node.tag === 'ol').children;
+    const minutes = 135;
+    assert.deepEqual(questions.map(item => item.children.find(child => child.tag === 'answer').text), [
+        (12 * 7 / 2) + ' cm²', (15 * 8) + ' m²', '₹' + (5000 * 6 * 2 / 100),
+        (25 * 9 / 5 + 32) + ' °F', (3.14 * 7 ** 2) + ' cm²', String((72 + 84 + 90) / 3),
+        '₹' + (200 - 3 * 45 - 2 * 10), '₹' + (800 - 800 * 15 / 100),
+        (47 % 6) + ' chocolates', Math.floor(minutes / 60) + ' hours ' + (minutes % 60) + ' minutes',
+    ]);
 });
 
 test('the editor prepares valid examples and preserves the deliberate syntax exercise', () => {
