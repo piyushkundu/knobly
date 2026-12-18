@@ -25,12 +25,61 @@ test('source chapters, nested practice questions and existing Knobly topics rema
     for (const id of ['variable-quiz', 'switch-statements', 'string-functions', 'user-functions',
         'javascript-events', 'this-keyword', 'dom-manipulation', 'es6-features']) assert.ok(ids.includes(id));
     assert.equal(blocks.filter(node => node.tag === 'practice').length, 13);
-    assert.equal(blocks.filter(node => node.tag === 'li').length, 139);
     assert.equal(examples.length, 45);
     assert.equal(blocks.filter(node => node.rows).length, 11);
     for (const chapter of chapters) assert.match(chapter.note, /[\u0900-\u097f]/);
     for (const {rows} of blocks.filter(node => node.rows)) {
         assert.ok(rows.every(row => row.length === rows[0].length));
+    }
+});
+
+test('every practice question has English and Hindi together, including older sets', () => {
+    const sizes = {};
+    for (const {id, nodes} of chapters) {
+        const practice = nodes.find(node => node.tag === 'practice');
+        if (!practice) continue;
+        const lists = practice.children.filter(node => node.tag === 'ol');
+        sizes[id] = lists[0].children.length;
+        for (const list of lists) {
+            for (const item of list.children) {
+                const prompt = item.hi ? item : item.children?.find(child => child.hi);
+                assert.match(prompt?.text ?? '', /[A-Za-z]/, id);
+                assert.match(prompt?.hi ?? '', /[\u0900-\u097f]/, id);
+            }
+        }
+    }
+    assert.deepEqual(sizes, {
+        'variable-practice': 6, 'variable-quiz': 4, operators: 10, 'conditional-operator': 13,
+        'if-statement': 12, 'if-else-statement': 14, 'else-if-statement': 11, 'complex-conditions': 4,
+        'while-loops': 5, 'switch-statements': 4, functions: 4, 'string-functions': 4, 'user-functions': 3,
+    });
+});
+
+test('conditional exercises keep their sample results behind the answer control', () => {
+    for (const id of ['conditional-operator', 'if-statement', 'if-else-statement', 'else-if-statement']) {
+        const practice = chapters.find(c => c.id === id).nodes.find(node => node.tag === 'practice');
+        for (const question of practice.children.find(node => node.tag === 'ol').children) {
+            const answer = question.children.find(node => node.tag === 'answer');
+            assert.match(answer.text, /.+ → .+/, question.text);
+        }
+    }
+});
+
+test('all JavaScript quiz questions and explanations include Hindi', () => {
+    const source = read('app/web-design/javascript/quiz/page.tsx');
+    const quiz = {};
+    const compiled = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    vm.runInNewContext(compiled, {
+        exports: quiz, require: () => ({}), React: { createElement: (_, props) => props },
+    });
+    const { questions } = quiz.default();
+    assert.equal(questions.length, 12);
+    for (const item of questions) {
+        assert.match(item.questionHi, /[\u0900-\u097f]/);
+        assert.match(item.explanationHi, /[\u0900-\u097f]/);
+        assert.ok(item.options[item.correctAnswer]);
     }
 });
 

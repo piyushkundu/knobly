@@ -49,7 +49,18 @@
     "group": "Foundations",
     "note": "हर नाम का पहला अक्षर और बीच के चिह्न जाँचें। अंडरस्कोर और डॉलर का चिह्न मान्य हैं।",
     "nodes": [
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Identify Correct and Incorrect Variable Names"}, {"tag": "p", "text": "Determine if the following variable names are correct or incorrect:"}, {"tag": "ol", "children": [{"tag": "li", "text": "user_name"}, {"tag": "li", "text": "123username"}, {"tag": "li", "text": "firstName"}, {"tag": "li", "text": "first-name"}, {"tag": "li", "text": "$price"}, {"tag": "li", "text": "_hidden"}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Identify Correct and Incorrect Variable Names","hi":"वेरिएबल के सही और गलत नाम पहचानें"},
+        {"tag":"p","text":"Determine if the following variable names are correct or incorrect:","hi":"हर नाम के लिए तय करें कि वह JavaScript में मान्य है या नहीं।"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Is user_name a valid variable name?","hi":"क्या user_name वेरिएबल का मान्य नाम है?"},
+          {"tag":"li","text":"Is 123username a valid variable name?","hi":"क्या 123username वेरिएबल का मान्य नाम है?"},
+          {"tag":"li","text":"Is firstName a valid variable name?","hi":"क्या firstName वेरिएबल का मान्य नाम है?"},
+          {"tag":"li","text":"Is first-name a valid variable name?","hi":"क्या first-name वेरिएबल का मान्य नाम है?"},
+          {"tag":"li","text":"Is $price a valid variable name?","hi":"क्या $price वेरिएबल का मान्य नाम है?"},
+          {"tag":"li","text":"Is _hidden a valid variable name?","hi":"क्या _hidden वेरिएबल का मान्य नाम है?"}
+        ]}
+      ]}
     ]
   },
   {
@@ -58,7 +69,15 @@
     "group": "Foundations",
     "note": "पहले अपने शब्दों में उत्तर लिखें। फिर Variables और Naming Rules से मिलान करें।",
     "nodes": [
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Test Your Knowledge"}, {"tag": "ol", "children": [{"tag": "li", "text": "What is the difference between 'let' and 'const'?"}, {"tag": "li", "text": "Can you start a variable name with a number?"}, {"tag": "li", "text": "What naming convention is recommended in JavaScript?"}, {"tag": "li", "text": "How many ways can you declare a variable in JavaScript?"}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Test Your Knowledge","hi":"अपनी समझ जाँचें"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"What is the difference between 'let' and 'const'?","hi":"let और const में क्या अंतर है?"},
+          {"tag":"li","text":"Can you start a variable name with a number?","hi":"क्या किसी वेरिएबल के नाम की शुरुआत अंक से कर सकते हैं?"},
+          {"tag":"li","text":"What naming convention is recommended in JavaScript?","hi":"JavaScript में वेरिएबल का नाम लिखने के लिए किस शैली का प्रयोग करने की सलाह दी जाती है?"},
+          {"tag":"li","text":"How many ways can you declare a variable in JavaScript?","hi":"JavaScript में वेरिएबल घोषित करने के कितने तरीके हैं?"}
+        ]}
+      ]}
     ]
   },
   {
@@ -86,19 +105,19 @@
       {"code": "// Practical example of arithmetic operators\nlet a = 10;\nlet b = 3;\n\nconsole.log(a + b);  // Addition: 13\nconsole.log(a - b);  // Subtraction: 7\nconsole.log(a * b);  // Multiplication: 30\nconsole.log(a / b);  // Division: 3.333\nconsole.log(a % b);  // Modulus: 1\nconsole.log(a ** b); // Exponentiation: 1000"},
       {"tag": "aside", "children": [{"tag": "h3", "text": "Understanding Arithmetic Operators"}, {"tag": "ul", "children": [{"tag": "li", "text": "Arithmetic operators work with numeric values"}, {"tag": "li", "text": "The + operator can also concatenate strings"}, {"tag": "li", "text": "Increment (++) and decrement (--) can be used as prefix or postfix"}]}]},
       {"tag": "practice", "children": [
-        {"tag": "h3", "text": "Arithmetic Operators"},
-        {"tag": "p", "text": "Write a JavaScript program for each question. Store the given values in variables, calculate the result and print it with console.log(). Then check your output."},
+        {"tag": "h3", "text": "Arithmetic Operators", "hi": "अंकगणितीय ऑपरेटर"},
+        {"tag": "p", "text": "Write a JavaScript program for each question. Store the given values in variables, calculate the result and print it with console.log(). Then check your output.", "hi": "हर सवाल के लिए JavaScript प्रोग्राम लिखें। दिए गए मान वेरिएबल में रखें, गणना करें और परिणाम console.log() से प्रिंट करें। फिर अपना उत्तर मिलाएँ।"},
         {"tag": "ol", "children": [
-          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a triangle. "}, {"text": "Find the area of a triangle with a base of 12 cm and a perpendicular height of 7 cm."}, {"tag": "answer", "text": "42 cm²"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a rectangle. "}, {"text": "A garden is 15 m long and 8 m wide. How many square metres of grass are needed to cover it?"}, {"tag": "answer", "text": "120 m²"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Simple interest. "}, {"text": "Calculate the interest earned on ₹5,000 at 6% per year for 2 years. Print only the interest."}, {"tag": "answer", "text": "₹600"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Celsius to Fahrenheit. "}, {"text": "Convert 25 °C to Fahrenheit. Multiply the Celsius value by 9/5, then add 32."}, {"tag": "answer", "text": "77 °F"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a circle. "}, {"text": "Find the area of a circular mat with a radius of 7 cm. Use 3.14 for π and the ** operator to square the radius."}, {"tag": "answer", "text": "153.86 cm²"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Average marks. "}, {"text": "A student scores 72, 84 and 90 in three subjects. Calculate the average using parentheses, addition and division."}, {"tag": "answer", "text": "82"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Shopping bill. "}, {"text": "You buy 3 notebooks at ₹45 each and 2 pens at ₹10 each. How much change should you get if you pay ₹200?"}, {"tag": "answer", "text": "₹45"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Discounted price. "}, {"text": "A school bag costs ₹800. Calculate the final price after a 15% discount."}, {"tag": "answer", "text": "₹680"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Remainder. "}, {"text": "Share 47 chocolates equally among 6 children without breaking any chocolates. Use % to find how many are left over."}, {"tag": "answer", "text": "5 chocolates"}]},
-          {"tag": "li", "children": [{"tag": "strong", "text": "Minutes to hours. "}, {"text": "A film lasts 135 minutes. Use arithmetic operators to print its duration in whole hours and remaining minutes."}, {"tag": "answer", "text": "2 hours 15 minutes"}]}
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a triangle. "}, {"text": "Find the area of a triangle with a base of 12 cm and a perpendicular height of 7 cm.", "hi": "त्रिभुज का क्षेत्रफल निकालें। इसका आधार 12 सेमी और लंबवत ऊँचाई 7 सेमी है।"}, {"tag": "answer", "text": "42 cm²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a rectangle. "}, {"text": "A garden is 15 m long and 8 m wide. How many square metres of grass are needed to cover it?", "hi": "एक आयताकार बगीचे की लंबाई 15 मीटर और चौड़ाई 8 मीटर है। पूरे बगीचे में घास बिछाने के लिए कितने वर्ग मीटर घास चाहिए?"}, {"tag": "answer", "text": "120 m²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Simple interest. "}, {"text": "Calculate the interest earned on ₹5,000 at 6% per year for 2 years. Print only the interest.", "hi": "₹5,000 पर 6% वार्षिक दर से 2 वर्ष का साधारण ब्याज निकालें। केवल ब्याज की राशि प्रिंट करें।"}, {"tag": "answer", "text": "₹600"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Celsius to Fahrenheit. "}, {"text": "Convert 25 °C to Fahrenheit. Multiply the Celsius value by 9/5, then add 32.", "hi": "25 °C को फ़ारेनहाइट में बदलें। सेल्सियस के मान को 9/5 से गुणा करें और फिर 32 जोड़ें।"}, {"tag": "answer", "text": "77 °F"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Area of a circle. "}, {"text": "Find the area of a circular mat with a radius of 7 cm. Use 3.14 for π and the ** operator to square the radius.", "hi": "एक गोल चटाई की त्रिज्या 7 सेमी है। उसका क्षेत्रफल निकालें। π का मान 3.14 लें और त्रिज्या का वर्ग निकालने के लिए ** का प्रयोग करें।"}, {"tag": "answer", "text": "153.86 cm²"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Average marks. "}, {"text": "A student scores 72, 84 and 90 in three subjects. Calculate the average using parentheses, addition and division.", "hi": "एक विद्यार्थी को तीन विषयों में 72, 84 और 90 अंक मिले। कोष्ठक, जोड़ और भाग का प्रयोग करके औसत अंक निकालें।"}, {"tag": "answer", "text": "82"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Shopping bill. "}, {"text": "You buy 3 notebooks at ₹45 each and 2 pens at ₹10 each. How much change should you get if you pay ₹200?", "hi": "आपने ₹45 प्रति कॉपी के हिसाब से 3 कॉपियाँ और ₹10 प्रति पेन के हिसाब से 2 पेन खरीदे। ₹200 देने पर कितने रुपये वापस मिलेंगे?"}, {"tag": "answer", "text": "₹45"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Discounted price. "}, {"text": "A school bag costs ₹800. Calculate the final price after a 15% discount.", "hi": "एक स्कूल बैग का मूल्य ₹800 है। 15% छूट के बाद उसका अंतिम मूल्य निकालें।"}, {"tag": "answer", "text": "₹680"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Remainder. "}, {"text": "Share 47 chocolates equally among 6 children without breaking any chocolates. Use % to find how many are left over.", "hi": "47 चॉकलेट बिना तोड़े 6 बच्चों में बराबर बाँटें। % ऑपरेटर से पता करें कि कितनी चॉकलेट बचेंगी।"}, {"tag": "answer", "text": "5 chocolates"}]},
+          {"tag": "li", "children": [{"tag": "strong", "text": "Minutes to hours. "}, {"text": "A film lasts 135 minutes. Use arithmetic operators to print its duration in whole hours and remaining minutes.", "hi": "एक फ़िल्म 135 मिनट की है। अंकगणितीय ऑपरेटरों से इसकी अवधि पूरे घंटों और शेष मिनटों में प्रिंट करें।"}, {"tag": "answer", "text": "2 hours 15 minutes"}]}
         ]}
       ]}
     ]
@@ -144,7 +163,25 @@
       {"tag": "h3", "text": "Practical Use Cases"},
       {"code": "// Real-world examples\nlet username = \"\";\nlet displayName = username ? username : \"Anonymous\";\nconsole.log(displayName);  // \"Anonymous\"\n\n// Simple conditional rendering in React-like logic\nlet isLoggedIn = true;\nlet greeting = isLoggedIn \n  ? `Welcome back, ${username}!`\n  : \"Please log in\";\nconsole.log(greeting);  // \"Please log in\"\n\n// Conditional assignment\nlet score = 85;\nlet grade = score >= 90 ? \"A\" \n        : score >= 80 ? \"B\"\n        : score >= 70 ? \"C\"\n        : score >= 60 ? \"D\"\n        : \"F\";\nconsole.log(grade);  // \"B\""},
       {"tag": "aside", "children": [{"tag": "h3", "text": "Key Insights about Conditional Operator"}, {"tag": "ul", "children": [{"tag": "li", "text": "Provides a shorthand way to write simple if-else statements"}, {"tag": "li", "text": "Can be nested, but excessive nesting can reduce readability"}, {"tag": "li", "text": "Useful for quick, simple conditional assignments"}, {"tag": "li", "text": "Can return any type of value (strings, numbers, booleans, etc.)"}]}]},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Exercises"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a ternary operator to check if a number is even or odd"}, {"tag": "li", "text": "Create a ternary operator that returns a discount rate based on a customer's total purchase"}, {"tag": "li", "text": "Use a nested ternary operator to categorize a temperature reading"}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice with the ternary operator","hi":"टेर्नरी ऑपरेटर का अभ्यास"},
+        {"tag":"p","text":"Use the ternary operator (condition ? valueIfTrue : valueIfFalse) in every solution. Print the result with console.log().","hi":"हर सवाल में टेर्नरी ऑपरेटर (? :) का प्रयोग करें। शर्त सही हो तो पहला मान और गलत हो तो दूसरा मान चुनें। परिणाम console.log() से प्रिंट करें।"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Use a ternary operator to print \"Even\" or \"Odd\" for an integer.","hi":"टेर्नरी ऑपरेटर से जाँचें कि पूर्णांक सम है या विषम। सम होने पर \"Even\" और विषम होने पर \"Odd\" प्रिंट करें।","children":[{"tag":"answer","text":"14 → Even | 9 → Odd"}]},
+          {"tag":"li","text":"Use a ternary operator to return a 10% discount for purchases of ₹1,000 or more and 0% otherwise.","hi":"टेर्नरी ऑपरेटर से छूट की दर निकालें। ₹1,000 या अधिक की खरीद पर 10% और उससे कम पर 0% छूट दें।","children":[{"tag":"answer","text":"₹1000 → 10% | ₹999 → 0%"}]},
+          {"tag":"li","text":"Use nested ternaries to classify a temperature in °C as \"Cold\" below 15, \"Mild\" from 15 through 30, or \"Hot\" above 30.","hi":"नेस्टेड टेर्नरी से तापमान की श्रेणी चुनें। 15 °C से कम पर \"Cold\", 15 से 30 °C तक \"Mild\" और 30 °C से अधिक पर \"Hot\" प्रिंट करें।","children":[{"tag":"answer","text":"14 → Cold | 30 → Mild | 31 → Hot"}]},
+          {"tag":"li","text":"Store the larger of two numbers in max using a ternary operator. Print max.","hi":"टेर्नरी ऑपरेटर से दो संख्याओं में से बड़ी संख्या को max में रखें और उसे प्रिंट करें।","children":[{"tag":"answer","text":"8, 13 → 13 | 7, 7 → 7"}]},
+          {"tag":"li","text":"Use a ternary to calculate the absolute value of a number without Math.abs().","hi":"Math.abs() का प्रयोग किए बिना टेर्नरी ऑपरेटर से संख्या का निरपेक्ष मान निकालें।","children":[{"tag":"answer","text":"−12 → 12 | 0 → 0"}]},
+          {"tag":"li","text":"Set a button label to \"Log out\" if isLoggedIn is true and \"Log in\" otherwise.","hi":"यदि isLoggedIn का मान true हो तो बटन का नाम \"Log out\" रखें, वरना \"Log in\" रखें।","children":[{"tag":"answer","text":"true → Log out | false → Log in"}]},
+          {"tag":"li","text":"Display the supplied username, or \"Guest\" if the username is an empty string.","hi":"दिया गया यूज़रनेम दिखाएँ। यदि वह खाली स्ट्रिंग है तो \"Guest\" दिखाएँ।","children":[{"tag":"answer","text":"\"Riya\" → Riya | \"\" → Guest"}]},
+          {"tag":"li","text":"A museum ticket costs ₹40 for children under 12 and ₹80 for everyone else. Calculate the ticket price.","hi":"संग्रहालय में 12 वर्ष से कम उम्र के बच्चों का टिकट ₹40 और बाकी सभी का ₹80 है। उम्र के आधार पर टिकट का मूल्य निकालें।","children":[{"tag":"answer","text":"11 → ₹40 | 12 → ₹80"}]},
+          {"tag":"li","text":"Print \"Available\" when stock is greater than zero and \"Sold out\" otherwise.","hi":"यदि स्टॉक शून्य से अधिक है तो \"Available\" प्रिंट करें, वरना \"Sold out\"।","children":[{"tag":"answer","text":"3 → Available | 0 → Sold out"}]},
+          {"tag":"li","text":"Use a ternary to print \"item\" for a count of 1 and \"items\" for every other count. Print the count too.","hi":"गिनती 1 होने पर \"item\" और बाकी सभी मानों पर \"items\" चुनें। गिनती भी साथ में प्रिंट करें।","children":[{"tag":"answer","text":"1 → 1 item | 4 → 4 items"}]},
+          {"tag":"li","text":"Choose the lower of two prices with a ternary operator and multiply it by the quantity ordered.","hi":"टेर्नरी ऑपरेटर से दो कीमतों में से कम कीमत चुनें और उसे खरीदी गई वस्तुओं की संख्या से गुणा करें।","children":[{"tag":"answer","text":"₹25, ₹20, 3 → ₹60"}]},
+          {"tag":"li","text":"Use nested ternaries to print \"Win\", \"Loss\" or \"Draw\" by comparing your score with the other team’s score.","hi":"नेस्टेड टेर्नरी से अपनी टीम और दूसरी टीम के स्कोर की तुलना करें। जीतने पर \"Win\", हारने पर \"Loss\" और बराबरी पर \"Draw\" प्रिंट करें।","children":[{"tag":"answer","text":"4, 2 → Win | 2, 4 → Loss | 3, 3 → Draw"}]},
+          {"tag":"li","text":"Use nested ternaries to print the smallest of three numbers. Test a case where two numbers are equal.","hi":"नेस्टेड टेर्नरी से तीन संख्याओं में सबसे छोटी संख्या प्रिंट करें। दो बराबर संख्याओं के साथ भी जाँचें।","children":[{"tag":"answer","text":"9, 3, 6 → 3 | 5, 5, 8 → 5"}]}
+        ]}
+      ]}
     ]
   },
   {
@@ -218,7 +255,24 @@
     "nodes": [
       {"tag": "p", "text": "The if statement is the most basic type of conditional statement. It executes a block of code if a specified condition is true."},
       {"code": "// Simple if statement\nlet age = 18;\n\nif (age >= 18) {\n    console.log(\"You are eligible to vote!\");\n}\n\n// If statement with multiple conditions\nlet score = 85;\nlet attendance = 90;\n\nif (score >= 80 && attendance >= 85) {\n    console.log(\"You qualify for honors!\");\n}"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Questions"}, {"tag": "ul", "children": [{"tag": "li", "text": "Write a program that checks if a number is positive and prints \"The number is positive.\""}, {"tag": "li", "text": "Create a program that checks if a number is greater than 100 and prints \"Large number!\" if it is."}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice with if","hi":"if का अभ्यास"},
+        {"tag":"p","text":"Use only if. Print the requested output when the condition is true. When it is false, print nothing. Test both cases.","hi":"केवल if का प्रयोग करें। शर्त सही होने पर बताया गया परिणाम प्रिंट करें। शर्त गलत होने पर कुछ भी प्रिंट न करें। दोनों स्थितियाँ जाँचें।"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"If a number is positive, print \"The number is positive.\"","hi":"यदि संख्या धनात्मक है तो \"The number is positive.\" प्रिंट करें।","children":[{"tag":"answer","text":"7 → The number is positive."}]},
+          {"tag":"li","text":"If a number is greater than 100, print \"Large number!\"","hi":"यदि संख्या 100 से बड़ी है तो \"Large number!\" प्रिंट करें।","children":[{"tag":"answer","text":"101 → Large number!"}]},
+          {"tag":"li","text":"If an integer is divisible by 5, print \"Multiple of 5\".","hi":"यदि पूर्णांक 5 से पूरी तरह विभाजित होता है तो \"Multiple of 5\" प्रिंट करें।","children":[{"tag":"answer","text":"35 → Multiple of 5"}]},
+          {"tag":"li","text":"If the battery level is below 20%, print \"Low battery\".","hi":"यदि बैटरी 20% से कम है तो \"Low battery\" प्रिंट करें।","children":[{"tag":"answer","text":"19 → Low battery"}]},
+          {"tag":"li","text":"If the number of seats left is zero, print \"House full\".","hi":"यदि बची हुई सीटों की संख्या शून्य है तो \"House full\" प्रिंट करें।","children":[{"tag":"answer","text":"0 → House full"}]},
+          {"tag":"li","text":"If a student scores at least 90 marks, print \"Excellent\".","hi":"यदि विद्यार्थी को 90 या अधिक अंक मिले हैं तो \"Excellent\" प्रिंट करें।","children":[{"tag":"answer","text":"90 → Excellent"}]},
+          {"tag":"li","text":"If a book is overdue, print the fine at ₹2 per late day. Use the number of days late as input.","hi":"यदि किताब देर से लौटाई गई है तो देरी के दिनों की संख्या के आधार पर ₹2 प्रतिदिन के हिसाब से जुर्माना प्रिंट करें।","children":[{"tag":"answer","text":"4 → ₹8"}]},
+          {"tag":"li","text":"If two numbers are equal, print their sum.","hi":"यदि दोनों संख्याएँ बराबर हैं तो उनका योग प्रिंट करें।","children":[{"tag":"answer","text":"9, 9 → 18"}]},
+          {"tag":"li","text":"If a number lies between 10 and 50 inclusive, print \"In range\".","hi":"यदि संख्या 10 से 50 के बीच है, जिसमें 10 और 50 भी शामिल हैं, तो \"In range\" प्रिंट करें।","children":[{"tag":"answer","text":"10 → In range | 50 → In range"}]},
+          {"tag":"li","text":"If a username has fewer than 4 characters, print \"Too short\". Use the length property.","hi":"length प्रॉपर्टी से यूज़रनेम की लंबाई जाँचें। यदि उसमें 4 से कम अक्षर हैं तो \"Too short\" प्रिंट करें।","children":[{"tag":"answer","text":"\"Avi\" → Too short"}]},
+          {"tag":"li","text":"If the day is Saturday or Sunday, print \"Weekend\".","hi":"यदि दिन Saturday या Sunday है तो \"Weekend\" प्रिंट करें।","children":[{"tag":"answer","text":"Sunday → Weekend"}]},
+          {"tag":"li","text":"If an integer is divisible by both 3 and 5, print \"FizzBuzz\".","hi":"यदि कोई पूर्णांक 3 और 5 दोनों से पूरी तरह विभाजित होता है तो \"FizzBuzz\" प्रिंट करें।","children":[{"tag":"answer","text":"30 → FizzBuzz"}]}
+        ]}
+      ]}
     ]
   },
   {
@@ -229,7 +283,26 @@
     "nodes": [
       {"tag": "p", "text": "The if...else statement allows you to execute one block of code if the condition is true and another if it's false."},
       {"code": "// Basic if...else structure\nlet age = 15;\n\nif (age >= 18) {\n    console.log(\"You can vote!\");\n} else {\n    console.log(\"You are too young to vote.\");\n}\n\n// Practical example\nlet onlineStatus = true;\n\nif (onlineStatus) {\n    console.log(\"User is online\");\n} else {\n    console.log(\"User is offline\");\n}"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "When to Use If...Else"}, {"tag": "ul", "children": [{"tag": "li", "text": "Write a program to check if a number is positive or negative.Print \"Positive number\" or \"Negative number\" accordingly."}, {"tag": "li", "text": "Create a program to check if a person’s age is 18 or older. If true, print \"Eligible to vote\"; otherwise, print \"Not eligible to vote.\" \""}, {"tag": "li", "text": "Create a program to check if a number is even or odd. Print \"Even number\" or \"Odd number\" accordingly."}, {"tag": "li", "text": "Write a program to check if the temperature is above 25. If true, print \"It's warm\"; otherwise, print \"It's cold."}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice with if...else","hi":"if...else का अभ्यास"},
+        {"tag":"p","text":"Write each program using if...else. Test both branches, including the boundary value where applicable.","hi":"हर प्रोग्राम में if...else का प्रयोग करें। दोनों स्थितियाँ जाँचें। जहाँ कोई सीमा दी है, वहाँ उसके बराबर मान भी आज़माएँ।"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"For a nonzero number, print \"Positive number\" if it is positive and \"Negative number\" otherwise.","hi":"शून्य से अलग कोई संख्या लें। धनात्मक होने पर \"Positive number\" और ऋणात्मक होने पर \"Negative number\" प्रिंट करें।","children":[{"tag":"answer","text":"8 → Positive number | −2 → Negative number"}]},
+          {"tag":"li","text":"For this exercise, use 18 as the voting age. Print \"Eligible to vote\" for ages 18 and above and \"Not eligible to vote\" otherwise.","hi":"इस अभ्यास में मतदान की उम्र 18 वर्ष मानें। 18 वर्ष या अधिक पर \"Eligible to vote\" और कम उम्र पर \"Not eligible to vote\" प्रिंट करें।","children":[{"tag":"answer","text":"18 → Eligible to vote | 17 → Not eligible to vote"}]},
+          {"tag":"li","text":"Check whether an integer is even or odd. Print \"Even number\" or \"Odd number\".","hi":"पूर्णांक के सम या विषम होने की जाँच करें। सम के लिए \"Even number\" और विषम के लिए \"Odd number\" प्रिंट करें।","children":[{"tag":"answer","text":"0 → Even number | 11 → Odd number"}]},
+          {"tag":"li","text":"If the temperature is above 25 °C, print \"It's warm\". Otherwise print \"It's cold\".","hi":"यदि तापमान 25 °C से अधिक है तो \"It's warm\" प्रिंट करें, वरना \"It's cold\"।","children":[{"tag":"answer","text":"26 → It's warm | 25 → It's cold"}]},
+          {"tag":"li","text":"The passing mark is 33 out of 100. Print \"Pass\" or \"Fail\" for the given score.","hi":"100 में से पास होने के लिए कम से कम 33 अंक चाहिए। दिए गए अंक के आधार पर \"Pass\" या \"Fail\" प्रिंट करें।","children":[{"tag":"answer","text":"33 → Pass | 32 → Fail"}]},
+          {"tag":"li","text":"If a rectangle’s length equals its width, print \"Square\". Otherwise print \"Not a square\".","hi":"आयत की लंबाई और चौड़ाई बराबर हों तो \"Square\" प्रिंट करें, वरना \"Not a square\"।","children":[{"tag":"answer","text":"6, 6 → Square | 6, 4 → Not a square"}]},
+          {"tag":"li","text":"Divide the first number by the second. If the second number is zero, print \"Cannot divide by zero\" instead.","hi":"पहली संख्या को दूसरी से भाग दें। यदि दूसरी संख्या शून्य है तो भाग देने की जगह \"Cannot divide by zero\" प्रिंट करें।","children":[{"tag":"answer","text":"20, 4 → 5 | 20, 0 → Cannot divide by zero"}]},
+          {"tag":"li","text":"If the balance covers the purchase, print the remaining balance. Otherwise print \"Insufficient balance\".","hi":"यदि खाते में खरीद के लिए पर्याप्त राशि है तो बची हुई राशि प्रिंट करें, वरना \"Insufficient balance\"।","children":[{"tag":"answer","text":"₹500, ₹350 → ₹150 | ₹300, ₹350 → Insufficient balance"}]},
+          {"tag":"li","text":"Check whether the last digit of a positive integer is 7. Print \"Yes\" or \"No\".","hi":"जाँचें कि किसी धनात्मक पूर्णांक का अंतिम अंक 7 है या नहीं। उसी के अनुसार \"Yes\" या \"No\" प्रिंट करें।","children":[{"tag":"answer","text":"127 → Yes | 172 → No"}]},
+          {"tag":"li","text":"A student needs at least 75% attendance to sit a class test. Print \"Allowed\" or \"Not allowed\".","hi":"कक्षा की परीक्षा में बैठने के लिए कम से कम 75% उपस्थिति चाहिए। उपस्थिति के अनुसार \"Allowed\" या \"Not allowed\" प्रिंट करें।","children":[{"tag":"answer","text":"75 → Allowed | 74 → Not allowed"}]},
+          {"tag":"li","text":"Check if a single lowercase English letter is a vowel. Print \"Vowel\" or \"Consonant\".","hi":"अंग्रेज़ी का एक छोटा अक्षर लें। स्वर होने पर \"Vowel\" और व्यंजन होने पर \"Consonant\" प्रिंट करें।","children":[{"tag":"answer","text":"a → Vowel | b → Consonant"}]},
+          {"tag":"li","text":"For a positive integer, print its half if it is even. Otherwise print its double.","hi":"धनात्मक पूर्णांक सम हो तो उसका आधा और विषम हो तो उसका दोगुना प्रिंट करें।","children":[{"tag":"answer","text":"12 → 6 | 9 → 18"}]},
+          {"tag":"li","text":"A shop charges ₹8 per pen for 10 or more pens and ₹10 per pen otherwise. Calculate the total cost.","hi":"10 या अधिक पेन खरीदने पर एक पेन ₹8 का है। इससे कम खरीदने पर एक पेन ₹10 का है। कुल कीमत निकालें।","children":[{"tag":"answer","text":"10 → ₹80 | 9 → ₹90"}]},
+          {"tag":"li","text":"A game unlocks a level if the player has at least 50 points and a key. Print \"Unlocked\" or \"Locked\".","hi":"गेम में अगला स्तर खोलने के लिए कम से कम 50 अंक और एक चाबी दोनों चाहिए। \"Unlocked\" या \"Locked\" प्रिंट करें।","children":[{"tag":"answer","text":"50, true → Unlocked | 80, false → Locked"}]}
+        ]}
+      ]}
     ]
   },
   {
@@ -240,7 +313,23 @@
     "nodes": [
       {"tag": "p", "text": "The else if statement allows you to test multiple conditions in sequence."},
       {"code": "// Multiple conditions with else if\nlet score = 85;\n\nif (score >= 90) {\n    console.log(\"Grade: A\");\n} else if (score >= 80) {\n    console.log(\"Grade: B\");\n} else if (score >= 70) {\n    console.log(\"Grade: C\");\n} else {\n    console.log(\"Grade: F\");\n}\n\n// Practical example\nlet time = 14;\n\nif (time < 12) {\n    console.log(\"Good morning!\");\n} else if (time < 18) {\n    console.log(\"Good afternoon!\");\n} else {\n    console.log(\"Good evening!\");\n}"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Best Practices"}, {"tag": "ul", "children": [{"tag": "li", "children": [{"text": "Write a program to simulate a traffic light system:"}, {"tag": "br", "children": []}, {"text": " If the light is \"Red\", print \"Stop\"."}, {"tag": "br", "children": []}, {"text": " If the light is \"Yellow\", print \"Get Ready\"."}, {"tag": "br", "children": []}, {"text": " If the light is \"Green\", print \"Go\"."}, {"tag": "br", "children": []}, {"text": " For any other input, print \"Invalid input\""}]}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice with else if","hi":"else if का अभ्यास"},
+        {"tag":"p","text":"Use an if, else if and else chain. Check the order of the conditions.","hi":"if, else if और else की मदद से शर्तें सही क्रम में जाँचें।"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Simulate a traffic light. For \"Red\", \"Yellow\" and \"Green\", print \"Stop\", \"Get Ready\" and \"Go\" respectively. For any other input, print \"Invalid input\".","hi":"ट्रैफिक सिग्नल का प्रोग्राम लिखें। \"Red\" पर \"Stop\", \"Yellow\" पर \"Get Ready\" और \"Green\" पर \"Go\" प्रिंट करें। किसी अन्य रंग पर \"Invalid input\" प्रिंट करें।","children":[{"tag":"answer","text":"Red → Stop | Yellow → Get Ready | Green → Go | Blue → Invalid input"}]},
+          {"tag":"li","text":"Classify a number as \"Positive\", \"Negative\" or \"Zero\".","hi":"संख्या धनात्मक, ऋणात्मक या शून्य है, यह जाँचकर \"Positive\", \"Negative\" या \"Zero\" प्रिंट करें।","children":[{"tag":"answer","text":"8 → Positive | −3 → Negative | 0 → Zero"}]},
+          {"tag":"li","text":"For marks from 0 to 100, assign A for 90 or more, B for 75 to below 90, C for 60 to below 75 and D for the rest.","hi":"0 से 100 तक के अंकों में 90 या अधिक पर A, 75 से 90 से कम पर B, 60 से 75 से कम पर C और शेष पर D ग्रेड दें।","children":[{"tag":"answer","text":"90 → A | 75 → B | 60 → C | 59 → D"}]},
+          {"tag":"li","text":"Compare two numbers. Print \"First is larger\", \"Second is larger\" or \"Equal\".","hi":"दो संख्याओं की तुलना करें। पहली बड़ी हो तो \"First is larger\", दूसरी बड़ी हो तो \"Second is larger\" और बराबर हों तो \"Equal\" प्रिंट करें।","children":[{"tag":"answer","text":"7, 3 → First is larger | 3, 7 → Second is larger | 4, 4 → Equal"}]},
+          {"tag":"li","text":"Use a whole hour from 0 to 23. Print \"Morning\" before 12, \"Afternoon\" from 12 to 16, \"Evening\" from 17 to 20 and \"Night\" after 20.","hi":"0 से 23 तक का कोई पूरा घंटा लें। 12 से पहले \"Morning\", 12 से 16 तक \"Afternoon\", 17 से 20 तक \"Evening\" और 20 के बाद \"Night\" प्रिंट करें।","children":[{"tag":"answer","text":"9 → Morning | 12 → Afternoon | 17 → Evening | 21 → Night"}]},
+          {"tag":"li","text":"Given the cost price and selling price, print the profit or loss amount. If the prices match, print \"No profit or loss\".","hi":"क्रय मूल्य और विक्रय मूल्य से लाभ या हानि की राशि निकालें। दोनों मूल्य बराबर हों तो \"No profit or loss\" प्रिंट करें।","children":[{"tag":"answer","text":"₹80, ₹100 → Profit ₹20 | ₹80, ₹70 → Loss ₹10 | ₹80, ₹80 → No profit or loss"}]},
+          {"tag":"li","text":"Given three sides of a valid triangle, classify it as \"Equilateral\", \"Isosceles\" or \"Scalene\". Check for three equal sides first.","hi":"एक मान्य त्रिभुज की तीन भुजाएँ लें। पहले तीनों भुजाओं की समानता जाँचें। समबाहु पर \"Equilateral\", दो बराबर भुजाओं पर \"Isosceles\" और तीनों अलग होने पर \"Scalene\" प्रिंट करें।","children":[{"tag":"answer","text":"5, 5, 5 → Equilateral | 5, 5, 6 → Isosceles | 3, 4, 5 → Scalene"}]},
+          {"tag":"li","text":"For a month number from 1 to 12, print its calendar quarter (Q1 to Q4). For other integers print \"Invalid month\".","hi":"1 से 12 तक महीने की संख्या के आधार पर तिमाही Q1 से Q4 तक प्रिंट करें। जनवरी से मार्च पहली तिमाही है। अन्य पूर्णांकों पर \"Invalid month\" प्रिंट करें।","children":[{"tag":"answer","text":"3 → Q1 | 4 → Q2 | 8 → Q3 | 12 → Q4 | 13 → Invalid month"}]},
+          {"tag":"li","text":"Take two numbers and an operator (+, - or *). Print the result, or print \"Invalid operator\" for any other symbol.","hi":"दो संख्याएँ और एक ऑपरेटर (+, - या *) लें। गणना का परिणाम प्रिंट करें। किसी अन्य चिह्न पर \"Invalid operator\" प्रिंट करें।","children":[{"tag":"answer","text":"7 + 3 → 10 | 7 - 3 → 4 | 7 * 3 → 21 | 7 / 3 → Invalid operator"}]},
+          {"tag":"li","text":"A library charges ₹0 for books returned on time, ₹2 per day for the first 5 late days and ₹5 per day for each extra day. Calculate the total fine.","hi":"समय पर किताब लौटाने पर कोई जुर्माना नहीं है। देरी के पहले 5 दिनों के लिए ₹2 प्रतिदिन और उसके बाद हर अतिरिक्त दिन के लिए ₹5 लगते हैं। कुल जुर्माना निकालें।","children":[{"tag":"answer","text":"0 → ₹0 | 5 → ₹10 | 7 → ₹20"}]},
+          {"tag":"li","text":"Check whether a year is a leap year. Years divisible by 400 qualify. Other years divisible by 100 do not. For the rest, check divisibility by 4.","hi":"लीप वर्ष की जाँच करें। 400 से विभाजित होने वाला वर्ष लीप वर्ष है। बाकी में से 100 से विभाजित होने वाला वर्ष साधारण वर्ष है। शेष वर्षों के लिए 4 से विभाज्यता जाँचें।","children":[{"tag":"answer","text":"2000 → Leap year | 1900 → Common year | 2024 → Leap year | 2025 → Common year"}]}
+        ]}
+      ]}
     ]
   },
   {
@@ -267,7 +356,15 @@
       {"code": "// OR operator examples\nlet isEmployee = false;\nlet isMember = true;\nlet isVIP = false;\n\n// Any condition can be true\nif (isEmployee || isMember || isVIP) {\n    console.log(\"Access granted\");\n}\n\n// Complex OR condition with comparisons\nlet creditScore = 650;\nlet income = 50000;\nif (creditScore > 700 || income > 60000) {\n    console.log(\"Loan pre-approved\");\n}"},
       {"tag": "h3", "text": "Combining AND and OR Operators"},
       {"code": "// Complex combinations\nlet age = 25;\nlet hasID = true;\nlet isWeekend = true;\nlet isMember = false;\n\n// Complex condition with both && and ||\nif ((age >= 21 && hasID) && (isWeekend || isMember)) {\n    console.log(\"Welcome to the club\");\n}\n\n// Using parentheses for proper grouping\nlet temperature = 75;\nlet isRaining = false;\nlet isHoliday = true;\nif ((temperature > 70 && !isRaining) || isHoliday) {\n    console.log(\"Let's go to the park\");\n}"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "children": [{"text": "What will be the output of the following condition? "}, {"code": "let x = 10;\nlet y = 5;\nlet z = 15;\nconsole.log((x > y && y < z) || (z < x));"}]}, {"tag": "li", "children": [{"text": "Write a condition that checks if: "}, {"tag": "ul", "children": [{"tag": "li", "text": "A person is eligible for a premium credit card"}, {"tag": "li", "text": "Requirements: Credit score > 750 AND (Annual income > 50000 OR existing customer for > 5 years)"}]}]}, {"tag": "li", "children": [{"text": " Write a program that takes three sides of a triangle as input and checks if the triangle is valid. A triangle is valid if:"}, {"tag": "br", "children": []}, {"text": " The sum of any two sides is greater than the third side and"}, {"tag": "br", "children": []}, {"text": " All sides are greater than zero."}, {"tag": "br", "children": []}]}, {"tag": "li", "children": [{"text": " Write a program to check if a number is:"}, {"tag": "br", "children": []}, {"text": " Greater than 50 and divisible by 7 or"}, {"tag": "br", "children": []}, {"text": " Less than 20 and an even number."}, {"tag": "br", "children": []}]}]}]},
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Questions","hi":"अभ्यास के सवाल"},
+        {"tag": "ol", "children": [
+          {"tag":"li","children":[{"code":"let x = 10;\nlet y = 5;\nlet z = 15;\nconsole.log((x > y && y < z) || (z < x));"}],"text":"What will the following condition print?","hi":"नीचे दी गई शर्त का आउटपुट क्या होगा?"},
+          {"tag":"li","text":"For this exercise, check whether a premium card applicant has a credit score above 750 and either an annual income above 50,000 or more than 5 years as a customer.","hi":"इस अभ्यास में प्रीमियम क्रेडिट कार्ड की पात्रता जाँचें। क्रेडिट स्कोर 750 से अधिक हो और साथ ही या तो वार्षिक आय 50,000 से अधिक हो या ग्राहक को 5 वर्ष से अधिक हो चुके हों।"},
+          {"tag":"li","text":"Read three side lengths and check whether they form a triangle. All sides must be positive and the sum of any two must exceed the third.","hi":"तीन भुजाओं की लंबाई लेकर जाँचें कि उनसे त्रिभुज बन सकता है या नहीं। सभी भुजाएँ शून्य से बड़ी हों और किन्हीं भी दो भुजाओं का योग तीसरी से अधिक हो।"},
+          {"tag":"li","text":"Check whether a number is greater than 50 and divisible by 7, or less than 20 and even.","hi":"जाँचें कि संख्या 50 से बड़ी और 7 से पूरी तरह विभाजित होती है, या फिर 20 से छोटी और सम है।"}
+        ]}
+      ]},
       {"tag": "aside", "children": [{"tag": "h3", "text": "Key Points to Remember"}, {"tag": "ul", "children": [{"tag": "li", "text": "Use parentheses to clearly group conditions and control operator precedence"}, {"tag": "li", "text": "AND (&&) has higher precedence than OR (||)"}, {"tag": "li", "text": "When combining multiple conditions, test each part separately first"}, {"tag": "li", "text": "Consider readability when writing complex conditions"}, {"tag": "li", "text": "Use meaningful variable names to make conditions more understandable"}]}]}
     ]
   },
@@ -282,7 +379,16 @@
       {"code": "// Basic while loop structure\nlet count = 0;\nwhile (count < 5) {\n    console.log(\"Count is: \" + count);\n    count++;\n}\n\n// While loop with conditional break\nlet number = 1;\nwhile (true) {\n    console.log(number);\n    if (number >= 5) break;\n    number++;\n}"},
       {"tag": "h3", "text": "Practical Examples"},
       {"code": "// Example 1: Password attempt checker\nlet correctPassword = \"secret123\";\nlet attempt = prompt(\"Enter password:\");\nlet attempts = 1;\n\nwhile (attempt !== correctPassword && attempts < 3) {\n    attempt = prompt(\"Wrong password. Try again:\");\n    attempts++;\n}\n\n// Example 2: Number guessing game\nlet targetNumber = Math.floor(Math.random() * 100) + 1;\nlet guess;\nlet tries = 0;\n\nwhile (guess !== targetNumber) {\n    guess = Number(prompt(\"Guess a number between 1 and 100:\"));\n    tries++;\n    \n    if (guess > targetNumber) {\n        console.log(\"Too high!\");\n    } else if (guess < targetNumber) {\n        console.log(\"Too low!\");\n    }\n}\n\n// Example 3: Processing array elements\nlet fruits = [\"apple\", \"banana\", \"orange\", \"grape\"];\nlet i = 0;\n\nwhile (i < fruits.length) {\n    console.log(\"Processing fruit: \" + fruits[i]);\n    i++;\n}"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Exercises"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a program using a while loop to print numbers from 1 to 10."}, {"tag": "li", "text": "Write a program to print numbers from 10 to 1 in reverse order using a while loop."}, {"tag": "li", "text": "Write a program to print all even numbers between 1 and 20 using a while loop."}, {"tag": "li", "text": "Write a program to print the multiplication table of a number (e.g., 5) using a while loop."}, {"tag": "li", "text": "Write a while loop that prints all odd numbers between 1 and 20."}]}]},
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Exercises","hi":"अभ्यास के सवाल"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Write a program using a while loop to print numbers from 1 to 10.","hi":"while लूप से 1 से 10 तक की संख्याएँ प्रिंट करें।"},
+          {"tag":"li","text":"Write a program to print numbers from 10 to 1 in reverse order using a while loop.","hi":"while लूप से 10 से 1 तक उल्टे क्रम में संख्याएँ प्रिंट करें।"},
+          {"tag":"li","text":"Write a program to print all even numbers between 1 and 20 using a while loop.","hi":"while लूप से 1 से 20 तक की सभी सम संख्याएँ प्रिंट करें।"},
+          {"tag":"li","text":"Write a program to print the multiplication table of a number (e.g., 5) using a while loop.","hi":"while लूप से किसी संख्या का पहाड़ा प्रिंट करें। उदाहरण के लिए 5 का पहाड़ा निकालें।"},
+          {"tag":"li","text":"Write a while loop that prints all odd numbers between 1 and 20.","hi":"while लूप से 1 से 20 तक की सभी विषम संख्याएँ प्रिंट करें।"}
+        ]}
+      ]},
       {"tag": "aside", "children": [{"tag": "h3", "text": "Key Points to Remember"}, {"tag": "ul", "children": [{"tag": "li", "text": "Always ensure there's a way to exit the loop"}, {"tag": "li", "text": "Use while loops when the number of iterations is unknown"}, {"tag": "li", "text": "Use do...while when the code block should execute at least once"}, {"tag": "li", "text": "Be careful with the loop condition to avoid infinite loops"}, {"tag": "li", "text": "Consider using for loops instead if you know the number of iterations"}]}]}
     ]
   },
@@ -298,7 +404,22 @@
       {"code": "let day = new Date().getDay();\ndocument.write(\"<h3>Today is: </h3>\");\n\nswitch(day) {\n    case 0:\n        document.write(\"Sunday\");\n        break;\n    case 1:\n        document.write(\"Monday\");\n        break;\n    case 2:\n        document.write(\"Tuesday\");\n        break;\n    case 3:\n        document.write(\"Wednesday\");\n        break;\n    case 4:\n        document.write(\"Thursday\");\n        break;\n    case 5:\n        document.write(\"Friday\");\n        break;\n    case 6:\n        document.write(\"Saturday\");\n        break;\n    default:\n        document.write(\"Invalid day\");\n}"},
       {"tag": "h3", "text": "Key Points"},
       {"tag": "ul", "children": [{"tag": "li", "text": "The switch expression is evaluated once"}, {"tag": "li", "text": "Each case value is compared with the expression"}, {"tag": "li", "text": "The break statement stops execution of the switch block"}, {"tag": "li", "text": "The default case runs if no match is found"}]},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "children": [{"text": "What will be the output of this switch statement if the value of grade is 'B'? "}, {"code": "switch(grade) {\n    case 'A': document.write(\"Excellent!\");\n        break;\n    case 'B': document.write(\"Good job!\");\n        break;\n    default: document.write(\"Keep trying!\");\n}"}]}, {"tag": "li", "text": "What happens if you forget to include a break statement in a case?"}, {"tag": "li", "text": "Write a switch statement that converts number grades (1-5) to letter grades (A-F)"}, {"tag": "li", "text": "How does a switch statement differ from if...else statements?"}]}, {"tag": "h3", "text": "Solutions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Output will be: \"Good job!\""}, {"tag": "li", "text": "The code will continue executing into the next case (fall-through behavior)"}, {"tag": "li", "children": [{"text": "Example solution: "}, {"code": "switch(grade) {\n    case 5: document.write(\"A\"); break;\n    case 4: document.write(\"B\"); break;\n    case 3: document.write(\"C\"); break;\n    case 2: document.write(\"D\"); break;\n    case 1: document.write(\"F\"); break;\n    default: document.write(\"Invalid grade\");\n}"}]}, {"tag": "li", "text": "Switch statements are often cleaner for multiple conditions that check a single value, while if...else is better for complex conditions"}]}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Questions","hi":"अभ्यास के सवाल"},
+        {"tag": "ol", "children": [
+          {"tag":"li","children":[{"code":"switch(grade) {\n    case 'A': document.write(\"Excellent!\");\n        break;\n    case 'B': document.write(\"Good job!\");\n        break;\n    default: document.write(\"Keep trying!\");\n}"}],"text":"What will be the output of this switch statement if the value of grade is 'B'?","hi":"यदि grade का मान \"B\" है, तो इस switch स्टेटमेंट का आउटपुट क्या होगा?"},
+          {"tag":"li","text":"What happens if you forget to include a break statement in a case?","hi":"यदि किसी case में break लिखना भूल जाएँ तो क्या होगा?"},
+          {"tag":"li","text":"Use switch to convert grades 5, 4, 3, 2 and 1 to A, B, C, D and F respectively.","hi":"switch की मदद से संख्यात्मक ग्रेड 5, 4, 3, 2 और 1 को क्रमशः A, B, C, D और F में बदलें।"},
+          {"tag":"li","text":"How does a switch statement differ from if...else statements?","hi":"switch और if...else स्टेटमेंट में क्या अंतर है?"}
+        ]},
+        {"tag":"h3","text":"Solutions","hi":"समाधान"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Output will be: \"Good job!\"","hi":"आउटपुट \"Good job!\" होगा।"},
+          {"tag":"li","text":"The code will continue executing into the next case (fall-through behavior)","hi":"break न होने पर अगला case भी चल सकता है। इसे fall-through कहते हैं।"},
+          {"tag":"li","children":[{"code":"switch(grade) {\n    case 5: document.write(\"A\"); break;\n    case 4: document.write(\"B\"); break;\n    case 3: document.write(\"C\"); break;\n    case 2: document.write(\"D\"); break;\n    case 1: document.write(\"F\"); break;\n    default: document.write(\"Invalid grade\");\n}"}],"text":"Example solution:","hi":"समाधान का उदाहरण नीचे देखें।"},
+          {"tag":"li","text":"Switch statements are often cleaner for multiple conditions that check a single value, while if...else is better for complex conditions","hi":"एक ही मान के कई विकल्प जाँचने के लिए switch सुविधाजनक है। जटिल शर्तों के लिए if...else का प्रयोग कर सकते हैं।"}
+        ]}
+      ]}
     ]
   },
   {
@@ -314,7 +435,17 @@
       {"tag": "h3", "text": "Built-in Math Functions"},
       {"rows": [["Function", "Description", "Example", "Result"], ["Math.abs()", "Returns absolute value", "Math.abs(-5)", "5"], ["Math.exp()", "Returns e^x", "Math.exp(1)", "2.718"], ["Math.floor()", "Rounds down to nearest integer", "Math.floor(5.7)", "5"], ["Math.ceil()", "Rounds up to nearest integer", "Math.ceil(5.1)", "6"], ["Math.sin()", "Returns sine of angle (radians)", "Math.sin(Math.PI/2)", "1"], ["Math.cos()", "Returns cosine of angle (radians)", "Math.cos(0)", "1"], ["Math.sqrt()", "Returns square root", "Math.sqrt(16)", "4"], ["Math.pow()", "Returns base to the exponent power", "Math.pow(2, 3)", "8"], ["Math.max()", "Returns largest number", "Math.max(1, 5, 3)", "5"], ["Math.min()", "Returns smallest number", "Math.min(1, 5, 3)", "1"]]},
       {"code": "// Math Functions Examples\ndocument.write(\"<h3>Math Function Examples:</h3>\");\ndocument.write(\"Absolute value of -5: \" + Math.abs(-5) + \"<br>\");\ndocument.write(\"e raised to power 2: \" + Math.exp(2) + \"<br>\");\ndocument.write(\"Floor of 5.7: \" + Math.floor(5.7) + \"<br>\");\ndocument.write(\"Ceiling of 5.1: \" + Math.ceil(5.1) + \"<br>\");\ndocument.write(\"Sine of 90 degrees: \" + Math.sin(Math.PI/2) + \"<br>\");\ndocument.write(\"Square root of 16: \" + Math.sqrt(16) + \"<br>\");\ndocument.write(\"2 raised to power 3: \" + Math.pow(2,3) + \"<br>\");\ndocument.write(\"Maximum of (2,5,1): \" + Math.max(2,5,1) + \"<br>\");\ndocument.write(\"Minimum of (2,5,1): \" + Math.min(2,5,1) + \"<br>\");"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a function that calculates the area of a circle using Math.PI and Math.pow()"}, {"tag": "li", "text": "Create a function that finds the hypotenuse of a right triangle using Math.sqrt()"}, {"tag": "li", "text": "What's the difference between Math.floor() and Math.ceil() for the number 7.3?"}, {"tag": "li", "text": "Write a function that converts degrees to radians using Math functions"}]}, {"tag": "h3", "text": "Sample Solutions"}, {"code": "// Circle Area\nfunction circleArea(radius) {\n    return Math.PI * Math.pow(radius, 2);\n}\n\n// Hypotenuse\nfunction hypotenuse(a, b) {\n    return Math.sqrt(Math.pow(a, 2) + Math.pow(b, 2));\n}\n\n// Degrees to Radians\nfunction degreesToRadians(degrees) {\n    return degrees * (Math.PI / 180);\n}"}]},
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Questions","hi":"अभ्यास के सवाल"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Write a function that calculates the area of a circle using Math.PI and Math.pow()","hi":"Math.PI और Math.pow() से वृत्त का क्षेत्रफल निकालने वाला फ़ंक्शन लिखें।"},
+          {"tag":"li","text":"Create a function that finds the hypotenuse of a right triangle using Math.sqrt()","hi":"Math.sqrt() से समकोण त्रिभुज के कर्ण की लंबाई निकालने वाला फ़ंक्शन लिखें।"},
+          {"tag":"li","text":"What's the difference between Math.floor() and Math.ceil() for the number 7.3?","hi":"7.3 के लिए Math.floor() और Math.ceil() के परिणामों में क्या अंतर है?"},
+          {"tag":"li","text":"Write a function that converts degrees to radians using Math functions","hi":"Math का प्रयोग करके डिग्री को रेडियन में बदलने वाला फ़ंक्शन लिखें।"}
+        ]},
+        {"tag":"h3","text":"Sample Solutions","hi":"समाधान के उदाहरण"},
+        {"code":"// Circle Area\nfunction circleArea(radius) {\n    return Math.PI * Math.pow(radius, 2);\n}\n\n// Hypotenuse\nfunction hypotenuse(a, b) {\n    return Math.sqrt(Math.pow(a, 2) + Math.pow(b, 2));\n}\n\n// Degrees to Radians\nfunction degreesToRadians(degrees) {\n    return degrees * (Math.PI / 180);\n}"}
+      ]},
       {"tag": "h3", "text": "More examples"},
       {"code": "// Regular\nfunction greet(name) {\n  return \"Hello, \" + name;\n}\n\n// Arrow\nconst add = (a, b) => a + b;\n\nconsole.log(greet(\"World\"));\nconsole.log(add(2, 3));"}
     ]
@@ -331,7 +462,17 @@
       {"tag": "h3", "text": "HTML Formatting Methods (Deprecated but still supported)"},
       {"rows": [["Function", "Description", "Example", "Result"], ["big()", "Makes text bigger", "str.big()", "<big>Hello, World!</big>"], ["bold()", "Makes text bold", "str.bold()", "<b>Hello, World!</b>"], ["fontcolor()", "Sets text color", "str.fontcolor(\"red\")", "<font color=\"red\">Hello, World!</font>"], ["fontsize()", "Sets font size", "str.fontsize(5)", "<font size=\"5\">Hello, World!</font>"], ["italics()", "Makes text italic", "str.italics()", "<i>Hello, World!</i>"], ["strike()", "Adds strikethrough", "str.strike()", "<strike>Hello, World!</strike>"], ["sub()", "Makes text subscript", "str.sub()", "<sub>Hello, World!</sub>"], ["sup()", "Makes text superscript", "str.sup()", "<sup>Hello, World!</sup>"]]},
       {"code": "// String Function Examples using document.write()\nlet text = \"JavaScript\";\ndocument.write(\"<h3>String Function Examples:</h3>\");\ndocument.write(\"Original text: \" + text + \"<br>\");\ndocument.write(\"Length: \" + text.length + \"<br>\");\ndocument.write(\"Uppercase: \" + text.toUpperCase() + \"<br>\");\ndocument.write(\"Lowercase: \" + text.toLowerCase() + \"<br>\");\ndocument.write(\"Character at index 0: \" + text.charAt(0) + \"<br>\");\ndocument.write(\"Index of 'a': \" + text.indexOf('a') + \"<br>\");\ndocument.write(\"Last index of 'a': \" + text.lastIndexOf('a') + \"<br>\");\ndocument.write(\"Substring (0,4): \" + text.substring(0,4) + \"<br>\");\n\n// HTML Formatting Examples\ndocument.write(text.bold() + \"<br>\");\ndocument.write(text.italics() + \"<br>\");\ndocument.write(text.fontcolor(\"blue\") + \"<br>\");\ndocument.write(\"Normal text with \" + text.sup() + \" superscript<br>\");\ndocument.write(\"Normal text with \" + text.sub() + \" subscript<br>\");"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Questions"}, {"tag": "ol", "children": [{"tag": "li", "text": "Write a function that counts the number of vowels in a string"}, {"tag": "li", "text": "Create a function that capitalizes the first letter of each word in a sentence"}, {"tag": "li", "text": "Write a program that checks if a string is a palindrome using string functions"}, {"tag": "li", "text": "How would you extract the domain from an email address using string functions?"}]}, {"tag": "h3", "text": "Sample Solutions"}, {"code": "// Count vowels\nfunction countVowels(str) {\n    return str.toLowerCase().match(/[aeiou]/g).length;\n}\n\n// Capitalize words\nfunction capitalizeWords(str) {\n    return str.split(' ')\n              .map(word => word.charAt(0).toUpperCase() + \n                   word.substring(1).toLowerCase())\n              .join(' ');\n}\n\n// Check palindrome\nfunction isPalindrome(str) {\n    str = str.toLowerCase().replace(/[^a-z0-9]/g, '');\n    return str === str.split('').reverse().join('');\n}\n\n// Extract domain\nfunction getDomain(email) {\n    return email.substring(email.indexOf('@') + 1);\n}"}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Questions","hi":"अभ्यास के सवाल"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Write a function that counts the number of vowels in a string","hi":"अंग्रेज़ी की किसी स्ट्रिंग में स्वरों (a, e, i, o, u) की संख्या गिनने वाला फ़ंक्शन लिखें।"},
+          {"tag":"li","text":"Create a function that capitalizes the first letter of each word in a sentence","hi":"एक फ़ंक्शन लिखें जो अंग्रेज़ी के वाक्य में हर शब्द के पहले अक्षर को बड़े अक्षर में बदले।"},
+          {"tag":"li","text":"Write a program that checks if a string is a palindrome using string functions","hi":"स्ट्रिंग फ़ंक्शन से जाँचें कि दिया गया शब्द पैलिंड्रोम है या नहीं, यानी उसे उल्टा पढ़ने पर भी वही शब्द बनता है या नहीं।"},
+          {"tag":"li","text":"How would you extract the domain from an email address using string functions?","hi":"स्ट्रिंग फ़ंक्शन से ईमेल पते में @ के बाद वाला डोमेन कैसे निकालेंगे?"}
+        ]},
+        {"tag":"h3","text":"Sample Solutions","hi":"समाधान के उदाहरण"},
+        {"code":"// Count vowels\nfunction countVowels(str) {\n    return str.toLowerCase().match(/[aeiou]/g).length;\n}\n\n// Capitalize words\nfunction capitalizeWords(str) {\n    return str.split(' ')\n              .map(word => word.charAt(0).toUpperCase() + \n                   word.substring(1).toLowerCase())\n              .join(' ');\n}\n\n// Check palindrome\nfunction isPalindrome(str) {\n    str = str.toLowerCase().replace(/[^a-z0-9]/g, '');\n    return str === str.split('').reverse().join('');\n}\n\n// Extract domain\nfunction getDomain(email) {\n    return email.substring(email.indexOf('@') + 1);\n}"}
+      ]}
     ]
   },
   {
@@ -343,7 +484,16 @@
       {"tag": "p", "text": "Functions are reusable blocks of code that perform specific tasks. You can create your own functions to organize and simplify your code."},
       {"tag": "h3", "text": "Basic Function Syntax"},
       {"code": "function name(parameter1, parameter2, parameter3) {\n  // code to be executed\n}  \n            \n            // Basic function declaration\nfunction sayHello() {\n    console.log(\"Hello!\");\n}\n\n// Function with parameters\nfunction add(a, b) {\n    return a + b;\n}\n\n// Calling functions\nsayHello();           // Output: Hello!\nlet sum = add(5, 3);  // sum = 8"},
-      {"tag": "practice", "children": [{"tag": "h3", "text": "Practice Examples"}, {"code": "// Calculate area of rectangle\nfunction calculateArea(length, width) {\n    return length * width;\n}\n\n// Check if number is even\nconst isEven = (number) => {\n    return number % 2 === 0;\n}\n\n// Greet user with custom message\nfunction greetUser(name = \"Guest\") {\n    return `Welcome, ${name}!`;\n}"}]}
+      {"tag": "practice", "children": [
+        {"tag":"h3","text":"Practice Examples","hi":"अभ्यास के उदाहरण"},
+        {"tag": "ol", "children": [
+          {"tag":"li","text":"Write a function that returns the area of a rectangle from its length and width.","hi":"लंबाई और चौड़ाई लेकर आयत का क्षेत्रफल लौटाने वाला फ़ंक्शन लिखें।"},
+          {"tag":"li","text":"Write an arrow function that returns true for an even number and false for an odd number.","hi":"ऐसा एरो फ़ंक्शन लिखें जो सम संख्या के लिए true और विषम संख्या के लिए false लौटाए।"},
+          {"tag":"li","text":"Write a greeting function that uses \"Guest\" when called without a name.","hi":"अभिवादन का फ़ंक्शन लिखें। यदि नाम न दिया जाए तो \"Guest\" का प्रयोग करें।"}
+        ]},
+        {"tag":"h3","text":"Sample Solutions","hi":"समाधान के उदाहरण"},
+        {"code":"// Calculate area of rectangle\nfunction calculateArea(length, width) {\n    return length * width;\n}\n\n// Check if number is even\nconst isEven = (number) => {\n    return number % 2 === 0;\n}\n\n// Greet user with custom message\nfunction greetUser(name = \"Guest\") {\n    return `Welcome, ${name}!`;\n}"}
+      ]}
     ]
   },
   {

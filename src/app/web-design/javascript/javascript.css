@@ -40,6 +40,17 @@
 .sc-reading :is(.js-aside, .js-practice) > h3:first-child { margin-top: 0 }
 .sc-reading .js-practice h3 { color: #5b21b6 }
 .js-task { scroll-margin-top: 90px }
+.js-task-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 28px }
+.js-task-links a { color: var(--sc-accent); background: #fff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 7px 12px; font-size: 14px; font-weight: 600 }
+.js-task-links a:hover { background: var(--sc-soft) }
+.js-task:target { border-color: #a5b4fc }
+[data-course="javascript"] .js-hindi { display: block; font: 400 1rem/1.75 "Nirmala UI", "Noto Sans Devanagari", sans-serif; color: #37306c; margin-top: 4px; letter-spacing: normal }
+.js-practice h3 .js-hindi { font-weight: 600 }
+.sc-reading .js-practice ol > li { padding: 13px 0; margin: 0 }
+.js-practice ol > li + li { border-top: 1px solid #ddd6fe }
+.js-practice ol > li::marker { color: #5b21b6; font-weight: 700 }
+.js-practice .js-answer { margin: 6px 0 0 }
+.js-answer code { white-space: pre-wrap; overflow-wrap: anywhere }
 .js-answer { margin: 4px 0 16px; font-size: 14px }
 .js-answer summary { cursor: pointer; color: var(--sc-accent); font-weight: 600; width: fit-content }
 .js-answer[open] summary { margin-bottom: 4px }

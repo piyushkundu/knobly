@@ -5,6 +5,7 @@ export const base = '/web-design/javascript';
 export interface Block {
     tag?: string;
     text?: string;
+    hi?: string;
     code?: string;
     rows?: string[][];
     children?: Block[];
