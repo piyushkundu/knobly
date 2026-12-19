@@ -1,4 +1,5 @@
 'use client';
+import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -150,7 +151,7 @@ function PlaygroundSession({ course, title, draftId, initial, task, backHref, st
         setNotice('Downloaded index.html and style.css together. Extract the ZIP and open index.html.');
     };
     const panes = <div className={`sc-output-panes ${view==='compare' ? 'sc-output-compare' : ''}`}>
-        {task&&view!=='preview'&&<section>{view==='compare'&&<h3 className="sc-target-label">Target task</h3>}<iframe src={task.target} title="Target reference" sandbox="allow-scripts"/></section>}
+        {task&&view!=='preview'&&<section>{view==='compare'&&<h3 className="sc-target-label">Target task</h3>}<TaskTargetFrame src={task.target} title="Target reference" sandbox="allow-scripts"/></section>}
         {(!task||view!=='target')&&<section>{view==='compare'&&<h3 className="sc-student-label">My preview</h3>}<iframe srcDoc={preview} title="Live CSS preview" sandbox="allow-scripts allow-forms"/></section>}
     </div>;
     return <main className="sc-studio" data-course={course} data-theme={dark?'dark':'light'}>

@@ -1,4 +1,5 @@
 'use client';
+import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
@@ -30,7 +31,7 @@ export default function TaskFullscreenPreview({ mode, targetSrc, previewHtml, pr
                 <div className={`flex min-h-0 flex-1 ${mode === 'compare' ? 'flex-col sm:flex-row' : ''}`}>
                     {mode !== 'preview' && <section className="flex min-h-0 min-w-0 flex-1 flex-col">
                         {mode === 'compare' && <h3 className="border-b px-3 py-1 text-xs font-bold" style={{ backgroundColor: '#fff7ed', color: '#9a3412' }}>Target task</h3>}
-                        <iframe src={targetSrc} sandbox={sandbox} title="Fullscreen target output" className="min-h-0 w-full flex-1 border-0 bg-white" />
+                        <TaskTargetFrame src={targetSrc} sandbox={sandbox} title="Fullscreen target output" className="min-h-0 w-full flex-1 border-0 bg-white" />
                     </section>}
                     {mode !== 'target' && <section className="flex min-h-0 min-w-0 flex-1 flex-col">
                         {mode === 'compare' && <h3 className="border-b px-3 py-1 text-xs font-bold" style={{ backgroundColor: '#ecfdf5', color: '#065f46' }}>My preview</h3>}

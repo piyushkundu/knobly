@@ -1,4 +1,5 @@
 'use client';
+import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 
 import { use, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,25 +9,7 @@ import {
     Lock, Shield, KeyRound, CheckCircle2, AlertCircle, RefreshCw
 } from 'lucide-react';
 
-const TASKS: Record<string, { title: string; file: string }> = {
-    '1': { title: 'My Profile Page', file: 'task1.html' },
-    '2': { title: 'Basic HTML Tags', file: 'task2.html' },
-    '3': { title: 'India - A Diverse Nation', file: 'task3.html' },
-    '4': { title: 'Indian History Timeline', file: 'task4(1).html' },
-    '5': { title: 'Operating Systems (Lists)', file: 'task5.html' },
-    '5.0': { title: 'Web Development Roadmap (Nested Lists)', file: 'task5.0.html' },
-    '5.1': { title: 'Operating Systems (Table)', file: 'task5.1.html' },
-    '5.2': { title: 'Internet Usage Statistics', file: 'task5.2.html' },
-    '5.3': { title: 'History of the Internet', file: 'task5.3.html' },
-    '5.4': { title: 'Wonders of Space', file: 'task5.4.html' },
-    '6': { title: 'Weekly Study Schedule', file: 'task6.html' },
-    '7': { title: 'Simple Webpage (No CSS)', file: 'task7.html' },
-    '8': { title: 'Registration Form', file: 'task8.html' },
-    '9': { title: 'Solar System Basics', file: 'task9.html' },
-    '10': { title: 'Full Website Layout', file: 'task10.html' },
-    '11': { title: 'Premium Demo Website', file: 'task11.html' },
-    'test-1': { title: 'Test - 1: HTML Foundation & Lists Mastery', file: 'test1.html' },
-};
+import { TASKS } from '@/lib/html-task-list';
 
 const TASK_ORDER = ['1', '2', '3', '4', '5', '5.0', '5.1', '5.2', '5.3', '5.4', '6', '7', '8', '9', '10', '11', 'test-1'];
 
@@ -328,7 +311,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
             ) : (
                 /* Iframe content when unlocked */
                 <div className="flex-1 bg-white relative">
-                    <iframe
+                    <TaskTargetFrame
                         src={`/html-tasks/${task.file}`}
                         className="w-full h-[calc(100vh-49px)] border-0"
                         title={task.title}

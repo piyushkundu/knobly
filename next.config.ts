@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: {
+    "/html/tasks/**": ["./public/html-tasks/*.html"],
+    "/web-design/*/tasks/**": ["./public/style-course/*.html"],
+  },
 };
 
 export default nextConfig;

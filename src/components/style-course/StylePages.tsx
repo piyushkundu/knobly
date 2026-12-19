@@ -1,3 +1,5 @@
+import { TaskTargetProvider } from '@/components/html/TaskTargetFrame';
+import { readTaskTarget } from '@/lib/task-target';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookOpen, Code2, Target } from 'lucide-react';
@@ -41,7 +43,10 @@ export async function StyleTaskPage({ id, taskId }: { id: StyleCourseId; taskId:
     if (!task) notFound();
     if (id === 'css' && await cssTaskIsLocked(taskId)) return <LockedCssTask task={task}/>;
     const index = course.tasks.indexOf(task);
-    return <StyleTaskView course={id} task={{id:task.id,title:task.title,subtitle:task.subtitle,target:task.target,steps:task.steps,skills:task.skills,lesson:task.lesson}} previous={course.tasks[index-1]?.id} next={course.tasks[index+1]?.id}/>;
+    const target = await readTaskTarget(task.target);
+    return <TaskTargetProvider target={target}>
+        <StyleTaskView course={id} task={{id:task.id,title:task.title,subtitle:task.subtitle,target:task.target,steps:task.steps,skills:task.skills,lesson:task.lesson}} previous={course.tasks[index-1]?.id} next={course.tasks[index+1]?.id}/>
+    </TaskTargetProvider>;
 }
 export function StyleNotesPage({ id }: { id: StyleCourseId }) {
     const course = getStyleCourse(id);
@@ -57,5 +62,8 @@ export async function StyleCompilerPage({ id, taskId, lessonId }: { id: StyleCou
     if ((taskId && !task) || (lessonId && !lesson)) notFound();
     if (id === 'css' && task && await cssTaskIsLocked(task.id)) return <LockedCssTask task={task}/>;
     const first = course.lessons[0];
-    return <StylePlayground key={`${id}:${taskId || lessonId || 'playground'}`} course={id} title={task?.title || lesson?.title || `${course.name} playground`} draftId={taskId || lessonId || 'playground'} initial={task ? {html:'',css:''} : lessonDraft(id, lesson || first)} task={task ? {id:task.id,title:task.title,subtitle:task.subtitle,target:task.target,steps:task.steps,skills:task.skills} : undefined} backHref={task ? `/web-design/${id}/tasks/${task.id}` : lesson ? `/web-design/${id}/learn/${lesson.id}` : `/web-design/${id}`} />;
+    const target = task ? await readTaskTarget(task.target) : null;
+    return <TaskTargetProvider target={target}>
+        <StylePlayground key={`${id}:${taskId || lessonId || 'playground'}`} course={id} title={task?.title || lesson?.title || `${course.name} playground`} draftId={taskId || lessonId || 'playground'} initial={task ? {html:'',css:''} : lessonDraft(id, lesson || first)} task={task ? {id:task.id,title:task.title,subtitle:task.subtitle,target:task.target,steps:task.steps,skills:task.skills} : undefined} backHref={task ? `/web-design/${id}/tasks/${task.id}` : lesson ? `/web-design/${id}/learn/${lesson.id}` : `/web-design/${id}`} />
+    </TaskTargetProvider>;
 }

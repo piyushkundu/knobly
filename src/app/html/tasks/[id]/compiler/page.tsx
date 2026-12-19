@@ -1,4 +1,5 @@
 'use client';
+import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 
 import { use, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Editor, { BeforeMount, OnMount } from '@monaco-editor/react';
@@ -1326,7 +1327,7 @@ export default function TaskCompilerPage({ params }: { params: Promise<{ id: str
                                             Switch to My Output →
                                         </button>
                                     </div>
-                                    <iframe
+                                    <TaskTargetFrame
                                         src={`/html-tasks/${task.file}`}
                                         className="flex-1 w-full border-0 bg-white"
                                         title={`Target Task Reference ${task.title}`}
@@ -1354,7 +1355,7 @@ export default function TaskCompilerPage({ params }: { params: Promise<{ id: str
                                             <span className={`text-[10px] font-normal ${isWhite ? 'text-orange-600' : 'text-orange-400'}`}>Reference</span>
                                         </div>
                                         <div className="flex-1 relative overflow-hidden">
-                                            <iframe
+                                            <TaskTargetFrame
                                                 src={`/html-tasks/${task.file}`}
                                                 className="w-full h-full border-0 bg-white"
                                                 title="Compare Target Output"

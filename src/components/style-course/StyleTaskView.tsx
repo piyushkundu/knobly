@@ -1,4 +1,5 @@
 'use client';
+import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -31,7 +32,7 @@ export default function StyleTaskView({ course, task, previous, next }: {
             </div>
         </header>
         <div className="sc-task-reference-body">
-            <iframe src={task.target} title={`${task.title} target website`} sandbox="allow-scripts" className="sc-task-reference-frame"/>
+            <TaskTargetFrame src={task.target} title={`${task.title} target website`} sandbox="allow-scripts" className="sc-task-reference-frame"/>
             {instructions&&<aside className="sc-task-instructions" id="task-instructions" aria-label="Task instructions"><header><h2>Build this website</h2><button className="sc-studio-icon" aria-label="Close instructions" onClick={()=>setInstructions(false)}><X size={17}/></button></header><p>{task.subtitle}</p><ol>{task.steps.map(step=><li key={step}>{step}</li>)}</ol><div className="sc-task-skill-list">{task.skills.map(skill=><code key={skill}>{skill}</code>)}</div><Link href={`${base}/learn/${task.lesson}`} className="sc-studio-button">Revise related lesson</Link></aside>}
         </div>
         <Link href={compiler} className="sc-task-start"><Code2 size={17}/>Start Project in Compiler<ChevronRight size={16}/></Link>

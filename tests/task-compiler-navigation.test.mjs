@@ -42,6 +42,7 @@ function compiler() {
         '@monaco-editor/react': {default: Editor},
         '@/components/html/TaskPracticeTools': {default: PracticeTools},
         '@/components/html/TaskCompilerNewBadge': {default: () => null},
+        '@/components/html/TaskTargetFrame': {default: () => null},
         '@/components/html/TaskFullscreenPreview': {default: FullscreenPreview},
         '@/lib/task-practice': practiceHelpers,
         'next/navigation': {useRouter: () => ({push() {}, back() {}})},
