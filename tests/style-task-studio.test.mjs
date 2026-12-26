@@ -10,7 +10,8 @@ import postcss from 'postcss';
 
 const source=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
 function load(file,deps={},globals={}){const exports={};vm.runInNewContext(ts.transpileModule(source(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>{assert.ok(name in deps,name);return deps[name];},TextEncoder,Uint8Array,DataView,...globals});return exports;}
-const basics={'react/jsx-runtime':jsx,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'lucide-react':new Proxy({},{get:()=>()=>null})};
+const frames=load('src/components/html/TaskTargetFrame.tsx',{'react/jsx-runtime':jsx,react:React});
+const basics={'@/components/html/TaskTargetFrame':frames,'react/jsx-runtime':jsx,'next/link':{default:({children,...props})=>React.createElement('a',props,children)},'lucide-react':new Proxy({},{get:()=>()=>null})};
 const workspace=load('src/lib/style-workspace.ts');
 const demo=load('src/lib/style-course-demo.ts');
 const idle=load('src/lib/style-task-draft.ts');
@@ -18,8 +19,10 @@ const idle=load('src/lib/style-task-draft.ts');
 test('target page opens directly onto the website, instructions are closed, and solutions are never rendered',()=>{
     const View=load('src/components/style-course/StyleTaskView.tsx',{...basics,react:React,'@/components/html/TaskFullscreenPreview':{default:()=>null}}).default;
     const task=load('src/data/css-display-border-task.ts').displayBorderTask;
-    const html=renderToStaticMarkup(React.createElement(View,{course:'css',task}));
-    assert.match(html,/<iframe[^>]+src="\/style-course\/display-border-lab.html"/);
+    const target={src:task.target,html:source('public'+task.target)};
+    const html=renderToStaticMarkup(React.createElement(frames.TaskTargetProvider,{target},React.createElement(View,{course:'css',task})));
+    assert.match(html,/<iframe[^>]+srcDoc=/i);
+    assert.ok(html.includes('sandbox="allow-scripts"'));
     assert.match(html,/aria-expanded="false"/);assert.doesNotMatch(html,/<ol|Your checklist|Practice focus/);
     assert.match(html,/\/tasks\/display-border-lab\/compiler/);
     assert.ok(!html.includes(task.solution.css));
@@ -78,7 +81,10 @@ test('HTML and CSS edits remain separate across modes, run combines both, target
     let frame=nodes(tree,n=>n.type==='iframe'&&n.props.title==='Live CSS preview')[0];
     assert.match(frame.props.srcDoc,/My website/);assert.match(frame.props.srcDoc,/color: purple/);assert.equal(frame.props.sandbox,'allow-scripts allow-forms');
     nodes(tree,n=>n.type==='button'&&n.props['data-view']==='compare')[0].props.onClick();tree=app.render();
-    assert.equal(nodes(tree,n=>n.type==='iframe').length,2);
+    assert.equal(nodes(tree,n=>n.type==='iframe').length,1);
+    const target=nodes(tree,n=>n.type===frames.default)[0];
+    assert.equal(target.props.src,'/style-course/display-border-lab.html');
+    assert.equal(target.props.sandbox,'allow-scripts');
     button(tree,'Open compare fullscreen').props.onClick();tree=app.render();assert.equal(nodes(tree,n=>n.type===app.Fullscreen)[0].props.mode,'compare');
     nodes(tools().props.leading,n=>n.type==='button'&&n.props.children?.[1]==='index.html')[0].props.onClick();tree=app.render();assert.match(editor().props.value,/My website/);
     button(tree,'Editor only').props.onClick();tree=app.render();assert.equal(nodes(tree,n=>n.props?.['aria-label']==='Output workspace')[0].props.hidden,true);

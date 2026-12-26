@@ -323,8 +323,8 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
                                     <button
                                         onClick={handlePasswordReset}
-                                        disabled={loading}
-                                        className="mt-1 theme-fixed bg-gradient-to-r from-cyan-700 to-blue-700 text-white font-bold py-2.5 rounded-xl text-sm hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={loading} aria-busy={loading}
+                                        className="kw-progress mt-1 theme-fixed bg-gradient-to-r from-cyan-700 to-blue-700 text-white font-bold py-2.5 rounded-xl text-sm hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {loading ? 'SENDING...' : 'SEND RESET LINK'}
                                     </button>
@@ -485,8 +485,8 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
                             <button
                                 onClick={!isSignUp && loginMode === 'userid' ? handleUserIdLogin : handleSubmit}
-                                disabled={loading}
-                                className="mt-1 theme-fixed bg-gradient-to-r from-cyan-700 to-blue-700 text-white font-bold py-2.5 rounded-xl text-sm hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={loading} aria-busy={loading}
+                                className="kw-progress mt-1 theme-fixed bg-gradient-to-r from-cyan-700 to-blue-700 text-white font-bold py-2.5 rounded-xl text-sm hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {loading ? 'PROCESSING...' : isSignUp ? 'REGISTER' : loginMode === 'userid' ? 'LOGIN WITH USER ID' : 'AUTHENTICATE'}
                             </button>

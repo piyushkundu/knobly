@@ -114,8 +114,12 @@ test('app badges use a client clock, expire while open, reject future dates and 
     h.cleanup();
 });
 
-test('home uptime starts at mount, survives rerenders and releases its interval', () => {
-    const h = clockHarness(), storage = {getItem: key => key === 'knobly_booted' ? 'true' : null, setItem() {}};
+function mountHome(saved = new Map()) {
+    const h = clockHarness();
+    const storage = {
+        getItem: key => key === 'knobly_booted' ? 'true' : saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, value),
+    };
     const Home = load('src/app/page.tsx', {
         react: h.react, 'react/jsx-runtime': jsxRuntime,
         'next/navigation': {useRouter: () => ({push() {}})},
@@ -124,14 +128,61 @@ test('home uptime starts at mount, survives rerenders and releases its interval'
         'framer-motion': {AnimatePresence: () => null, motion: {div: 'div', button: 'button'}},
         'firebase/firestore': {collection() {}, query() {}, orderBy() {}, getDocs: async () => ({docs: [], empty: true})},
         '@/lib/firebase': {db: {}},
-        '@/components/layout/BootScreen': {default: () => null},
+        '@/components/apps/AppOptions': {}, '@/components/apps/StudyExperience': {}, '@/components/apps/FocusKit': {default:()=>null}, '@/components/apps/Workspace': {Navigation:'navigation'}, '@/components/apps/MediaPanel': {},
+        '@/components/apps/Activity': {default: () => null}, '@/components/apps/WorkspaceIcons': {},
+        '@/components/apps/Settings': {default:'settings-panel'},
+        '@/components/apps/MyProfile': {default:'student-profile'},
+        '@/components/apps/StudentSync': {useStudent:()=>({}),useSyncStatus:()=>''},
+        '@/lib/student-profile': {validProfile:()=>true,profilePicture:()=>'/knobly/portrait.webp'},
+        '@/lib/workspace-settings': {defaults:{motion:'auto'},readSettings:()=>({motion:'auto'})},
+        '@/components/apps/LayoutControls': {Appearance:'appearance'}, '@/lib/launcher-order': {
+            readPreferences: () => ({pinned:[],layout:'grid',order:{}}), orderApps: apps => apps,
+        }, '@/components/apps/Resources': {},
+        './workspace.css': {}, '@/components/layout/BootScreen': { default: () => null },
         '@/components/auth/LoginModal': {default: () => null},
+        '@/components/apps/LauncherControls': {ClearRecent: () => null},
         '@/components/apps/AppGrid': {default: () => null},
     }, {...h.globals, localStorage: storage, sessionStorage: storage,
         window: {innerWidth: 1200, addEventListener() {}, removeEventListener() {}},
         document: {body: {classList: {toggle() {}}}}, navigator: {}, fetch: async () => ({json: async () => ({})}),
     });
     h.render(Home); h.mount();
+    return {h, Home};
+}
+
+test('home icons default to Circular and Medium and restore changes from Settings only', () => {
+    const saved = new Map();
+    const renderHome = () => {
+        const {h, Home} = mountHome(saved);
+        const render = () => h.render(Home);
+        const icons = () => {
+            const shell = nodes(render(), 'div').find(item => item.props['data-icons']);
+            return [shell.props['data-icons'], shell.props['data-icon-size']];
+        };
+        return {render, icons, cleanup:h.cleanup};
+    };
+    const first = renderHome();
+    assert.deepEqual(first.icons(), ['circular','medium']);
+    assert.equal(nodes(first.render(),'appearance').length,0);
+    nodes(first.render(),'navigation')[0].props.go('settings');
+    nodes(first.render(),'settings-panel')[0].props.choose('appearance');
+    const controls = nodes(first.render(),'appearance')[0].props;
+    controls.chooseIcons('squircle');
+    controls.chooseSize('large');
+    assert.deepEqual(first.icons(), ['squircle','large']);
+    first.cleanup();
+    const restored = renderHome();
+    assert.deepEqual(restored.icons(), ['squircle','large']);
+    restored.cleanup();
+    saved.set('knobly-icons','3d');
+    saved.set('knobly-icon-size','invalid');
+    const fallback = renderHome();
+    assert.deepEqual(fallback.icons(), ['circular','medium']);
+    fallback.cleanup();
+});
+
+test('home uptime starts at mount, survives rerenders and releases its interval', () => {
+    const {h, Home} = mountHome();
     h.tick(10000, 61000); h.render(Home);
     assert.ok(h.cells.includes('1 min'));
     h.tick(10000, 3600000); h.render(Home);

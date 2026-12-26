@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import {
   ArrowRight,
   BarChart3,
@@ -32,6 +33,25 @@ export interface ExamResultProps {
   onBack: () => void;
   reviewAvailable?: boolean;
 }
+function Score({ value }: { value: number }) {
+  const number = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = number.current;
+    if (!element || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ||
+      localStorage.getItem('knobly-motion') === 'off') return;
+    let frame = 0;
+    const start = performance.now();
+    const update = (now: number) => {
+      const fraction = Math.max(0, Math.min(1, (now - start) / 550));
+      element.textContent = fraction === 1 ? String(value) : String(Math.round(value * (1 - (1 - fraction) ** 3)));
+      if (fraction < 1) frame = requestAnimationFrame(update);
+    };
+    update(start);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <span ref={number} style={{ display: 'inline', font: 'inherit', color: 'inherit', letterSpacing: 'inherit' }}>{value}</span>;
+}
+
 export default function ExamResultScreen({
   title,
   result,
@@ -87,6 +107,7 @@ export default function ExamResultScreen({
       return `${segment.color} ${start}% ${end}%`;
     })
     .join(",");
+  useEffect(()=>{ if(!preview) window.dispatchEvent(new Event('knobly-finish')); },[preview]);
   return (
     <section
       className={`${styles.screen} ${styles.resultScreen} ${preview ? styles.previewScreen : ""}`}
@@ -151,7 +172,7 @@ export default function ExamResultScreen({
             >
               <div>
                 <strong>
-                  {result.accuracy}
+                  <Score value={result.accuracy} />
                   <small>%</small>
                 </strong>
                 <span>TEST SCORE</span>

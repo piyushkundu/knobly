@@ -22,7 +22,7 @@ const { lessonDraft, previewDocument } = load('src/lib/style-course-demo.ts');
 function harness(file, deps = {}, deep = false) {
     const states = [];
     let cursor = 0;
-    const react = { ...React, useState(initial) {
+    const react = { ...React, useEffect() {}, useState(initial) {
         const index = cursor++;
         if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
         return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value; }];
@@ -118,6 +118,7 @@ test('lesson file tabs retain the supplied example and show its result in an iso
 test('compact course navigation opens, closes after choosing a destination, and retains an accessible compiler link', () => {
     for (const course of ['css', 'w3css']) {
         const render = harness('src/components/style-course/CourseShell.tsx', {
+            '@/components/apps/LauncherControls': { magneticMove() {}, releaseMagnet() {} },
             './CourseArtwork': { CourseBackdrop: () => null, CourseMark: () => null },
         });
         const props = { course, children: null };

@@ -1,0 +1,166 @@
+/* Launcher, course navigation and the actions that actually wait for a response. */
+.kw-launch-intro {
+    min-height: 100dvh;
+    background: #071326;
+    color: #e2e8f0;
+    padding: 12vh max(6vw, 1.25rem);
+    text-align: center;
+}
+.kw-launch-intro h1 { font-size: clamp(1.4rem, 4vw, 2.4rem); font-weight: 700; margin-bottom: .7rem; }
+.kw-study {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .4rem 1rem;
+    padding: 1rem .5rem;
+    margin: .5rem auto;
+    border-top: 1px solid #8ba2bb30;
+    font-size: .8rem;
+    color: #b8cde0;
+}
+body.light-mode .glass-panel .kw-study { color: #334e68; }
+.kw-study a { padding: .25rem 0; }
+.kw-study a:hover, .kw-study a:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.kw-tabs .tab-btn { border: none; border-radius: 2rem; }
+.kw-tab-pill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #22d3ee19;
+    box-shadow: inset 0 0 0 1px #22d3ee50;
+}
+.kw-app-open:focus-visible, .kw-heart:focus-visible, .kw-tabs button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+.kw-heart {
+    display: grid;
+    place-content: center;
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    z-index: 21;
+    width: 34px;
+    height: 34px;
+    color: #94a3b8;
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.kw-heart svg { grid-area: 1 / 1; pointer-events: none; }
+.kw-heart:hover, .kw-heart[aria-pressed="true"] { color: #fb5377; }
+body.light-mode .kw-heart { color: #526580; }
+body.light-mode .kw-heart:is(:hover,[aria-pressed="true"]) { color: #cf1547; }
+.kw-heart-fill { clip-path: inset(100% 0 0); }
+.kw-heart[aria-pressed="true"] .kw-heart-fill { clip-path: inset(0); }
+.kw-clear {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: .44rem .62rem;
+    border-radius: 9px;
+    color: #fb7185;
+    border: 1px solid #fb71855c;
+    font-size: .72rem;
+    font-weight: 600;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+}
+body.light-mode .kw-clear { color: #ae1640; }
+.kw-clear::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    z-index: -1;
+    opacity: .22;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+.kw-clear[data-holding="true"]::before { transform: scaleX(1); transition: transform .8s linear; }
+.kw-notices { transform-origin: top right; max-width: calc(100% - 2rem); }
+.kw-menu { max-height: calc(100dvh - 12px); overflow-y: auto; }
+.kw-search { width: clamp(11rem, 21vw, 15rem); }
+.kw-search:focus-within { width: clamp(13rem, 25vw, 19rem); }
+.kw-search-wide { width: 100%; max-width: 34rem; margin-inline: auto; }
+.kw-search-wide:focus-within { max-width: 45rem; }
+.kw-search input, .kw-search-wide input { min-width: 0; }
+.kw-progress { position: relative; overflow: hidden; }
+.kw-progress[aria-busy="true"] { border-radius: 99px; opacity: .9; cursor: progress; }
+.kw-progress[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: currentColor;
+}
+@keyframes kw-flow {
+    from { translate: -100% 0; }
+    to { translate: 300% 0; }
+}
+@keyframes kw-pop {
+    0% { opacity: 0; transform: scale(.86); }
+    70% { opacity: 1; transform: scale(1.012); }
+    100% { opacity: 1; transform: scale(1); }
+}
+@keyframes kw-wave {
+    0% { clip-path: polygon(0 100%, 50% 100%, 100% 100%, 100% 100%, 0 100%); }
+    32% { clip-path: polygon(0 50%, 45% 70%, 100% 60%, 100% 100%, 0 100%); }
+    68% { clip-path: polygon(0 40%, 55% 28%, 100% 12%, 100% 100%, 0 100%); }
+    100% { clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 0 100%); }
+}
+@keyframes kw-reveal {
+    from { opacity: .25; translate: 0 5px; }
+    to { opacity: 1; translate: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    body:not(.low-perf-mode) :is(.kw-theme i, .kw-switch) {
+        transition: transform .21s, scale .23s cubic-bezier(.18,1.7,.46,1);
+    }
+    body:not(.low-perf-mode) :is(.kw-theme:active i, button:active .kw-switch) { scale: 1.26 .78; }
+    body:not(.low-perf-mode) .kw-heart[aria-pressed="true"] .kw-heart-fill { animation: kw-wave .42s ease-out; }
+    body:not(.low-perf-mode) .kw-heart svg { transition: scale .24s cubic-bezier(.2,1.7,.45,1); }
+    body:not(.low-perf-mode) .kw-heart:active svg { scale: .72; }
+    body:not(.low-perf-mode) :is(.kw-notices, .kw-menu) { animation: kw-pop .21s ease-out; }
+    body:not(.low-perf-mode) .kw-search { transition: width .24s ease-out; }
+    body:not(.low-perf-mode) .kw-search-wide { transition: max-width .24s ease-out; }
+    body:not(.low-perf-mode) .kw-content-ready { animation: kw-reveal .3s ease-out; }
+    body:not(.low-perf-mode) .kw-progress[aria-busy="true"]::after {
+        width: 35%;
+        animation: kw-flow 1.05s ease-in-out infinite;
+    }
+    @media (max-width: 1100px) {
+        .sc-site .sc-topbar .sc-course-nav.is-open { transform-origin: top right; animation: kw-pop .2s ease-out; }
+    }
+    @media (hover: hover) and (pointer: fine) {
+        body:not(.low-perf-mode) .kw-magnetic {
+            translate: var(--pull, 0 0);
+            transition: translate .18s ease-out, box-shadow .18s ease;
+        }
+        body:not(.low-perf-mode) .app-card {
+            rotate: var(--tilt, 0deg);
+            transition: rotate .18s ease-out, transform .23s ease, border-color .23s ease, box-shadow .23s ease;
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kw-skeleton .ks-bar, .kw-skeleton svg, .kw-search > div { animation: none !important; }
+    .kw-clear[data-holding="true"]::before, .kw-switch, .kw-progress { transition: none !important; }
+}
+@media (max-width: 380px) {
+    .kw-tabs .tab-btn { padding-inline: .33rem; font-size: 9px; }
+    .kw-heart { right: -2px; top: -2px; width: 30px; height: 30px; }
+    .kw-heart svg { width: 13px; }
+}
+
+@keyframes kw-check {
+    0% { scale: .45; opacity: 0 }
+    65% { scale: 1.35; opacity: 1 }
+    100% { scale: 1 }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .kd-completion[aria-pressed=true] > span { display: inline-block; animation: kw-check .32s ease-out }
+}

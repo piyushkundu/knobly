@@ -29,6 +29,10 @@ function Quiz({ questions, mistakes = false, onDone }: { questions: StudyQuestio
         setFollowPick(undefined);
     }
 
+    useEffect(()=>{
+        if(!question) window.dispatchEvent(new Event('knobly-finish'));
+        else if(picks[question.id]!==undefined) window.dispatchEvent(new Event(picks[question.id]===question.answer?'knobly-right':'knobly-revise'));
+    },[question,picks]);
     if (!question) {
         const missed = round.filter(item => picks[item.id] !== item.answer);
         const topics = [...new Set(missed.map(item => item.topic))];
@@ -79,6 +83,7 @@ function Quiz({ questions, mistakes = false, onDone }: { questions: StudyQuestio
             </div>
             {completed && (
                 <div className={styles.feedback} data-correct={correct} role="status">
+                      <span className={styles.reaction} aria-hidden="true">{correct ? '★' : '?'}</span>
                     <strong>{correct ? 'Correct' : 'Review this answer'}</strong>
                     {!followUp && mistakes && 'previous' in question && (
                         <p>In the test, you chose <b>{question.options[(question as PracticeMistake).previous]}</b>.</p>

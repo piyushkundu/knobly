@@ -1,203 +1,55 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
-const TEXT = "KNOBLY";
+let shown = false;
 
-export default function BootScreen({ onComplete }: { onComplete: () => void }) {
-
-    const letters = TEXT.split("");
-
-    const [visibleLetters, setVisibleLetters] = useState(0);
-    const [progress, setProgress] = useState(0);
-    const [exit, setExit] = useState(false);
-    const [isDark, setIsDark] = useState(true);
-    const [textDone, setTextDone] = useState(false);
-    const [startLoader, setStartLoader] = useState(false);
-
-    /* =========================
-       THEME SYNC
-    ========================= */
-
+// The line tracks the launch transition, never downloads or third-party services.
+export default function BootScreen({ ready, animate }: { ready: boolean; animate: boolean }) {
+    const [done, finish] = useState(false);
+    const overlay = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        const checkTheme = () => {
-            setIsDark(document.documentElement.classList.contains("dark"));
+        const root = overlay.current;
+        if (!ready || !root) return;
+        const word = root.querySelector('strong')!;
+        const fill = root.querySelector('i')!;
+        const counter = root.querySelector('small')!;
+        const target = document.querySelector('.kd-wordmark .kd-brand');
+        const dismiss = () => { shown = true; finish(true); };
+        let frame = 0;
+        const skip = shown || !animate || !target || !word.animate;
+        const start = performance.now();
+        const animations: Animation[] = [];
+        const tick = (now: number) => {
+            const t = Math.max(0, Math.min(1,(now-start)/380));
+            const amount = Math.round(100 * t * (2 - t));
+            fill.style.transform = 'scaleX(' + amount / 100 + ')';
+            counter.textContent = amount + '%';
+            if (t < 1) { frame = requestAnimationFrame(tick); return; }
+            const a = word.getBoundingClientRect(), b = target!.getBoundingClientRect();
+            const dx = b.left + b.width/2 - a.left - a.width/2;
+            const dy = b.top + b.height/2 - a.top - a.height/2;
+            const slide = word.animate([
+                {transform: 'none'},
+                {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.width/a.width + ',' + b.height/a.height + ')'}
+            ], { duration: 335, easing: 'cubic-bezier(.4,0,.16,1)', fill: 'forwards' });
+            const fade = root.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:360,fill:'forwards'});
+            animations.push(slide,fade,root.querySelector('section')!.animate([{opacity:1},{opacity:0}],{duration:135,fill:'forwards'}));
+            fade.onfinish = dismiss;
         };
-
-        checkTheme();
-
-        const observer = new MutationObserver(checkTheme);
-
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ["class"],
-        });
-
-        return () => observer.disconnect();
-    }, []);
-
-    /* =========================
-       TEXT ANIMATION
-    ========================= */
-
-    useEffect(() => {
-        const timers: any[] = [];
-
-        timers.push(
-            setTimeout(() => {
-                letters.forEach((_, i) => {
-                    timers.push(
-                        setTimeout(() => {
-                            setVisibleLetters(i + 1);
-
-                            if (i === letters.length - 1) {
-                                setTextDone(true);
-
-                                setTimeout(() => {
-                                    setStartLoader(true);
-                                }, 1000); // pause
-                            }
-
-                        }, i * 150)
-                    );
-                });
-            }, 300)
-        );
-
-        return () => timers.forEach(clearTimeout);
-    }, []);
-
-    /* =========================
-       SMOOTH LOADER
-    ========================= */
-
-    useEffect(() => {
-        if (!startLoader) return;
-
-        let value = 0;
-
-        const interval = setInterval(() => {
-            value += 2.2;
-
-            if (value > 100) value = 100;
-
-            setProgress(Math.floor(value));
-
-            if (value >= 100) {
-                clearInterval(interval);
-
-                setTimeout(() => {
-                    setExit(true);
-                    setTimeout(onComplete, 700);
-                }, 400);
-            }
-
-        }, 30);
-
-        return () => clearInterval(interval);
-    }, [startLoader, onComplete]);
-
-    /* =========================
-       COLORS
-    ========================= */
-
-    const bg = isDark ? "#000000" : "#ffffff";
-    const text = isDark ? "#ffffff" : "#000000";
-    const barBg = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
-    const barFill = isDark ? "#ffffff" : "#000000";
-
-    return (
-        <motion.div
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-            style={{ backgroundColor: bg }}
-            animate={
-                exit
-                    ? { opacity: 0, scale: 1.02, filter: "blur(8px)" }
-                    : { opacity: 1 }
-            }
-            transition={{ duration: 1 }}
-        >
-
-            {/* =========================
-         TEXT (BOLDER)
-      ========================= */}
-
-            <motion.div
-                className="flex mb-14"
-                animate={
-                    textDone
-                        ? { letterSpacing: "0.18em", scale: 1.02 }
-                        : { letterSpacing: "0.12em", scale: 1 }
-                }
-                transition={{ duration: 0.6 }}
-            >
-
-                {letters.map((letter, i) => {
-                    const visible = i < visibleLetters;
-
-                    return (
-                        <motion.span
-                            key={i}
-                            style={{
-                                color: text,
-                                fontSize: "clamp(3rem, 10vw, 6rem)",
-                            }}
-                            className="font-bold" // 🔥 bold
-                            initial={{ opacity: 0, y: 40 }}
-                            animate={visible ? { opacity: 1, y: 0 } : {}}
-                            transition={{
-                                duration: 0.6,
-                                ease: [0.16, 1, 0.3, 1],
-                            }}
-                        >
-                            {letter}
-                        </motion.span>
-                    );
-                })}
-
-            </motion.div>
-
-            {/* =========================
-         LOADER (STYLISH)
-      ========================= */}
-
-            {startLoader && (
-                <>
-                    <div
-                        className="relative w-64 h-[4px] rounded-full overflow-hidden"
-                        style={{ backgroundColor: barBg }}
-                    >
-
-                        {/* glow background */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-20" />
-
-                        {/* progress fill */}
-                        <motion.div
-                            className="h-full relative"
-                            style={{
-                                background: `linear-gradient(90deg, ${barFill}, ${barFill})`,
-                                boxShadow: isDark
-                                    ? "0 0 12px rgba(255,255,255,0.4)"
-                                    : "0 0 8px rgba(0,0,0,0.2)",
-                            }}
-                            animate={{ width: `${progress}%` }}
-                            transition={{ ease: "linear" }}
-                        />
-
-                    </div>
-
-                    <motion.div
-                        className="mt-5 text-[10px] font-mono tracking-[0.25em]"
-                        style={{ color: text + "66" }}
-                        animate={{ opacity: [0.3, 1, 0.3] }}
-                        transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                        {progress}%
-                    </motion.div>
-                </>
-            )}
-
-        </motion.div>
-    );
+        frame = requestAnimationFrame(skip ? dismiss : tick);
+        root.addEventListener('pointerdown', dismiss);
+        window.addEventListener('keydown', dismiss);
+        return () => {
+            cancelAnimationFrame(frame);
+            animations.forEach(a => { a.onfinish = null; a.cancel(); });
+            root.removeEventListener('pointerdown',dismiss);
+            window.removeEventListener('keydown',dismiss);
+        };
+    }, [ready, animate]);
+    if (done) return null;
+    return <div className="kd-launch" aria-hidden="true" ref={overlay}>
+        <strong>{[...'KNOBLY'].map((c,i) => <span key={c} style={{ animationDelay: i * 38 + 'ms' }}>{c}</span>)}</strong>
+        <section><div><i /></div><small>0%</small></section>
+    </div>;
 }

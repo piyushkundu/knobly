@@ -103,14 +103,17 @@ function resolve(node) {
 }
 test('direct CSS task and compiler routes hide locked content; unlocked tasks, lessons and W3.CSS keep working',async()=>{
     let unlocked=[],reads=0,offline=false;
+    // Isolate the route access decision from the reference document loader.
+    const frames={TaskTargetProvider:({children})=>children,default:'iframe'};
     const pages=load('src/components/style-course/StylePages.tsx',{
+        '@/components/html/TaskTargetFrame':frames,'@/lib/task-target':{readTaskTarget:async src=>({src,html:source('public'+src)})},
         'react/jsx-runtime':runtime,'next/link':link,'next/navigation':{notFound(){throw Error('NOT_FOUND');}},'lucide-react':icons,
         '@/lib/style-courses':courses,'@/lib/style-course-demo':{lessonDraft:()=>({html:'lesson-example',css:''})},
         '@/lib/css-task-access':{async getUnlockedCssTasks(){reads++;if(offline)throw Error('offline');return unlocked;}},
         './CourseShell':{default:({children})=>React.createElement('div',{},children)},'./CourseHub':{default:()=>null},'./CourseReader':{default:()=>null},'./LockedNotes':{default:()=>null},'./CourseQuiz':{default:()=>null},
         './CssTaskManager':{default:({lockedTask})=>React.createElement('p',{},'LOCKED '+lockedTask?.id)},
         './StylePlayground':{default:()=>React.createElement('p',{},'COMPILER')},
-        './StyleTaskView':load('src/components/style-course/StyleTaskView.tsx',{'react/jsx-runtime':runtime,react:{...React,useState:initial=>[initial,()=>{}]},'next/link':link,'lucide-react':icons,'@/components/html/TaskFullscreenPreview':{default:()=>null}}),
+        './StyleTaskView':load('src/components/style-course/StyleTaskView.tsx',{'@/components/html/TaskTargetFrame':frames,'react/jsx-runtime':runtime,react:{...React,useState:initial=>[initial,()=>{}]},'next/link':link,'lucide-react':icons,'@/components/html/TaskFullscreenPreview':{default:()=>null}}),
     });
     const task=generated.css.tasks[0], newTask=authored.flexBorderTask;
     const render=async element=>renderToStaticMarkup(resolve(await element));

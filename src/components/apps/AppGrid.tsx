@@ -1,8 +1,7 @@
 'use client';
 
-import { KnoblyApp } from '@/types/app';
-import { useEffect, useState } from 'react';
-import { motion, Variants } from 'framer-motion';
+import type { KnoblyApp } from '@/types/app';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import AppCard from './AppCard';
 
 interface AppGridProps {
@@ -12,83 +11,111 @@ interface AppGridProps {
     performanceMode: boolean;
     onAppClick: (app: KnoblyApp) => void;
     onAppContextMenu: (e: React.MouseEvent, app: KnoblyApp) => void;
+    pinned?: string[];
+    minimal?: boolean;
+    arranging?: boolean;
+    onMove?: (from: string, to: string) => void;
 }
 
-export default function AppGrid({ apps, favourites, activeNav, performanceMode, onAppClick, onAppContextMenu }: AppGridProps) {
-    const newAppDuration = 3 * 24 * 60 * 60 * 1000; // 3 days
+export default function AppGrid({ apps, favourites, activeNav, performanceMode, onAppClick, onAppContextMenu,
+    minimal, pinned = [], arranging = false, onMove }: AppGridProps) {
     const [now, setNow] = useState<number | null>(null);
+    const [notice, setNotice] = useState('');
+    const grid = useRef<HTMLDivElement>(null);
+    const drag = useRef<{ from: string; target: HTMLElement | null; pointerId: number } | null>(null);
 
     useEffect(() => {
         const refreshClock = () => setNow(Date.now());
-        // Keep the server and first browser render identical, then sample the
-        // client clock and refresh badges while the page remains open.
         const initial = setTimeout(refreshClock, 0);
         const interval = setInterval(refreshClock, 60_000);
-        return () => {
-            clearTimeout(initial);
-            clearInterval(interval);
-        };
+        return () => { clearTimeout(initial); clearInterval(interval); };
     }, []);
 
-    const isNewApp = (app: KnoblyApp) => {
-        if (!app.created_at || now === null) return false;
-        const age = now - new Date(app.created_at).getTime();
-        return age >= 0 && age < newAppDuration;
-    };
+    function cancel() {
+        drag.current?.target?.removeAttribute('data-drop');
+        grid.current?.querySelector('[data-drag]')?.removeAttribute('data-drag');
+        drag.current = null;
+    }
+    if (!arranging && notice) setNotice('');
+    useEffect(() => cancel, [arranging, activeNav]);
 
-    if (apps.length === 0) {
-        return (
-            <div className="col-span-full flex flex-col items-center justify-center py-10 text-center text-gray-500 text-xs">
-                <i className="ph-bold ph-folder-open text-3xl mb-2 text-cyan-400/50" />
-                <p className="uppercase tracking-[0.18em] text-[9px]">No apps found</p>
-            </div>
-        );
+    function begin(event: PointerEvent<HTMLButtonElement>, id: string) {
+        if (event.button !== 0 || !event.isPrimary || drag.current) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { from: id, target: null, pointerId: event.pointerId };
+        event.currentTarget.closest('[data-app]')?.setAttribute('data-drag', 'true');
     }
 
-    // Container variants for staggered children
-    const containerVariants: Variants | undefined = performanceMode ? {
-        hidden: {},
-        show: {
-            transition: {
-                staggerChildren: 0.05,
-            },
-        },
-    } : undefined;
+    function target(event: PointerEvent<HTMLButtonElement>) {
+        const source = drag.current;
+        if (!source || source.pointerId !== event.pointerId) return;
+        const scroller = grid.current?.closest('.kd-content');
+        const bounds = scroller?.getBoundingClientRect();
+        if (scroller && bounds) {
+            if (event.clientY < bounds.top + 36) scroller.scrollTop -= 14;
+            if (event.clientY > bounds.bottom - 36) scroller.scrollTop += 14;
+        }
+        const item = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-app]');
+        source.target?.removeAttribute('data-drop');
+        source.target = item && grid.current?.contains(item) && item.dataset.app !== source.from ? item : null;
+        source.target?.setAttribute('data-drop', 'true');
+    }
 
-    // Card animation variants
-    const cardVariants: Variants | undefined = performanceMode ? {
-        hidden: { y: 30, opacity: 0, scale: 0.9 },
-        show: {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            transition: {
-                duration: 0.4,
-                ease: 'backOut' as const,
-            },
-        },
-    } : undefined;
+    function move(from: string, to?: string) {
+        if (!to || to === from) return;
+        if (pinned.includes(from) !== pinned.includes(to)) {
+            setNotice('Pinned apps stay at the top. Change the pin first.');
+            return;
+        }
+        onMove?.(from, to);
+        setNotice((apps.find(app => app.id === from)?.name || 'App') + ' moved.');
+    }
 
-    return (
-        <motion.div
-            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 pb-4"
-            variants={containerVariants}
-            initial={performanceMode ? "hidden" : false}
-            animate="show"
-            key={`${activeNav}-grid`}
-        >
-            {apps.map((app) => (
-                <motion.div key={app.id} variants={cardVariants}>
-                    <AppCard
-                        app={app}
-                        isFavourite={favourites.includes(app.id)}
-                        isNew={isNewApp(app)}
-                        activeNav={activeNav}
-                        onClick={() => onAppClick(app)}
-                        onContextMenu={(e) => onAppContextMenu(e, app)}
-                    />
-                </motion.div>
-            ))}
-        </motion.div>
-    );
+    function finish(event: PointerEvent<HTMLButtonElement>) {
+        if (!drag.current || event.pointerId !== drag.current.pointerId) return;
+        target(event);
+        const { from, target: destination } = drag.current;
+        cancel();
+        move(from, destination?.dataset.app);
+    }
+
+    if (!apps.length) return <p className="kd-empty">No apps found</p>;
+    return <>
+        {arranging && <div className="kd-help" role="status">
+            {notice || 'Drag a handle to reorder. Use arrows to move one place. Right-click or hold an icon for more options.'}
+        </div>}
+        <div ref={grid} className="kd-grid" data-editing={arranging} data-enter={performanceMode && !arranging} key={activeNav + '-grid'}>
+            {apps.map((app, index) => {
+                const age = now === null || !app.created_at ? -1 : now - new Date(app.created_at).getTime();
+                const fixed = pinned.includes(app.id);
+                const canMove = (offset: number) => !!apps[index + offset] && fixed === pinned.includes(apps[index + offset].id);
+                return <div key={app.id} data-app={app.id}>
+                    <AppCard app={app} minimal={minimal} isFavourite={favourites.includes(app.id)} isNew={age >= 0 && age < 3 * 86400000}
+                        activeNav={activeNav} pinned={fixed}
+                        onClick={() => { if (!arranging) onAppClick(app); }}
+                        onContextMenu={e => onAppContextMenu(e, app)} />
+                    {arranging && <div className="kd-movers">
+                        <button aria-label={'Move ' + app.name + ' earlier'} disabled={!canMove(-1)}
+                            onClick={() => move(app.id, apps[index-1]?.id)}>←</button>
+                        <button className="kd-grip" aria-label={'Drag ' + app.name + ' to reorder'} title="Drag to move"
+                            onPointerDown={e => begin(e, app.id)} onPointerMove={target} onPointerUp={finish}
+                            onPointerCancel={cancel} onLostPointerCapture={cancel} onContextMenu={e=>e.preventDefault()}
+                            onKeyDown={event => {
+                                if (event.key === 'Escape') cancel();
+                                if (!event.key.startsWith('Arrow')) return;
+                                event.preventDefault();
+                                const offset = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+                                move(app.id, apps[index + offset]?.id);
+                            }}>
+                            <svg viewBox="0 0 16 12" width="18" height="16" fill="currentColor" aria-hidden>
+                                {[3,8,13].map(x => <g key={x}><circle cx={x} cy="3.5" r="1.45"/><circle cx={x} cy="8.5" r="1.45"/></g>)}
+                            </svg>
+                        </button>
+                        <button aria-label={'Move ' + app.name + ' later'} disabled={!canMove(1)}
+                            onClick={() => move(app.id, apps[index+1]?.id)}>→</button>
+                    </div>}
+                </div>;
+            })}
+        </div>
+    </>;
 }

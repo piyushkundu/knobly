@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowDownLeft, ArrowRight, ArrowUp, BookOpen, Check, Clipboard, Compass, FileText, FolderSearch, Maximize2, MessageCircle, Minus, Plus, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUp, BookOpen, Check, Clipboard, Compass, FileText, FolderSearch, Maximize2, MessageCircle, Mic, MicOff, Minus, Plus, X } from 'lucide-react';
+import {readSettings,settingsKey} from '@/lib/workspace-settings';
 import { AI_LIMITS, buildAIChatHistory } from '@/lib/ai-limits';
 import { getKnoblyContext, isKnoblyPage } from '@/lib/knobly-pages';
 import type { KnoblyResource } from '@/lib/knobly-resources';
@@ -48,6 +49,16 @@ function Portrait({ size }: { size: 'small' | 'large' | 'message' }) {
     return <span className={styles.portrait} data-size={size} aria-hidden="true" />;
 }
 
+type Dictation = {
+    lang: string;
+    start(): void;
+    stop(): void;
+    abort(): void;
+    onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+    onerror: (event: { error: string }) => void;
+    onend: () => void;
+};
+
 export default function KnoblyAI() {
     const router = useRouter();
     const pathname = usePathname();
@@ -68,6 +79,81 @@ export default function KnoblyAI() {
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const logRef = useRef<HTMLDivElement>(null);
     const requestRef = useRef<AbortController | null>(null);
+
+    const [language, setLanguage] = useState<'auto' | 'hi' | 'en'>('auto');
+    const [listening, setListening] = useState(false);
+    const [voiceHint, setVoiceHint] = useState('');
+    const speech = useRef<Dictation | null>(null);
+    const hindi = language === 'hi';
+    const [voiceEnabled,enableVoice] = useState(true);
+    useEffect(()=>{
+        const load = () => {
+            try {
+                const prefs=readSettings(localStorage);
+                setLanguage(prefs.ai==='hi' || prefs.ai==='en'?prefs.ai:'auto');
+                enableVoice(prefs.voice);
+            } catch { /* keep session choices */ }
+        };
+        const clear = () => newChat();
+        load();
+        window.addEventListener('knobly-preferences',load);
+        window.addEventListener('knobly-clear-chat',clear);
+        return ()=>{
+            window.removeEventListener('knobly-preferences',load);
+            window.removeEventListener('knobly-clear-chat',clear);
+        };
+    },[]);
+    function chooseLanguage(code:'auto'|'hi'|'en'){
+        setLanguage(code);
+        try{
+            localStorage.setItem(settingsKey,JSON.stringify({...readSettings(localStorage),ai:code}));
+            window.dispatchEvent(new Event('knobly-ai-language'));
+        }catch{ /* session only */ }
+    }
+
+    useEffect(() => {
+        setListening(false);
+        setVoiceHint('');
+        return () => {
+            const active = speech.current;
+            speech.current = null;
+            active?.abort();
+        };
+    }, [open, minimized, study, language, pathname, voiceEnabled]);
+
+    function dictate() {
+        if (speech.current) { speech.current.stop(); return; }
+        const host = window as Window & { SpeechRecognition?: new () => Dictation; webkitSpeechRecognition?: new () => Dictation };
+        const Recognition = host.SpeechRecognition || host.webkitSpeechRecognition;
+        if (!Recognition) {
+            setVoiceHint(hindi ? 'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है।' : 'Voice input is unavailable in this browser. You can type instead.');
+            return;
+        }
+        const active = new Recognition();
+        active.lang = hindi ? 'hi-IN' : language === 'en' ? 'en-IN' : navigator.language;
+        active.onresult = e => {
+            if (speech.current !== active) return;
+            const words = Array.from(e.results, result => result[0].transcript).join(' ');
+            setInput(previous => (previous + ' ' + words).trim().slice(0, AI_LIMITS.chatMessage));
+            inputRef.current?.focus();
+        };
+        active.onerror = e => {
+            if (speech.current !== active || e.error === 'aborted') return;
+            setVoiceHint(hindi ? 'माइक्रोफ़ोन और उसकी अनुमति जाँचें, फिर दोबारा बोलें।' : 'Check your microphone and browser permission, then try again.');
+        };
+        active.onend = () => {
+            if (speech.current === active) { speech.current = null; setListening(false); }
+        };
+        try {
+            speech.current = active;
+            active.start();
+            setVoiceHint('');
+            setListening(true);
+        } catch {
+            speech.current = null;
+            setVoiceHint(hindi ? 'माइक्रोफ़ोन चालू नहीं हुआ।' : 'Could not start voice input.');
+        }
+    }
 
     const openChat = useCallback(() => {
         setMinimized(false);
@@ -132,6 +218,7 @@ export default function KnoblyAI() {
     }, [pathname, router]);
 
     async function send(prompt = input) {
+        if (listening) return;
         const question = prompt.trim();
         if (!question || question.length > AI_LIMITS.chatMessage) return;
         const requestedStudy = interpretStudyRequest(question);
@@ -153,7 +240,7 @@ export default function KnoblyAI() {
             const response = await fetch('/api/ai/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), page: pathname }),
+                body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), page: pathname, language }),
                 signal: controller.signal,
             });
             const data = await response.json();
@@ -185,6 +272,7 @@ export default function KnoblyAI() {
     }
 
     function newChat() {
+        speech.current?.abort();
         requestRef.current?.abort();
         requestRef.current = null;
         setLoading(false);
@@ -204,7 +292,12 @@ export default function KnoblyAI() {
         }
     }
 
-    const shortcuts = [
+    const shortcuts = hindi ? [
+        { label: 'इस पाठ को समझाएँ', text: 'इस पाठ को आसान भाषा में समझाएँ', icon: MessageCircle, visible: pathname !== '/' },
+        { label: 'नोट्स खोजें', text: 'Find notes', icon: FolderSearch, visible: true },
+        { label: 'अभ्यास प्रश्न', text: 'Find practice questions', icon: BookOpen, visible: true },
+        { label: 'JavaScript में लूप कैसे काम करता है?', text: 'JavaScript में लूप कैसे काम करता है?', icon: Compass, visible: pathname === '/' },
+    ] : [
         { label: 'Explain this lesson', text: 'Explain this page in simple words', icon: MessageCircle, visible: Boolean(context && pathname !== '/') },
         { label: 'Find notes', text: context?.notes && pathname !== '/' ? 'Find notes for this page' : 'Find notes', icon: FolderSearch, visible: true },
         { label: 'Practice questions', text: context?.practice && pathname !== '/' ? 'Find practice questions for this page' : 'Find practice questions', icon: BookOpen, visible: true },
@@ -219,10 +312,13 @@ export default function KnoblyAI() {
                 <div ref={launcherRef}><KnoblyMascot page={pathname} open={open} onOpen={openChat} /></div>
             )}
             {open && (
-                <aside ref={panelRef} className={styles.panel} data-wide={wide} data-minimized={minimized} data-theme={isDark ? 'dark' : 'light'} aria-label="Knobly chat">
+                <aside ref={panelRef} className={styles.panel} data-busy={loading}
+                    data-mood={listening ? 'listening' : loading ? 'thinking' :
+                        messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.failed ? 'reply' : 'ready'}
+                    data-wide={wide} data-minimized={minimized} data-theme={isDark ? 'dark' : 'light'} aria-label="Knobly chat">
                     <header className={styles.header}>
                         <Portrait size="small" />
-                        <div className={styles.brand}><strong>Knobly</strong><span>Study assistant</span></div>
+                        <div className={styles.brand}><strong>Knobly AI</strong><span>{hindi ? 'पढ़ाई में मदद' : 'Study assistant'}</span></div>
                         <div className={styles.controls}>
                             <button type="button" onClick={newChat} disabled={!messages.length && !study} aria-label="New chat" title="New chat"><Plus size={17} /></button>
                             <button type="button" onClick={() => { setMinimized(false); setWide(!wide); }} aria-label={wide ? 'Compact chat' : 'Expand chat'} title={wide ? 'Compact chat' : 'Expand chat'}>
@@ -252,7 +348,7 @@ export default function KnoblyAI() {
                                 {!messages.length && (
                                     <>
                                         <div className={styles.welcome}>
-                                            <div><h2>What are we learning today?</h2><p>Understand a topic, find notes, or start practicing.</p></div>
+                                            <div><h2>{hindi ? 'आज क्या सीखना है?' : 'What are we learning today?'}</h2><p>{hindi ? 'कोई विषय समझें, नोट्स खोजें या अभ्यास करें।' : 'Understand a topic, find notes, or start practicing.'}</p></div>
                                             <Portrait size="large" />
                                         </div>
                                         <div className={styles.shortcuts}>
@@ -293,13 +389,18 @@ export default function KnoblyAI() {
                                 {loading && <div className={styles.pending} role="status"><Portrait size="message" /> Knobly is looking into it<span>…</span></div>}
                             </div>
                             <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(); }}>
+                                <div className={styles.language} role="group" aria-label="Response and voice language">
+                                    {(['auto', 'hi', 'en'] as const).map(code =>
+                                        <button type="button" key={code} aria-pressed={language === code}
+                                            onClick={() => chooseLanguage(code)}>{code === 'hi' ? 'हिन्दी' : code === 'en' ? 'English' : 'Auto'}</button>)}
+                                </div>
                                 <div className={styles.inputWrap}>
                                     <textarea
                                         ref={inputRef}
                                         value={input}
                                         rows={2}
                                         aria-label="Ask Knobly"
-                                        placeholder="Ask about a lesson, notes, or a test"
+                                        placeholder={hindi ? 'अपना सवाल लिखें या बोलें' : 'Ask about a lesson, notes, or a test'}
                                         maxLength={AI_LIMITS.chatMessage}
                                         onChange={event => setInput(event.target.value)}
                                         onKeyDown={event => {
@@ -309,9 +410,13 @@ export default function KnoblyAI() {
                                             }
                                         }}
                                     />
-                                    <button type="submit" disabled={loading || !input.trim()} aria-label="Send message"><ArrowUp size={20} /></button>
+                                    {voiceEnabled && <button type="button" className={styles.mic} aria-label={listening ? 'Stop listening' : 'Voice input'}
+                                        title="Dictate a question using your browser’s speech service" aria-pressed={listening} disabled={loading} onClick={dictate}>
+                                        {listening ? <MicOff size={18} /> : <Mic size={18} />}
+                                    </button>}
+                                    <button type="submit" disabled={listening || loading || !input.trim()} aria-label="Send message"><ArrowUp size={20} /></button>
                                 </div>
-                                <p>Check important answers against your course material.</p>
+                                <p role="status">{voiceHint || (listening ? (hindi ? 'सुन रहा हूँ…' : 'Listening…') : hindi ? 'ज़रूरी उत्तर अपनी किताब से जाँच लें।' : 'Check important answers against your course material.')}</p>
                             </form>
                             </>}
                         </>

@@ -18,6 +18,7 @@ interface AuthContextType {
     createUserId: (userId: string, password: string) => Promise<void>;
     loginWithUserId: (userId: string, password: string) => Promise<void>;
     getUserIdForCurrentUser: () => Promise<string | null>;
+    changeDisplayName: (name:string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -282,6 +283,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithEmailAndPassword(auth, virtualEmail, password);
     };
 
+    const changeDisplayName = async (name:string) => {
+        const displayName=name.trim();
+        if (!user || user.uid!==auth.currentUser?.uid || !displayName || displayName.length>50) {
+            throw new Error('Invalid profile change');
+        }
+        await updateProfile(user,{displayName});
+    };
+
     // Check if current user already has a User ID
     const getUserIdForCurrentUser = async (): Promise<string | null> => {
         if (!user) return null;
@@ -295,7 +304,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAdmin, loading, login, signup, logout, loginWithGoogle, resetPassword, resendVerificationEmail, createUserId, loginWithUserId, getUserIdForCurrentUser }}>
+        <AuthContext.Provider value={{ user, isAdmin, loading, login, signup, logout, loginWithGoogle, resetPassword, resendVerificationEmail, createUserId, loginWithUserId, getUserIdForCurrentUser, changeDisplayName }}>
             {children}
         </AuthContext.Provider>
     );

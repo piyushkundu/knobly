@@ -90,6 +90,7 @@ function widgetHarness(initialPath = '/') {
     './KnoblyMascot': { __esModule: true, default: mascot },
     './KnoblyStudy': { KnoblyStudy: () => null },
     './KnoblyAI.module.css': { __esModule: true, default: {} },
+    '@/lib/workspace-settings': { readSettings:()=>({ai:'auto',voice:true}),settingsKey:'knobly-settings-v1' },
     '@/lib/ai-limits': { AI_LIMITS: { chatMessage: 8000 }, buildAIChatHistory: messages => messages },
     '@/lib/knobly-pages': { isKnoblyPage: () => false, getKnoblyContext: () => null },
     '@/lib/knobly-study': { interpretStudyRequest: () => undefined },

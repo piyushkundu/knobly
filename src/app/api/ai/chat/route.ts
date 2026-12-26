@@ -53,10 +53,13 @@ export async function POST(req: NextRequest) {
     try {
         const body = await readAIRequest(req);
         const messages = aiChatMessages(body);
+        const language = body.language === 'en' || body.language === 'hi' ? body.language : undefined;
         const latest = messages.at(-1);
-        const result = latest?.role === 'user' ? resolveKnoblyResource(latest.content, body.page) : undefined;
+        const result = latest?.role === 'user' ? resolveKnoblyResource(latest.content, body.page, language) : undefined;
         if (result) return NextResponse.json(result);
         const context = getKnoblyContext(body.page);
+        const preference = language ? '\nThe user selected ' + (language === 'hi' ? 'Hindi (Devanagari)' : 'English')
+            + '. Write replies and set explanation language accordingly, overriding automatic language detection. Keep all tags and links intact.' : '';
         const client = createAIClient(req.signal, { totalMs: 20000, attemptMs: 20000 });
 
         const response = await client.fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -68,7 +71,7 @@ export async function POST(req: NextRequest) {
             body: JSON.stringify({
                 model: 'openai/gpt-oss-120b',
                 messages: [
-                    { role: 'system', content: context ? SITE_KNOWLEDGE + '\nVerified page currently open: ' + context.title : SITE_KNOWLEDGE },
+                    { role: 'system', content: (context ? SITE_KNOWLEDGE + '\nVerified page currently open: ' + context.title : SITE_KNOWLEDGE) + preference },
                     ...messages,
                 ],
                 max_tokens: 1024,

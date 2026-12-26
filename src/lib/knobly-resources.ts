@@ -73,9 +73,9 @@ function results(resources: KnoblyResource[], open: boolean, hi: boolean): Catal
     };
 }
 
-export function resolveKnoblyResource(question: string, page: unknown): CatalogReply | undefined {
+export function resolveKnoblyResource(question: string, page: unknown, language?: 'hi' | 'en'): CatalogReply | undefined {
     const text = normalize(question);
-    const hi = hindi(question);
+    const hi = language ? language === 'hi' : hindi(question);
     const open = navigation.test(text);
     const context = getKnoblyContext(page);
 

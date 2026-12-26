@@ -175,7 +175,7 @@ export default function KnoblyMascot({ page, open, onOpen }: {
     return (
         <div className={styles.mascot} data-stage={stage}>
             <div className={styles.scene} aria-hidden="true" hidden={!loaded}>
-                <span className={styles.sprite} ref={sprite} />
+                <span data-knobly-face className={styles.sprite} ref={sprite} />
             </div>
             <span className={styles.greeting} hidden={!waving} aria-hidden="true">Hi!</span>
             <div className={styles.invitation} role="status">{stage === 'offer' ? invitation : ''}</div>

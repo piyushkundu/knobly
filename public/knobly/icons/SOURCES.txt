@@ -1,0 +1,6 @@
+Knobly dashboard icon artwork
+Shield, trophy (metal) and heart: 3dicons by Vijay Verma, CC0, https://3dicons.co/
+Robot, laptop, desktop, trophy, newspaper, brain, globe, keyboard, books, memo, notepad, folder, notebook, palette, satellite antenna and target: Microsoft Fluent Emoji 3D. See FLUENT-LICENSE.txt. https://github.com/microsoft/fluentui-emoji
+Python, HTML5, CSS3 and JavaScript: Devicon original SVG icons with added depth. See DEVICON-LICENSE.txt. https://github.com/devicons/devicon
+Browser, terminal and play button graphics were drawn for this dashboard.
+Assets resized for local use. Brand marks identify their respective products.

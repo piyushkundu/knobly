@@ -24,8 +24,13 @@ function contrastRatio(first, second) {
     return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-test('fixed dark settings controls keep their light foreground in both themes', () => {
-    assert.match(dashboard, /className="theme-fixed self-start[^\"]*bg-slate-700 text-white[^\"]*"[\s\S]*?Save Guest Name/);
+test('profile controls use theme-aware guest input and protected account colours', () => {
+    const css=readFileSync(new URL('../src/app/settings.css',import.meta.url),'utf8');
+    const profile=readFileSync(new URL('../src/components/apps/MyProfile.tsx',import.meta.url),'utf8');
+    assert.ok(dashboard.includes('<GuestProfile') && dashboard.includes("localStorage.setItem('knobly-guest-name',name || '')"));
+    assert.ok(profile.includes('className="kp-box kp-editor"') && profile.includes('Display name<input name="name"'));
+    assert.ok(profile.includes('saveGuest={saveGuest}') && profile.includes('saveGuest?.(draft)'));
+    assert.match(css,/\.ks-detail :is\(input,textarea,select\)[^{]*\{[^}]*background:var\(--layer\);color:var\(--ink\)/);
     assert.match(dashboard, /className="theme-fixed flex items-center gap-2 bg-emerald-900\/20[^\"]*"[\s\S]*?User ID Active/);
 });
 

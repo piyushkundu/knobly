@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Award, Flame, Loader2, Trophy, Zap } from 'lucide-react';
 import { LEARNING_COURSE_LABELS, type LearningCourse } from '@/lib/learning-courses';
@@ -132,6 +132,12 @@ function OLevelExamRanks({ user, rows, ownRank, getRankForPoints }: Pick<CourseL
 
 export default function CourseLeaderboard({ course, user, rows, ownRank, getRankForPoints, weekly, ownWeekly, streak, weeklyLoading, weeklyError, onWeeklyRetry }: CourseLeaderboardProps) {
     const [league, setLeague] = useState<'exam' | 'weekly'>('exam');
+    useEffect(()=>{
+        if(typeof location!=='undefined' && location.hash==='#weekly'){
+            setLeague('weekly');
+            document.getElementById('weekly')?.scrollIntoView();
+        }
+    },[]);
     const ccc = course === 'ccc';
     const label = LEARNING_COURSE_LABELS[course];
     const boardId = ccc ? 'ccc-leaderboard' : 'leaderboard';

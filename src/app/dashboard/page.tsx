@@ -260,7 +260,7 @@ export default function DashboardPage() {
                         </div>}
                     </section>
                 </div>
-                <aside className={styles.sidebar}>
+                <aside id="weekly" className={styles.sidebar}>
                     <CourseLeaderboard key={course} course={course} user={user} rows={d.leaderboard} ownRank={d.ownExamRank} getRankForPoints={d.getRankForPoints}
                         weekly={data?.weekly} ownWeekly={data?.ownWeekly} streak={data?.streak}
                         weeklyLoading={learning.loading || (!data && !learning.error)} weeklyError={learning.error} onWeeklyRetry={learning.refresh}/>
