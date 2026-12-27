@@ -64,6 +64,13 @@ interface AppCardProps {
     onContextMenu: (e: React.MouseEvent) => void;
 }
 
+export function openAppMenu(button:Element) {
+    const box=button.getBoundingClientRect();
+    button.dispatchEvent(new MouseEvent('contextmenu',{
+        bubbles:true,cancelable:true,clientX:box.x+box.width/2,clientY:box.y+box.height/2,
+    }));
+}
+
 export default function AppCard({ app, minimal, isFavourite, isNew, pinned, onClick, onContextMenu }: AppCardProps) {
     const tilt = useVelocityTilt();
     const locked = !app.link;
@@ -73,8 +80,7 @@ export default function AppCard({ app, minimal, isFavourite, isNew, pinned, onCl
             onKeyDown={event=>{
                 if(event.key==='ContextMenu'||(event.key==='F10'&&event.shiftKey)){
                     event.preventDefault();
-                    const b=event.currentTarget.getBoundingClientRect();
-                    event.currentTarget.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:b.x+b.width/2,clientY:b.y+b.height/2}));
+                    openAppMenu(event.currentTarget);
                 }
             }}
             onClick={onClick} className="kw-app-open">

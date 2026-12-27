@@ -56,7 +56,7 @@ export function Navigation({ section, go, loggedIn, auth, animate }: {
 }
 
 export function WorkspaceHeader(props: {
-    section: Section; date: string; name: string; picture?: string | null; greeting: string;
+    singleKeys: boolean; section: Section; date: string; name: string; picture?: string | null; greeting: string;
     isDark: boolean; theme: () => void; search: () => void; notices: () => void; unread: boolean; noticesOpen: boolean;
     auth: () => void; loggedIn: boolean; profile: () => void; notes: () => void; focus: boolean; toggleFocus: () => void;
 }) {
@@ -85,7 +85,7 @@ export function WorkspaceHeader(props: {
                 : nav.find(item => item.id === props.section)?.name}</h1>
         </div>
         <div className="kd-controls">
-            <button className="kd-search" aria-label="Search courses and apps" onClick={props.search}><Glyph name="magnifying-glass"><Search size={17} /></Glyph><span>Search courses…</span><kbd>Ctrl K</kbd></button>
+            <button className="kd-search" aria-label="Search courses and apps" onClick={props.search}><Glyph name="magnifying-glass"><Search size={17} /></Glyph><span>Search courses…</span><kbd aria-hidden>{props.singleKeys ? 'K' : 'Ctrl K'}</kbd></button>
             <button aria-pressed={props.focus} title={props.focus ? 'Exit focus mode' : 'Focus mode'} aria-label="Focus mode" onClick={props.toggleFocus}>
                 <Glyph name={props.focus ? "corners-in" : "corners-out"}>{props.focus ? <Minimize /> : <Expand />}</Glyph></button>
             <button className="kw-theme" title="Switch theme" aria-label="Dark theme" aria-pressed={props.isDark} onClick={props.theme}><Glyph name={props.isDark ? "sun" : "moon"}>{props.isDark ? <Sun /> : <Moon />}</Glyph></button>

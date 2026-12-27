@@ -4,7 +4,8 @@ import MyProfile, { GuestProfile } from '@/components/apps/MyProfile';
 import { updateStudent, useStudent, useSyncStatus } from '@/components/apps/StudentSync';
 import { profilePicture, validProfile, type StudentProfile } from '@/lib/student-profile';
 import Settings from '@/components/apps/Settings';
-import {defaults, readSettings, settingsKey, type Preferences} from '@/lib/workspace-settings';
+import {openAppMenu} from '@/components/apps/AppCard';
+import {defaults, readSettings, settingsKey, workspaceShortcut, type Preferences} from '@/lib/workspace-settings';
 import FocusKit from '@/components/apps/FocusKit';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -372,16 +373,23 @@ export default function HomePage() {
         setShowContextMenu(false);
         setShowNotifPanel(false);
       }
-      if (!(event.ctrlKey || event.metaKey) || !['k',','].includes(event.key.toLowerCase()) ||
-          showLoginModal || showTopicExplainer || showNotesModal || !bootChecked || document.querySelector('dialog[open]')) return;
+      if (showLoginModal || showTopicExplainer || showNotesModal || !bootChecked) return;
+      const action = workspaceShortcut(event, settings.singleKeys);
+      if (!action || document.querySelector('dialog[open], [aria-modal="true"]')) return;
       event.preventDefault();
+      if (action === 'options') {
+        const button = (event.target as HTMLElement).closest('button.kw-app-open');
+        if (button) openAppMenu(button);
+        return;
+      }
+      closeAllContextMenus();
       setShowNotifPanel(false);
-      if (event.key === ',') { setPalette(false); go('settings'); return; }
-      setPalette(true);
+      setPalette(action === 'search');
+      if (action !== 'search') go(action);
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [bootChecked, showLoginModal, showTopicExplainer, showNotesModal]);
+  }, [bootChecked, showLoginModal, showTopicExplainer, showNotesModal, settings.singleKeys]);
   // ── Uptime tracker ──
   useEffect(() => {
     const bootTime = Date.now();
@@ -737,7 +745,7 @@ export default function HomePage() {
       {palette && <Palette videos={myVideos} close={() => setPalette(false)} apps={visible} links={studyLinks} recent={recent}
         choose={app => { if(!app.link?.startsWith('video:')) go('home'); handleAppClick(app); }} />}
       <main className="kd-main">
-        <WorkspaceHeader section={activeNav} date={dateString} greeting={greeting} name={user ? student.name || user.displayName || 'Student' : userName || 'Guest'}
+        <WorkspaceHeader singleKeys={settings.singleKeys} section={activeNav} date={dateString} greeting={greeting} name={user ? student.name || user.displayName || 'Student' : userName || 'Guest'}
           picture={picture} isDark={isDark} theme={toggleTheme} search={() => setPalette(true)}
           unread={settings.badges && unread && (!!recent.length || !!settings.reminders)} noticesOpen={showNotifPanel}
           notices={() => { setShowNotifPanel(!showNotifPanel); setUnread(false); localStorage.setItem('knobly-unread', '0'); }}

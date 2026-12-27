@@ -128,6 +128,7 @@ function mountHome(saved = new Map()) {
         'framer-motion': {AnimatePresence: () => null, motion: {div: 'div', button: 'button'}},
         'firebase/firestore': {collection() {}, query() {}, orderBy() {}, getDocs: async () => ({docs: [], empty: true})},
         '@/lib/firebase': {db: {}},
+        '@/components/apps/AppCard': {openAppMenu() {}},
         '@/components/apps/AppOptions': {}, '@/components/apps/StudyExperience': {}, '@/components/apps/FocusKit': {default:()=>null}, '@/components/apps/Workspace': {Navigation:'navigation'}, '@/components/apps/MediaPanel': {},
         '@/components/apps/Activity': {default: () => null}, '@/components/apps/WorkspaceIcons': {},
         '@/components/apps/Settings': {default:'settings-panel'},

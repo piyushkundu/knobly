@@ -106,7 +106,7 @@
 .kd-controls > button > .kd-glyph,.kd-profile-menu button svg { width: 18px; height: 18px; stroke-width: 1.9 }
 .kd-controls button:is(:hover,[aria-pressed=true],[aria-expanded=true]) { color: var(--accent); background: var(--wash) }
 .kd-controls .kd-search { background: var(--layer); border: 1px solid var(--line); font-size: 12px; font-weight: 550; padding: 0 9px 0 13px; gap: 9px; margin-right: 5px; height: 41px }
-.kd-search kbd { background: var(--paper); border: 1px solid var(--line); padding: 2px 5px; border-radius: 5px; font: 600 10px "Plus Jakarta Sans",sans-serif; margin-left: clamp(5px,1.6vw,28px) }
+.kd-search kbd { background: var(--paper); border: 1px solid var(--line); padding: 3px 7px; border-radius: 6px; color:var(--ink); border-bottom-width:2px; font: 700 12px "Plus Jakarta Sans",sans-serif; margin-left: clamp(5px,1.6vw,28px) }
 .kd-dot { width: 8px; height: 8px; border-radius: 50%; background: #f43f5e; position: absolute; top: 7px; right: 8px; box-shadow: 0 0 0 2px var(--paper) }
 .kd-profile { position: relative; z-index: 25 }
 .kd-avatar { padding: 2px 3px }

@@ -302,3 +302,47 @@ test('About presents the creator story, learning goals and version history witho
     assert.deepEqual(Array.from(page.querySelectorAll('h4'),n=>n.textContent),['Learn','Practice','Grow']);
     assert.deepEqual(Array.from(page.querySelectorAll('.ks-about-link'),n=>n.textContent.trim()),['Privacy policy','Terms & conditions','Help & support']);
 });
+
+test('single-key shortcuts respect typing, modifiers, app focus and the saved switch',()=>{
+    const {workspaceShortcut,settingsKey,readSettings}=load('lib/workspace-settings.ts');
+    const run=(key,extra={},enabled=true)=>workspaceShortcut({key,...extra},enabled);
+    assert.equal(run('K'),'search');
+    assert.equal(run('s'),'settings');
+    assert.equal(run('h'),'home');
+    const {document}=parseHTML('<main><input><textarea></textarea><select></select><div role="textbox"><span></span></div><button class="kw-app-open"></button></main>');
+    assert.equal(run('m'),undefined);
+    assert.equal(run('m',{target:document.querySelector('button')}),'options');
+    for(const key of ['k','s','h','m']){
+        for(const target of [...document.querySelectorAll('input,textarea,select,span'),{isContentEditable:true}]){
+            assert.equal(run(key,{target}),undefined);
+        }
+        for(const prop of ['isComposing','repeat','defaultPrevented','shiftKey','altKey']){
+            assert.equal(run(key,{[prop]:true}),undefined);
+        }
+        assert.equal(run(key,{},false),undefined);
+    }
+    assert.equal(run('s',{ctrlKey:true}),undefined);
+    assert.equal(run('h',{metaKey:true}),undefined);
+    for(const prop of ['ctrlKey','metaKey']){
+        assert.equal(run('k',{[prop]:true},false),'search');
+        assert.equal(run(',',{[prop]:true},false),'settings');
+    }
+    assert.equal(readSettings({getItem:()=>null}).singleKeys,true);
+    assert.equal(readSettings({getItem:k=>k===settingsKey?'{"singleKeys":false}':null}).singleKeys,false);
+});
+
+test('keyboard guide separates each key and shows alternatives when single keys are off',()=>{
+    const settings=load('lib/workspace-settings.ts');
+    const {default:Settings}=load('components/apps/Settings.tsx',{
+        '../../app/settings.css':{}, '../../../package.json':{default:{version:'test'}},
+        '@/lib/study-activity':{}, '@/lib/workspace-settings':settings,
+        './LauncherControls':{}, './StudyExperience':{}, './AppCard':{},
+    });
+    const panel=singleKeys=>parseHTML(renderToStaticMarkup(React.createElement(Settings,{
+        active:'shortcuts',settings:{...settings.defaults,singleKeys},
+    }))).document.querySelector('.ks-keys');
+    const keys=node=>Array.from(node.querySelectorAll('kbd'),key=>key.textContent);
+    assert.deepEqual(keys(panel(true)),['K','S','H','M','Esc','Tab','Shift','Tab','Enter']);
+    assert.deepEqual(keys(panel(false)),['Ctrl','K','Ctrl','Comma','Shift','F10','Esc','Tab','Shift','Tab','Enter']);
+    assert.equal(panel(false).querySelector('[role=switch]').getAttribute('aria-checked'),'false');
+});

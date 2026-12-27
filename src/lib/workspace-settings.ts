@@ -1,6 +1,6 @@
 export const defaults = {
     motion: 'auto', font: 'default', time: '12', ai: 'auto', voice: true,
-    reminders: '', badges: true, quick: true, hindi: false,
+    reminders: '', badges: true, quick: true, singleKeys: true, hindi: false,
 };
 export type Preferences = typeof defaults;
 export const settingsKey = 'knobly-settings-v1';
@@ -16,6 +16,7 @@ export function readSettings(store: Pick<Storage,'getItem'>): Preferences {
         if (data.time === '24') result.time = '24';
         if (['en','hi'].includes(data.ai)) result.ai = data.ai;
         if (typeof data.reminders === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.reminders)) result.reminders = data.reminders;
+        result.singleKeys = data.singleKeys !== false;
         result.quick = data.quick !== false;
         result.badges = data.badges !== false;
         result.voice = data.voice !== false;
@@ -36,6 +37,23 @@ export const preferenceKeys = [settingsKey,'knobly-motion','knobly-click','knobl
     'knobly-theme','knobly-theme-mode','knobly-accent','knobly-wallpaper','knobly-layout-v1','knobly-city',
     'knobly-hidden','knobly-sort','kd-hindi','kd-font','knobly-reminded','knobly-analytics'];
 
+// Single keys are scoped to the launcher and never take letters from a text field.
+export function workspaceShortcut(event:KeyboardEvent, singleKeys:boolean) {
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey) return;
+    const key=event.key.toLowerCase();
+    if (event.ctrlKey || event.metaKey) {
+        if (key==='k') return 'search';
+        if (key===',') return 'settings';
+        return;
+    }
+    if (!singleKeys || !['s','k','h','m','/'].includes(key)) return;
+    const target=event.target as HTMLElement | null;
+    if (target?.isContentEditable || target?.closest?.('input,textarea,select,[role="textbox"],[role="searchbox"],[role="combobox"],[role="menu"],[role="listbox"],[role="dialog"],[role="slider"]')) return;
+    if (key==='m') return target?.closest?.('button.kw-app-open') ? 'options' : undefined;
+    if (key==='h') return 'home';
+    return key==='s' ? 'settings' : 'search';
+}
+
 export const sections = [
     ['profile','My profile','Photo, account details and learning progress','प्रोफाइल नाम खाता फोटो लॉगिन'],
     ['appearance','Appearance','Theme, app icons, text size, accent and wallpaper','रंग आइकन आकार थीम वॉलपेपर फॉन्ट'],
@@ -47,7 +65,7 @@ export const sections = [
     ['region','Language & region','Reading language, clock and weather city','भाषा हिन्दी मौसम समय स्थान घड़ी'],
     ['privacy','Privacy & security','Privacy policy, terms, permissions and personal data','गोपनीयता नियम डेटा इतिहास कुकी cookies analytics export delete'],
     ['storage','Storage & offline','Saved lessons, notebook and cache','स्टोरेज डाउनलोड ऑफलाइन'],
-    ['shortcuts','Keyboard shortcuts','Quick ways to get around Knobly','कीबोर्ड शॉर्टकट'],
+    ['shortcuts','Keyboard shortcuts','Use these keys on the Knobly home screen and in Settings.','कीबोर्ड शॉर्टकट'],
     ['help','Help & support','FAQs, feedback and reporting issues','मदद सहायता समस्या संपर्क'],
     ['about','About Knobly','Version history, updates, developer and licences','संस्करण जानकारी डेवलपर पियूष Piyush Kundu 2026 2027 preview screenshots 1.0 2.0'],
 ] as const;

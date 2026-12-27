@@ -2,7 +2,7 @@
 
 import '../../app/settings.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, CodeXml, Rocket, Heart, ArrowLeft, ArrowUpRight, Bell, Bot, Check, ChevronRight, CircleHelp, GraduationCap, HardDrive,
+import { ArrowRight, CornerDownLeft, Ellipsis, Settings2, BookOpen, CodeXml, Rocket, Heart, ArrowLeft, ArrowUpRight, Bell, Bot, Check, ChevronRight, CircleHelp, GraduationCap, HardDrive,
     House, Info, Keyboard, Languages, Palette, Search, ShieldCheck, UserRound, Volume2, X, Youtube } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { KnoblyApp } from '@/types/app';
@@ -45,6 +45,45 @@ function Confirm({title,hint,action}:{title:string;hint:string;action:()=>void})
         <ClearRecent label={title} onClear={()=>{set(false);action();}}/>
         <button type="button" onClick={()=>set(false)}>Cancel</button>
     </div>:<button className="ks-danger" onClick={()=>set(true)}>{title}</button>}</Row>;
+}
+
+function KeyCombo({keys}:{keys:string[]}) {
+    return <span className="ks-combo">{keys.map((key,i)=>
+        <span key={key}>{i>0 && <span className="ks-plus">+</span>}<kbd>{key}</kbd></span>
+    )}</span>;
+}
+
+function ShortcutList({enabled, change}:{enabled:boolean;change:(value:boolean)=>void}) {
+    const [modifier,setModifier]=useState('Ctrl');
+    useEffect(()=>{
+        if (/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Cmd');
+    },[]);
+    type Shortcut = [typeof Search,string,string[],string?];
+    const navigation: Shortcut[] = [
+        [Search,'Search courses',enabled?['K']:[modifier,'K']],
+        [Settings2,'Open settings',enabled?['S']:[modifier,'Comma']],
+        ...(enabled ? [[House,'Go home',['H']] as Shortcut] : []),
+        [Ellipsis,'App options',enabled?['M']:['Shift','F10'],'Use Tab to focus an app first.'],
+    ];
+    const controls: Shortcut[] = [
+        [X,'Close a menu or stop arranging',['Esc']],
+        [ArrowRight,'Next item',['Tab']],
+        [ArrowLeft,'Previous item',['Shift','Tab']],
+        [CornerDownLeft,'Open the selected item',['Enter']],
+    ];
+    return <div className="ks-keys">
+        <div className="ks-keys-pref">
+            <div><strong>Single-key shortcuts</strong><p>These pause while you type.</p></div>
+            <Toggle label="Single-key shortcuts" on={enabled} change={change}/>
+        </div>
+        {[navigation,controls].map((rows,index)=><section key={index} aria-labelledby={'keys-'+index}>
+            <h3 id={'keys-'+index}>{index?'Keyboard controls':'Quick actions'}</h3>
+            <dl>{rows.map(([Icon,label,keys,hint])=><div key={label}>
+                <dt><Icon size={18} aria-hidden/><span>{label}{hint && <small>{hint}</small>}</span></dt>
+                <dd><KeyCombo keys={keys}/></dd>
+            </div>)}</dl>
+        </section>)}
+    </div>;
 }
 
 export default function Settings(p:Props) {
@@ -140,10 +179,7 @@ export default function Settings(p:Props) {
             </>}
             {id==='privacy' && <Privacy {...p} termsFirst={termsFirst}/>}
             {id==='storage' && <StoragePanel notice={notice}/>}
-            {id==='shortcuts' && <>{[
-                ['Open settings','Ctrl / ⌘ + ,'],['Search courses','Ctrl / ⌘ + K'],['Open options for a focused app','Shift + F10'],
-                ['Close a menu or exit arrange mode','Esc'],['Move between controls','Tab'],['Activate a focused button','Enter / Space']
-            ].map(([text,key])=><Row key={key} title={text}><kbd>{key}</kbd></Row>)}</>}
+            {id==='shortcuts' && <ShortcutList enabled={s.singleKeys} change={singleKeys=>update({singleKeys})}/>}
             {id==='help' && <Help/>}
             {id==='about' && <About open={navigate}/>}
         </div>
