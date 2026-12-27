@@ -216,8 +216,7 @@ function Watch({choice,open,back,videos,track,start,completed,manual,progress,jo
     const [attempt,retry]=useState(0);
     const notes=journal.notes[id]||[];
     const initial=useRef(finished(progress.positions[id])?0:start);
-    const seekOnLoad=useRef(false);
-    useEffect(()=>{if(!seekOnLoad.current)initial.current=finished(progress.positions[id])?0:start;},[start,id,progress]);
+    useEffect(()=>{initial.current=finished(progress.positions[id])?0:start;},[start,id,progress]);
     const onProgress=useRef(track);
     useEffect(()=>{onProgress.current=track;},[track]);
     useEffect(()=>{
@@ -228,17 +227,19 @@ function Watch({choice,open,back,videos,track,start,completed,manual,progress,jo
         let disposed=false;
         let timer:number|undefined;
         const timeout=window.setTimeout(()=>{if(!disposed)fail(true);},18000);
+        let recordedSecond=-1;
         function record(){
             const p=player.current;
-            if(!p?.getDuration||!p.getDuration())return;
-            const duration=p.getDuration();
-            const time=p.getPlayerState()===0?duration:p.getCurrentTime();
-            if(time>=1)onProgress.current(id,time,duration);
+            const duration=p?.getDuration?.();
+            if(!p||!duration)return;
+            const time=Math.floor(p.getPlayerState()===0?duration:p.getCurrentTime());
+            if(time<1||time===recordedSecond)return;
+            recordedSecond=time;
+            onProgress.current(id,time,duration);
         }
         function unavailable(){if(!disposed){clearTimeout(timeout);fail(true);}}
         playerAPI().then(api=>{
             if(disposed)return;
-            seekOnLoad.current=true;
             player.current=new api.Player(target,{
                 width:'100%',height:'100%',videoId:id,
                 playerVars:{playsinline:1,autoplay:1,rel:0,origin:window.location.origin,start:Math.floor(initial.current)},
