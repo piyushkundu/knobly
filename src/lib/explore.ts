@@ -113,18 +113,9 @@ export const hindiPicks:Lesson[]=[
     {id:'j7kjxjEACek',title:'How Generative AI Works | Machine Learning to Transformers in Hindi',author:'College Wallah',topic:'World',language:'hi',minutes:35,
         keywords:'tech technology artificial intelligence neural network ChatGPT एआई कृत्रिम बुद्धिमत्ता मशीन लर्निंग ट्रांसफॉर्मर',
         prompt:'किसी चैटबॉट को एक अधूरा वाक्य दें। एक शब्द बदलकर फिर से पूछें। दोनों जवाबों में क्या बदला?'},
-    {id:'Kn4dK_kYUEo',title:'Basic Meditation Session | How to Meditate for Beginners',author:'Sandeep Maheshwari',topic:'Mind',language:'hi',minutes:39,
-        keywords:'mindfulness focus attention ध्यान मेडिटेशन एकाग्रता संदीप माहेश्वरी',
-        prompt:'वीडियो में बताए अभ्यास में आपका ध्यान कब भटका? उसे वापस लाने में किस बात से मदद मिली?'},
-    {id:'V2qovpaTXgs',title:'ख़तरनाक ऐप्स और डेटा ब्रोकर्स का जाल',author:'DW Documentary हिन्दी',topic:'Observation',language:'hi',minutes:52,
-        keywords:'technology privacy mobile data brokers dangerous apps permissions tracking डेटा प्राइवेसी ट्रैकिंग गोपनीयता ऐप्स',
-        prompt:'अपने फ़ोन पर किसी एक ऐप की अनुमतियाँ देखें। उसके मुख्य काम के लिए कौन-सी अनुमति ज़रूरी है और किसकी ज़रूरत समझ नहीं आती?'},
     {id:'bJj8XEw-zCg',title:'How Social Media Destroys Your Life? | Science behind Addiction',author:'Dhruv Rathee',topic:'Observation',language:'hi',minutes:19,
         keywords:'technology smartphones focus distraction attention social media addiction सोशल मीडिया मोबाइल की लत ध्रुव राठी फोकस',
         prompt:'अगली बार फ़ोन उठाते समय लिखें कि आपने उसे क्यों खोला था। पाँच मिनट बाद आप किस ऐप पर थे?'},
-    {id:'EkfbogAj_eE',title:'Mindfulness Meditation | निर्देशित ध्यान',author:'Dr. Madhusudan Singh Solanki',topic:'Mind',language:'hi',minutes:22,
-        keywords:'guided meditation एकाग्रता माइंडफुलनेस ध्यान फोकस अध्ययन',
-        prompt:'पढ़ाई के बीच ब्रेक में नोटिफिकेशन बंद करके यह अभ्यास आज़माएँ। ध्यान भटकने पर आपने सबसे पहले क्या महसूस किया?'},
 ];
 
 export const picks:Lesson[]=[

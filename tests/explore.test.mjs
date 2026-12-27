@@ -49,7 +49,7 @@ test('The initial view lists every course and topics without loading a streaming
 });
 test('Hindi audio remains discoverable separately from translated tips',()=>{
     const lessons=[...lib.hindiPicks,...picks];
-    const expected=['R03jKvxzJYw','Z9Npl7V2eqY','Lu9BDYBUQrk','j7kjxjEACek','Kn4dK_kYUEo','V2qovpaTXgs','bJj8XEw-zCg','EkfbogAj_eE'];
+    const expected=['R03jKvxzJYw','Z9Npl7V2eqY','Lu9BDYBUQrk','j7kjxjEACek','bJj8XEw-zCg'];
     for(const term of ['Hindi','हिंदी','हिन्दी']) assert.deepEqual(Array.from(findLessons(lessons,term),v=>v.id),expected);
     assert.equal(findLessons(lessons,'notice the world')[0].id,'R03jKvxzJYw');
     assert.deepEqual(Array.from(findLessons(lessons,'सोशल मीडिया'),l=>l.id),['Z9Npl7V2eqY','bJj8XEw-zCg','C74amJRp730']);
@@ -64,7 +64,10 @@ test('English picks include long explanations, topic search and Hindi prompts',(
     assert.ok(all.every(l=>l.minutes>=17 && l.author && l.prompt));
     assert.ok(picks.every(l=>l.language==='en' && l.hindi));
     assert.deepEqual(Array.from(findLessons(all,'English'),l=>l.id),Array.from(picks,l=>l.id));
-    for(const term of ['meditation','AI','attention']) {
+    const meditation=findLessons(all,'meditation');
+    assert.ok(meditation.length>0 && meditation.every(l=>l.language==='en'));
+    assert.deepEqual(Array.from(findLessons(all,'DW Documentary'),l=>l.id),['Le122vas9aM']);
+    for(const term of ['AI','attention']) {
         for(const language of ['hi','en']) assert.ok(findLessons(all,term).some(l=>l.language===language));
     }
     const page=render(Explore,{initial:'',videos:[]});
