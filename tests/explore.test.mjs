@@ -49,12 +49,14 @@ test('The initial view lists every course and topics without loading a streaming
 });
 test('Hindi audio remains discoverable separately from translated tips',()=>{
     const lessons=[...picks,...lib.hindiPicks];
-    for(const term of ['Hindi','हिंदी','हिन्दी']) assert.equal(findLessons(lessons,term).length,4);
+    const expected=['R03jKvxzJYw','Z9Npl7V2eqY','Lu9BDYBUQrk'];
+    for(const term of ['Hindi','हिंदी','हिन्दी']) assert.deepEqual(Array.from(findLessons(lessons,term),v=>v.id),expected);
     assert.equal(findLessons(lessons,'notice the world')[0].id,'R03jKvxzJYw');
-    assert.equal(findLessons(lessons,'भ्रम')[0].id,'g8RMeCavv_8');
+    assert.equal(findLessons(lessons,'सोशल मीडिया')[0].id,'Z9Npl7V2eqY');
+    assert.equal(findLessons(lessons,'ध्रुव राठी')[0].id,'Lu9BDYBUQrk');
     assert.equal(new Set(lessons.map(v=>v.id)).size,lessons.length);
     const page=render(Explore,{initial:'',videos:[]});
-    assert.equal(page.querySelectorAll('section[aria-label="हिंदी में देखें"] article').length,4);
+    assert.equal(page.querySelectorAll('section[aria-label="हिंदी में देखें"] article').length,expected.length);
 });
 test('Opening a lesson from search keeps the full queue, notes, study links and quick check',()=>{
     const lesson=courses[0].items[2];
@@ -134,12 +136,14 @@ test('Students can bookmark, resume and complete a lesson, then play the timed d
     await React.act(async()=>root.render(React.createElement(Library,{uid:'tester',initial:'',videos:[courses[0].items[0]]})));
     await click(byText('हिंदी में देखें'));
     assert.equal(options.videoId,'R03jKvxzJYw');
-    assert.equal(document.querySelectorAll('.kx-queue button').length,4);
+    assert.equal(document.querySelectorAll('.kx-queue button').length,3);
     await click(byText('अगला वीडियो'));
-    assert.equal(options.videoId,'g8RMeCavv_8');
+    assert.equal(options.videoId,'Z9Npl7V2eqY');
+    await click(byText('अगला वीडियो'));
+    assert.equal(options.videoId,'Lu9BDYBUQrk');
     await click('.kx-back button');
     await click(byText('हिंदी'));
-    assert.equal(document.querySelectorAll('.kx-shelf article').length,4);
+    assert.equal(document.querySelectorAll('.kx-shelf article').length,3);
     await click(byText('For you'));
     await click(byText('English'));
     assert.equal(options.videoId,picks[0].id);
@@ -218,6 +222,8 @@ test('Home opens the selected playlist, Hindi picks and daily challenge in Explo
     assert.equal(launch.lesson.id,video.id);
     await click(byText('Discover'));
     assert.match(document.querySelector('.kd-pick').textContent,/हिंदी/);
+    const discover=Array.from(document.querySelectorAll('.kd-pick img'),img=>img.getAttribute('src'));
+    assert.deepEqual(discover.slice(0,3),Array.from(lib.hindiPicks,l=>'https://i.ytimg.com/vi/'+l.id+'/mqdefault.jpg'));
     await click('.kd-pick');
     assert.equal(launch.lesson.id,lib.hindiPicks[0].id);
     await click('.kd-daily');
