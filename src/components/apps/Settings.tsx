@@ -313,8 +313,6 @@ function About({open}:{open:(id:string)=>void}){
             <p>Explore NIELIT O Level and CCC study materials, revision notes, coding labs and AI-assisted explanations in one place.</p>
         </div>
 
-        <DesignHistory/>
-
         <section className="ks-founder" aria-labelledby="creator-name">
             <span className="ks-eyebrow">Meet the creator</span>
             <h3 id="creator-name">Piyush Kundu</h3>
@@ -344,7 +342,7 @@ function About({open}:{open:(id:string)=>void}){
             <h3 id="app-info">Application information</h3>
             <dl className="ks-info">
                 <div><dt>Application</dt><dd>Knobly Web</dd></div>
-                <div><dt>Version</dt><dd>v{version}</dd></div>
+                <DesignHistory/>
                 <div><dt>Developed by</dt><dd>Piyush Kundu</dd></div>
                 <div><dt>Platform</dt><dd>Web application</dd></div>
                 <div><dt>Country</dt><dd>India</dd></div>
@@ -352,7 +350,7 @@ function About({open}:{open:(id:string)=>void}){
             <Row title="Updates"><button type="button" disabled={message==='Checking…'} onClick={check}>Check for updates</button></Row>
             <p role="status" aria-live="polite">{message}</p>
             <details><summary>What’s new</summary>
-                <p><strong>26 Dec 2026 · Local preview</strong><br/>Searchable settings, icon previews, study reminders and privacy controls.</p>
+                <p><strong>Version 2.0 · 2027</strong><br/>Searchable settings, icon previews, study reminders and privacy controls.</p>
                 <p><strong>15 Dec 2026</strong><br/>JavaScript lessons with interactive examples, Hindi notes and practice exercises.</p>
             </details>
             <button className="ks-about-link" onClick={()=>open('privacy')}>Privacy policy <ChevronRight size={16}/></button>

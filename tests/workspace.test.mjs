@@ -270,7 +270,7 @@ test('account requests are authenticated before recording and never delete a use
     });
     assert.equal(await POST({}),denied);
 });
-test('About presents the creator story, learning goals and package version without an initials badge',()=>{
+test('About presents the creator story, learning goals and version history without an initials badge',()=>{
     const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
     const settings=load('lib/workspace-settings.ts');
     const {default: Settings}=load('components/apps/Settings.tsx',{
@@ -283,9 +283,14 @@ test('About presents the creator story, learning goals and package version witho
         active:'about', settings:settings.defaults,
     })));
     const page=document.querySelector('article.ks-about');
-    assert.equal(page.querySelector('#kh-title').textContent,'The Evolution of Knobly');
-    assert.equal(page.querySelectorAll('.kh-card').length,2);
-    assert.deepEqual(Array.from(page.querySelectorAll('.kh-card img'),img=>img.getAttribute('src')),['/knobly/history/2026-desktop.jpg','/knobly/history/2027-desktop.svg']);
+
+    const versions=page.querySelector('.ks-info #design-history');
+    assert.equal(versions.querySelector('dt').textContent,'Version history');
+    assert.match(versions.querySelector('div.kh-release').textContent,/Version 2\.0\s*2027Current/);
+    assert.match(versions.querySelector('button[aria-haspopup="dialog"]').textContent,/Version 1\.0\s*2026View preview/);
+    assert.equal(versions.querySelectorAll('[aria-haspopup="dialog"]').length,1);
+    assert.equal(versions.querySelectorAll('img').length,0);
+    assert.doesNotMatch(page.textContent,/Compare|Evolution of Knobly|v0\.1\.0/);
     assert.ok(page.querySelector('.kh-dialog button[aria-label="Zoom in"]'));
     assert.ok(page.querySelector('.kh-dialog button[aria-label="Close preview"]'));
     assert.equal(page.querySelector('h3#creator-name').textContent,'Piyush Kundu');
@@ -295,6 +300,5 @@ test('About presents the creator story, learning goals and package version witho
     assert.match(page.querySelector('blockquote').textContent,/experiment, practise/);
     assert.equal(page.querySelector('.ks-channel').getAttribute('href'),'https://www.youtube.com/@knobly1');
     assert.deepEqual(Array.from(page.querySelectorAll('h4'),n=>n.textContent),['Learn','Practice','Grow']);
-    assert.equal(page.querySelectorAll('dd')[1].textContent,'v'+pkg.version);
     assert.deepEqual(Array.from(page.querySelectorAll('.ks-about-link'),n=>n.textContent.trim()),['Privacy policy','Terms & conditions','Help & support']);
 });

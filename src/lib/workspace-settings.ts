@@ -49,7 +49,7 @@ export const sections = [
     ['storage','Storage & offline','Saved lessons, notebook and cache','स्टोरेज डाउनलोड ऑफलाइन'],
     ['shortcuts','Keyboard shortcuts','Quick ways to get around Knobly','कीबोर्ड शॉर्टकट'],
     ['help','Help & support','FAQs, feedback and reporting issues','मदद सहायता समस्या संपर्क'],
-    ['about','About Knobly','Design history, version, updates, developer and licences','संस्करण जानकारी डेवलपर पियूष Piyush Kundu 2026 2027 evolution'],
+    ['about','About Knobly','Version history, updates, developer and licences','संस्करण जानकारी डेवलपर पियूष Piyush Kundu 2026 2027 preview screenshots 1.0 2.0'],
 ] as const;
 
 export function findSections(query: string) {
