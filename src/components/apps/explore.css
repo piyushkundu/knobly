@@ -16,6 +16,9 @@
     display:flex;align-items:center;gap:9px
 }
 .kx .kx-tools {position:sticky;top:0;z-index:4;justify-content:space-between;gap:12px;padding:14px 0;background:var(--paper)}
+.kx .kx-hindi {display:inline-block;padding:1px 7px;margin-right:6px;border-radius:6px;color:var(--accent);background:var(--wash);font-weight:700;line-height:1.55}
+.kx .kx-info p[lang=hi] {font-size:16px;line-height:1.7;color:var(--ink)}
+.kx .kx-hero-actions {flex-wrap:wrap}
 .kx .kx-tools nav {gap:5px;overflow-x:auto;scrollbar-width:none}
 .kx :is(.kx-tools button,.kx-titles button,.kx-hero button,.kx-actions button,.kx-actions a,.kx-back button,.kx-channel,.kx-label,.kx-primary,.kx-text,.kx-tag,.kx-queue a,.kx-empty button,.kx-save,.kx-failure a) {
     display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:650;white-space:nowrap
@@ -168,6 +171,12 @@
     .kx .kx-card .kx-save {width:29px;height:29px;top:6px;right:6px}
     .kx .kx-titles button:not(.kx-text) {width:30px;height:30px}
     .kx-info h2 {font-size:19px}
+}
+@container explore (max-width:430px) {
+    .kx .kx-hero-actions {max-width:220px}
+    .kx .kx-hero button:last-child {width:100%}
+    .kx .kx-hero {min-height:285px}
+    .kx .kx-hero h2 {margin-bottom:13px}
 }
 @container explore (max-width:335px) {
     .kx-grid {--cols:1}

@@ -1,4 +1,4 @@
-export type Lesson = { id:string; title:string; minutes?:number; author?:string; topic?:string; prompt?:string; hindi?:string };
+export type Lesson = { id:string; title:string; minutes?:number; author?:string; topic?:string; language?:'hi'; keywords?:string; prompt?:string; hindi?:string };
 export type Course = {
     id:string; name:string; label:string; cover?:string; notes:string; practice:string; items:Lesson[];
     quiz?:[string,string,string,string,number]; hindi?:string;
@@ -91,6 +91,21 @@ qJpdC1Ttqik 18 HTML5 tags and attributes
 rjsExLKPJk8 8 Faster HTML with Emmet in VS Code`)},
 ];
 
+// Spoken Hindi lessons are separate from the Hindi study tips on English videos.
+export const hindiPicks:Lesson[]=[
+    {id:'R03jKvxzJYw',title:'Notice The World Like Never Before',author:'Him-eesh Madaan',topic:'Observation',language:'hi',
+        keywords:'दुनिया को गौर से देखना ध्यान निरीक्षण हिमेश मदान himeesh madaan notice the world like never before',
+        prompt:'पहली नज़र में आपने क्या देखा? वीडियो रोककर लिखें। अब दोबारा देखें और एक ऐसी चीज़ खोजें जो पहले छूट गई थी।'},
+    {id:'g8RMeCavv_8',title:'क्या हम अपनी आँखों पर हमेशा भरोसा कर सकते हैं?',author:'Vigyan Tv India',topic:'Observation',language:'hi',
+        keywords:'optical illusions vision नजर नज़र का भ्रम दृष्टिभ्रम विज्ञान',
+        prompt:'किसी एक चित्र को रोकें। पहले अपना अनुमान लिखें, फिर बताई गई तरकीब से उसे जाँचें।'},
+    {id:'OMnri4KoRYg',title:'जासूस की नज़र से देखें — क्या छूट गया?',author:'Himanshu Sharma Podcast',topic:'Observation',language:'hi',
+        keywords:'what detectives notice that you don’t observation skills test detective training जासूस बारीकियाँ',
+        prompt:'एक दृश्य में तीन सुराग ढूँढें। आपने जो देखा और उससे जो अंदाज़ा लगाया, दोनों अलग-अलग लिखें।'},
+    {id:'FZF1RrUcw0Q',title:'ध्यान और याददाश्त के लिए 3 दिमागी खेल',author:'Him-eesh Madaan',topic:'Mind',language:'hi',
+        keywords:'3 brain games to increase your mind power memory focus him eesh himeesh madaan हिमेश मदान',
+        prompt:'पहले खेल को खुद आज़माएँ। दूसरी बार आपने किस बात पर ज़्यादा ध्यान दिया?'},
+];
 export const picks:Lesson[]=[
     {id:'vJG698U2Mvo',title:'Selective attention test',author:'Daniel Simons',topic:'Observation',prompt:'Watch once without pausing. What did you count, and what else did you notice?',hindi:'पहली बार बिना रोके देखें। गिनती पर ध्यान देते हुए आपने और क्या देखा?'},
     {id:'7yDmGnA8Hw0',title:'Can you solve the bridge riddle?',author:'TED-Ed',topic:'Observation',prompt:'Pause at the puzzle. Draw the bridge and mark who is carrying the torch each time.',hindi:'पहेली पर रुकें। हर बार पुल पार करने के बाद मशाल किस तरफ है, यह लिखें।'},
@@ -145,7 +160,7 @@ export function findLessons(lessons:Lesson[],term:string){
     const seen=new Set<string>();
     const words=term.toLowerCase().trim().split(/\s+/);
     return lessons.filter(item=>{
-        const text=[item.title,item.topic,item.author].join(' ').toLowerCase();
+        const text=[item.title,item.topic,item.author,item.keywords,item.language==='hi'?'Hindi हिंदी हिन्दी':''].join(' ').toLowerCase();
         if(seen.has(item.id)||!words.every(word=>text.includes(word)))return false;
         seen.add(item.id);return true;
     });

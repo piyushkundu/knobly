@@ -42,10 +42,19 @@ test('The initial view lists every course and topics without loading a streaming
     const images=Array.from(page.querySelectorAll('.kx-course img'),img=>img.getAttribute('src'));
     assert.deepEqual(images,Array.from(courses,c=>c.cover));
     for(const image of images)assert.ok(readFileSync(new URL('../public'+image,import.meta.url)).length>0);
-    assert.equal(page.querySelectorAll('nav button').length,7);
+    assert.equal(page.querySelectorAll('nav button').length,8);
     assert.equal(page.querySelector('iframe'),null);
     assert.match(page.querySelector('.kx-hero').textContent,/Notice the world.*Daily challenge/);
     assert.equal(page.querySelectorAll('.kx-hero .kx-valley').length,1);
+});
+test('Hindi audio remains discoverable separately from translated tips',()=>{
+    const lessons=[...picks,...lib.hindiPicks];
+    for(const term of ['Hindi','हिंदी','हिन्दी']) assert.equal(findLessons(lessons,term).length,4);
+    assert.equal(findLessons(lessons,'notice the world')[0].id,'R03jKvxzJYw');
+    assert.equal(findLessons(lessons,'भ्रम')[0].id,'g8RMeCavv_8');
+    assert.equal(new Set(lessons.map(v=>v.id)).size,lessons.length);
+    const page=render(Explore,{initial:'',videos:[]});
+    assert.equal(page.querySelectorAll('section[aria-label="हिंदी में देखें"] article').length,4);
 });
 test('Opening a lesson from search keeps the full queue, notes, study links and quick check',()=>{
     const lesson=courses[0].items[2];
@@ -143,6 +152,18 @@ test('Students can bookmark, resume and complete a lesson, then play the timed d
     });
     const byText=text=>Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===text);
     await React.act(async()=>root.render(React.createElement(Library,{uid:'tester',initial:'',videos:[courses[0].items[0]]})));
+    await click(byText('हिंदी में देखें'));
+    assert.equal(options.videoId,'R03jKvxzJYw');
+    assert.equal(document.querySelectorAll('.kx-queue button').length,4);
+    await click(byText('अगला वीडियो'));
+    assert.equal(options.videoId,'g8RMeCavv_8');
+    await click('.kx-back button');
+    await click(byText('हिंदी'));
+    assert.equal(document.querySelectorAll('.kx-shelf article').length,4);
+    await click(byText('For you'));
+    await click(byText('English'));
+    assert.equal(options.videoId,picks[0].id);
+    await click('.kx-back button');
     await click('.kx-course button');
     assert.ok(document.querySelector('.kx-info'),document.querySelector('main').textContent.slice(0,90));
     assert.ok(options,document.querySelector('.kx-film').textContent);

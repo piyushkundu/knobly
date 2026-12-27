@@ -2,12 +2,12 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Bookmark,BookOpen,ChevronLeft,ChevronRight,CircleCheck,Check,Compass,ExternalLink,GraduationCap,Languages,ListVideo,Maximize2,Minimize2,NotebookPen,Play,Search,SkipForward,Sparkles,Timer,Trash2,Youtube} from 'lucide-react';
-import {channelUrl,courses,findLessons,finished,freshJournal,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
+import {channelUrl,courses,findLessons,finished,freshJournal,hindiPicks,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
 import {playerAPI,type Player} from './MediaPanel';
 import {Challenge,Valley} from './ExploreScene';
 import './explore.css';
 
-const tabs=['For you','Courses','Observation','Mind','Great minds','World','Saved'] as const;
+const tabs=['For you','Courses','हिंदी','Observation','Mind','Great minds','World','Saved'] as const;
 type Tab=typeof tabs[number];
 type Choice={lesson:Lesson;course?:Course};
 function Thumb({video,cover}:{video:Lesson;cover?:string}){
@@ -92,7 +92,7 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
     }
     const done=(id:string)=>finished(progress.positions[id])||journal.done.includes(id);
     const shelf=catalog.flatMap(c=>c.items.map(item=>({...item,topic:c.label,author:'Knobly'})));
-    const all=findLessons([...shelf,...videos,...picks],'');
+    const all=findLessons([...shelf,...videos,...hindiPicks,...picks],'');
     const byId=(id:string)=>all.find(l=>l.id===id);
     const saved=journal.saved.map(byId).filter((v):v is Lesson=>!!v);
     const watching=[...all].filter(l=>progress.positions[l.id]?.time&&!done(l.id)).sort((a,b)=>Number(b.id===progress.last)-Number(a.id===progress.last));
@@ -125,7 +125,7 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
                     {done(lesson.id)?<span className="kx-tag"><Check size={13}/>Completed</span>:lesson.minutes&&<span className="kx-tag">{lesson.minutes} min</span>}
                     {point&&<span className="kx-meter"><i style={{width:100*point.time/point.duration+'%'}}/></span>}
                 </span>
-                <strong>{lesson.title}</strong><small>{lesson.author||'Knobly'}{point&&!done(lesson.id)?' · Resume at '+timeLabel(point.time):''}</small>
+                <strong>{lesson.title}</strong><small>{lesson.language==='hi'&&<span className="kx-hindi" lang="hi">हिंदी</span>}{lesson.author||'Knobly'}{point&&!done(lesson.id)?' · Resume at '+timeLabel(point.time):''}</small>
             </button>{bookmark(lesson)}
         </article>;
     }
@@ -143,7 +143,7 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
         </article>;
     }
     const term=query.trim().toLowerCase();
-    const results=term?findLessons([...shelf,...videos,...picks],term):[];
+    const results=term?findLessons([...shelf,...videos,...hindiPicks,...picks],term):[];
     const lists=catalog.filter(c=>(c.name+' '+c.label).toLowerCase().includes(term));
     const extra=videos.filter(v=>!shelf.some(l=>l.id===v.id));
     const hero=<section className="kx-hero" aria-label="Featured observation lesson">
@@ -152,7 +152,8 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
             <span className="kx-label"><Compass size={15}/>Knobly Explore</span>
             <h2>Notice the world<br/><em>like never before.</em></h2>
             <div className="kx-hero-actions">
-                <button onClick={()=>watch(picks[0])}><Play size={16} fill="currentColor"/>Watch now</button>
+                <button lang="hi" onClick={()=>watch(hindiPicks[0])}><Play size={16} fill="currentColor"/>हिंदी में देखें</button>
+                <button onClick={()=>watch(picks[0])}>English</button>
                 <button onClick={startChallenge}><Timer size={17}/>Daily challenge</button>
             </div>
         </div>
@@ -186,8 +187,9 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
                     <a className="kx-channel" href={channelUrl} target="_blank" rel="noopener noreferrer"><Youtube size={17}/>View channel on YouTube<ExternalLink size={14}/></a>
                     {tab==='Courses'&&!!extra.length&&<Shelf title="More from Knobly">{extra.map(card)}</Shelf>}
                 </>}
+                {(tab==='For you'||tab==='हिंदी')&&<Shelf title="हिंदी में देखें">{hindiPicks.map(card)}</Shelf>}
                 {tab==='For you'&&<Shelf title="Editor’s picks">{[picks[3],picks[6],picks[9],picks[1]].map(card)}</Shelf>}
-                {tab!=='Courses'&&tab!=='For you'&&<Shelf title={({Mind:'Mind & critical thinking',Observation:'Observation skills',World:'Explore the world','Great minds':'Learn from great minds'})[tab]}>{picks.filter(l=>l.topic===tab).map(card)}</Shelf>}
+                {tab!=='Courses'&&tab!=='For you'&&tab!=='हिंदी'&&<Shelf title={({Mind:'Mind & critical thinking',Observation:'Observation skills',World:'Explore the world','Great minds':'Learn from great minds'})[tab]}>{[...hindiPicks,...picks].filter(l=>l.topic===tab).map(card)}</Shelf>}
                 {tab==='For you'&&videos.length>0&&<Shelf title="Featured lessons">{videos.slice(0,4).map(card)}</Shelf>}
             </>}
         </>}
@@ -202,7 +204,7 @@ type WatchProps={
 function Watch({choice,open,back,videos,track,start,completed,manual,progress,journal,save,bookmark,wide,theatre}:WatchProps){
     const {lesson,course}=choice;
     const {id}=lesson;
-    const items=course?.items||videos.filter(v=>v.topic===lesson.topic);
+    const items=course?.items||(lesson.language==='hi'?hindiPicks:videos.filter(v=>v.topic===lesson.topic&&!v.language));
     const index=items.findIndex(l=>l.id===id);
     const previous=items[index-1];
     const next=items[index+1];
@@ -273,7 +275,7 @@ function Watch({choice,open,back,videos,track,start,completed,manual,progress,jo
                     <button onClick={()=>{loaded(false);fail(false);retry(attempt+1);}}>Try again</button></div>}
             </div>
             <aside className="kx-queue" aria-label="Lesson list">
-                <h3><ListVideo size={19}/>{course?.name||lesson.topic||'Knobly videos'}</h3>
+                <h3><ListVideo size={19}/>{lesson.language==='hi'?'हिंदी में देखें':course?.name||lesson.topic||'Knobly videos'}</h3>
                 <p>{index+1} of {items.length}{course?' · '+items.filter(l=>completed(l.id)).length+' completed':''}</p>
                 <div>{items.map((l,i)=><button key={l.id+i} aria-current={id===l.id?'true':undefined} onClick={()=>open(l,course)}>
                     {completed(l.id)?<CircleCheck size={16}/>:l.id===id?<Play size={15} fill="currentColor"/>:<span>{i+1}</span>}
@@ -282,12 +284,12 @@ function Watch({choice,open,back,videos,track,start,completed,manual,progress,jo
                 {course&&<a href={'https://www.youtube.com/playlist?list='+course.id} target="_blank" rel="noopener noreferrer">Original playlist<ExternalLink size={13}/></a>}
             </aside>
             <section className="kx-info">
-                <small>{lesson.author||'Knobly'} · {course?.label||lesson.topic||'Video lesson'}</small>
+                <small>{lesson.language==='hi'&&<span className="kx-hindi" lang="hi">हिंदी</span>}{lesson.author||'Knobly'} · {course?.label||lesson.topic||'Video lesson'}</small>
                 <h2>{lesson.title}</h2>
-                {lesson.prompt&&<p>{lesson.prompt}</p>}
+                {lesson.prompt&&<p lang={lesson.language}>{lesson.prompt}</p>}
                 <div className="kx-actions">
                     {previous&&<button onClick={()=>open(previous,course)}><ChevronLeft size={15}/>Previous</button>}
-                    {next&&<button className="kx-primary" onClick={()=>open(next,course)}>Next lesson<SkipForward size={15}/></button>}
+                    {next&&<button className="kx-primary" onClick={()=>open(next,course)}>{lesson.language==='hi'?'अगला वीडियो':'Next lesson'}<SkipForward size={15}/></button>}
                     {bookmark}
                     <button aria-pressed={completed(id)} disabled={finished(progress.positions[id])} onClick={manual}>
                         <CircleCheck size={16}/>{completed(id)?'Completed':'Mark complete'}</button>
