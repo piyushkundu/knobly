@@ -27,6 +27,8 @@ import './workspace.css';
 import LoginModal from '@/components/auth/LoginModal';
 import { ClearRecent, menuPosition } from '@/components/apps/LauncherControls';
 import AppGrid from '@/components/apps/AppGrid';
+import dynamic from 'next/dynamic';
+const Explore=dynamic(()=>import('@/components/apps/Explore'), {loading:()=><div role="status">Opening Explore...</div>});
 // ── Static Base Apps ──
 const BASE_APPS: Record<string, KnoblyApp[]> = {
   Main: [
@@ -526,8 +528,9 @@ export default function HomePage() {
   })();
   // ── Actions ──
   const handleAppClick = (app: KnoblyApp) => {
+    if(app.id==='youtube'){go('youtube');return;}
     if(app.link?.startsWith('video:')){
-      pickVideo(app.link.slice(6)); go('youtube'); return;
+      go('youtube'); pickVideo(app.link.slice(6)); return;
     }
     // Intercept Topic Explainer
     if (app.link === '__topic_explainer__') {
@@ -636,6 +639,7 @@ export default function HomePage() {
     setActiveTab(targetGroup);
   };
   function go(section: Section) {
+    pickVideo('');
     if (section === 'settings') setActiveSettingsTab('');
     setActiveNav(section);
     setArranging(false);
@@ -682,6 +686,7 @@ export default function HomePage() {
   useEffect(()=>{
     if(!isStateLoaded || typeof location==='undefined')return;
     const id=new URLSearchParams(location.search).get('open');
+    if(id==='videos'){go('youtube');return;}
     const target=BASE_APPS.Main.concat(BASE_APPS.OLevel).find(a=>a.id===id && a.link?.startsWith('__'));
     if(target){go('home');handleAppClick(target);history.replaceState(history.state,'','/');}
   },[isStateLoaded]);
@@ -946,7 +951,7 @@ export default function HomePage() {
           clear={() => { setRecentApps([]); setUnread(false); localStorage.removeItem('knobly-recent-apps'); }}
           total={allAppsList.length} favourites={favCount} hidden={hiddenApps.length} uptime={uptimeString}
           visuals={animate} dark={isDark} wallpaper={wallpaper} />}
-        {activeNav === 'youtube' && <div className="kd-watch">{videos}</div>}
+        {activeNav === 'youtube' && <Explore key={(user?.uid||'guest')+chosenVideo} initial={chosenVideo} videos={myVideos} uid={user?.uid}/>}
         {/* ── Home / Apps Content ── */}
         {(activeNav === 'home' || activeNav === 'apps') && (
           <motion.div

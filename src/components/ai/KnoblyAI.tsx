@@ -179,8 +179,19 @@ export default function KnoblyAI() {
             setMinimized(false);
             setOpen(previous => !previous);
         };
+        function explain(event:Event) {
+            const topic=(event as CustomEvent).detail;
+            if(typeof topic!=='string')return;
+            setMinimized(false);
+            setOpen(true);
+            setInput(previous=>previous || ('Explain "'+topic+'" in simple Hindi with an example.').slice(0,AI_LIMITS.chatMessage));
+        }
+        window.addEventListener('knobly-video-question', explain);
         window.addEventListener('toggle-knobly-ai', toggle);
-        return () => window.removeEventListener('toggle-knobly-ai', toggle);
+        return () => {
+            window.removeEventListener('toggle-knobly-ai', toggle);
+            window.removeEventListener('knobly-video-question', explain);
+        };
     }, [onExamScreen]);
 
     useEffect(() => {

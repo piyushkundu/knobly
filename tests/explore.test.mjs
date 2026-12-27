@@ -1,0 +1,171 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import React from 'react';
+import * as jsx from 'react/jsx-runtime';
+import {renderToStaticMarkup} from 'react-dom/server';
+import * as icons from 'lucide-react';
+import {parseHTML} from 'linkedom';
+
+function load(path,deps={},globals={}) {
+    const exports={};
+    const source=readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
+    const code=ts.transpileModule(source,{compilerOptions:{
+        module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,
+    }}).outputText;
+    vm.runInNewContext(code,{exports,require:name=>({'react/jsx-runtime':jsx,react:React,'lucide-react':icons,...deps})[name],...globals});
+    return exports;
+}
+const lib=load('lib/explore.ts');
+const {courses,picks,readJournal,readProgress,findLessons,finished,timeLabel}=lib;
+const scene=load('components/apps/ExploreScene.tsx');
+const Explore=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':{}}).default;
+const render=(component,props)=>parseHTML(renderToStaticMarkup(React.createElement(component,props))).document;
+test('Explore keeps the six public Knobly playlists in order and searches shared videos once',()=>{
+    assert.deepEqual(Array.from(courses,c=>c.items.length),[12,9,6,4,18,9]);
+    const lessons=courses.flatMap(c=>c.items);
+    assert.equal(findLessons(lessons,'').length,57);
+    assert.equal(findLessons(lessons,'EMMET code').length,1);
+    for(const c of courses) {
+        assert.match(c.id,/^PL[\w-]{32}$/);
+        assert.ok(c.quiz[c.quiz[4]+1]);
+        assert.ok(c.items.every(item=>item.minutes>0));
+    }
+    assert.equal(new Set(picks.map(v=>v.id)).size,12);
+    for(const row of [...lessons,...picks]) assert.match(row.id,/^[\w-]{11}$/);
+});
+test('The initial view lists every course and topics without loading a streaming player',()=>{
+    const page=render(Explore,{initial:'',videos:[courses[0].items[0]]});
+    assert.equal(page.querySelectorAll('.kx-course').length,6);
+    const images=Array.from(page.querySelectorAll('.kx-course img'),img=>img.getAttribute('src'));
+    assert.deepEqual(images,Array.from(courses,c=>c.cover));
+    for(const image of images)assert.ok(readFileSync(new URL('../public'+image,import.meta.url)).length>0);
+    assert.equal(page.querySelectorAll('nav button').length,7);
+    assert.equal(page.querySelector('iframe'),null);
+    assert.match(page.querySelector('.kx-hero').textContent,/Notice the world.*Daily challenge/);
+    assert.equal(page.querySelectorAll('.kx-hero .kx-valley').length,1);
+});
+test('Opening a lesson from search keeps the full queue, notes, study links and quick check',()=>{
+    const lesson=courses[0].items[2];
+    const page=render(Explore,{initial:lesson.id,videos:[lesson]});
+    assert.equal(page.querySelectorAll('.kx-queue button').length,12);
+    assert.match(page.querySelector('.kx-queue button[aria-current]').textContent,new RegExp(lesson.title.slice(0,5)));
+    const actions=page.querySelector('.kx-info').textContent;
+    for(const text of ['Previous','Next lesson','My notes','Practice','Hindi tip','Course quick check'])assert.ok(actions.includes(text));
+});
+test('Watch later, notes and daily results round trip independently of watch position',()=>{
+    const id=courses[0].items[1].id;
+    const entry=readJournal(JSON.stringify({done:[id],saved:[id,'?'],notes:{[id]:[{time:61,text:'a step'},null]},scores:{today:80,bad:133}}));
+    assert.equal(entry.notes[id].length,1);
+    assert.equal(entry.saved.length,1);
+    assert.equal(entry.scores.today,80);
+    assert.equal(entry.scores.bad,undefined);
+    assert.equal(readJournal('{').done.length,0);
+    const position=time=>readProgress(JSON.stringify({last:id,positions:{[id]:{time,duration:180}}})).positions[id];
+    assert.equal(timeLabel(position(61).time),'1:01');
+    assert.equal(finished(position(61)),false);
+    assert.equal(finished(position(184)),true);
+    assert.equal(position(-1),undefined);
+});
+test('Daily scene counts match what is actually drawn for every combination',()=>{
+    const seeds=new Set();
+    for(let seed=0;seed<72;seed++) {
+        const data=scene.details(seed);
+        seeds.add(JSON.stringify(data));
+        const view=render(scene.Valley,{seed});
+        assert.equal(view.querySelectorAll('use[href$=balloon]').length,data.balloons);
+        assert.equal(view.querySelectorAll('path[stroke="#272452"]').length,data.birds);
+        assert.ok(view.querySelector(data.flag?'path[fill="#ff5b4e"]':'path[fill="#ffdf53"]'));
+        assert.ok(view.querySelector(data.sail?'path[fill="#fffbe6"]':'path[fill="#ee3e31"]'));
+    }
+    assert.equal(seeds.size,72);
+});
+function catalogue(env,fetch){
+    return load('app/api/explore/route.ts',{'@/lib/explore':lib},{process:{env},fetch,Response,URLSearchParams,AbortSignal}).GET;
+}
+test('Missing key or YouTube outage leaves the local snapshot available',async()=>{
+    const offline=async()=>{throw Error('Offline')};
+    for(const env of [{},{YOUTUBE_API_KEY:'server-only'}])assert.equal((await (await catalogue(env,offline)()).json()).source,'snapshot');
+});
+test('Channel sync paginates, caches, keeps course links, omits private videos and never exposes its key',async()=>{
+    const course=courses[0];
+    let calls=0;
+    const get=catalogue({YOUTUBE_API_KEY:'server-only'},async(url,options)=>{
+        calls++;
+        assert.equal(options.headers['X-Goog-Api-Key'],'server-only');
+        assert.ok(!url.includes('server-only'));
+        if(url.includes('/channels?'))return Response.json({items:[{id:'channel'}]});
+        if(url.includes('/playlists?'))return Response.json({items:[{id:course.id,snippet:{title:'Python'}}]});
+        const item=(title,i)=>({snippet:{title,resourceId:{videoId:course.items[i].id}}});
+        return Response.json(url.includes('pageToken=second')?{items:[item('Part 2',1)]}:{items:[item('Part 1',0),item('Private video',2)],nextPageToken:'second'});
+    });
+    const data=await (await get()).json();
+    assert.equal(data.courses[0].practice,course.practice);
+    assert.equal(data.courses[0].items.length,2);
+    assert.ok(!(await (await get()).text()).includes('server-only'));
+    assert.equal(calls,4);
+});
+
+test('Students can bookmark, resume and complete a lesson, then play the timed daily challenge',async t=>{
+    const {window,document}=parseHTML('<html><body><main></main></body></html>');
+    window.location={origin:'http://localhost'};
+    window.HTMLElement.prototype.scrollTo=()=>{};
+    const originals={window:globalThis.window,document:globalThis.document,IS_REACT_ACT_ENVIRONMENT:globalThis.IS_REACT_ACT_ENVIRONMENT};
+    Object.assign(globalThis,{window,document,IS_REACT_ACT_ENVIRONMENT:true});
+    const {createRoot}=await import('react-dom/client');
+    const root=createRoot(document.querySelector('main'));
+    t.after(async()=>{
+        await React.act(async()=>root.unmount());
+        Object.assign(globalThis,originals);
+    });
+    let now=0,tick,options;
+    const stored=new Map();
+    const context={window,document,AbortController,clearTimeout,clearInterval,
+        requestAnimationFrame:fn=>fn(),fetch:async()=>Response.json({source:'snapshot'}),
+        localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)}};
+    const timed=load('components/apps/ExploreScene.tsx',{},{
+        Date:{now:()=>now},setInterval:fn=>{tick=fn;return 1;},clearInterval:()=>{},
+    });
+    const mockMedia={playerAPI:async()=>({Player:class {
+        constructor(target,config){options=config;config.events.onReady();}
+        getDuration(){return 150}
+        getCurrentTime(){return 64}
+        getPlayerState(){return 2}
+        destroy(){}
+    }})};
+    const Library=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':timed,'./MediaPanel':mockMedia},context).default;
+    const click=async selector=>React.act(async()=>{
+        const node=typeof selector==='string'?document.querySelector(selector):selector;
+        assert.ok(node,'missing '+selector);
+        node.dispatchEvent(new window.Event('click',{bubbles:true,cancelable:true}));
+    });
+    const byText=text=>Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===text);
+    await React.act(async()=>root.render(React.createElement(Library,{uid:'tester',initial:'',videos:[courses[0].items[0]]})));
+    await click('.kx-course button');
+    assert.ok(document.querySelector('.kx-info'),document.querySelector('main').textContent.slice(0,90));
+    assert.ok(options,document.querySelector('.kx-film').textContent);
+    assert.equal(options.videoId,courses[0].items[0].id);
+    await click('.kx-info .kx-save');
+    assert.equal(JSON.parse(stored.get('knobly-explore-v1:tester')).saved[0],options.videoId);
+    assert.equal(stored.has('knobly-explore-v1:guest'),false);
+    await click(byText('Next lesson'));
+    assert.equal(options.videoId,courses[0].items[1].id);
+    await click(byText('Previous'));
+    assert.equal(options.playerVars.start,64);
+    await click(byText('Mark complete'));
+    await click('.kx-back button');
+    await click(byText('Saved 1'));
+    assert.match(document.querySelector('.kx-shelf').textContent,/Completed/);
+    await click(byText('Observation'));
+    await click(byText('Daily challenge'));
+    await click(byText('Start challenge'));
+    const data=timed.details(Math.floor(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/86400000));
+    assert.ok(document.querySelector('.kx-game .kx-valley'));
+    await React.act(async()=>{now=10001;tick();});
+    assert.ok(!document.querySelector('.kx-game .kx-valley'));
+    for(const answer of [String(data.balloons),data.flag?'Red':'Yellow',String(data.birds),data.moon?'Crescent':'Circle',data.sail?'White':'Red'])await click(byText(answer));
+    assert.equal(document.querySelector('.kx-game h2').textContent,'100 / 100');
+    assert.equal(Object.values(JSON.parse(stored.get('knobly-explore-v1:tester')).scores)[0],100);
+});

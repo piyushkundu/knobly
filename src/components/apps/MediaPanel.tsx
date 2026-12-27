@@ -66,13 +66,14 @@ export function Weather({ hour24, defaultCity, chooseCity, time, date, city, tem
 }
 
 type Video = { id: string; title: string; views: string; duration?: string };
-interface Player {
+export interface Player {
+    seekTo(seconds:number, allowSeekAhead:boolean):void;
     destroy(): void; getDuration(): number; getCurrentTime(): number; getPlayerState(): number;
 }
 type YouTube = { Player: new (el: HTMLElement, options: object) => Player };
 type Positions = Record<string, { time: number; duration: number }>;
 let youtube: Promise<YouTube> | undefined;
-function playerAPI() {
+export function playerAPI() {
     if (youtube) return youtube;
     const win = window as Window & { YT?: YouTube; onYouTubeIframeAPIReady?: () => void };
     youtube = new Promise<YouTube>((resolve, reject) => {
@@ -88,7 +89,7 @@ function playerAPI() {
         script.src = 'https://www.youtube.com/iframe_api';
         script.onerror = () => { clearTimeout(timeout); reject(Error('Unable to load player')); };
         document.head.appendChild(script);
-    });
+    }).catch(error=>{ youtube=undefined; throw error; });
     return youtube;
 }
 
@@ -141,7 +142,7 @@ export function VideoPanel({ videos, uid, initial }: { initial?:string; videos: 
                 events: { onReady: remember, onStateChange: remember, onError: () => { if (!disposed) fail(true); } },
             });
             timer = window.setInterval(remember, 5000);
-        }).catch(() => { youtube = undefined; if (!disposed) fail(true); });
+        }).catch(() => { if (!disposed) fail(true); });
         window.addEventListener('pagehide', remember);
         return () => {
             disposed = true;

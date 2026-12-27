@@ -30,7 +30,7 @@ export function exportKeys(uid?: string) {
     return [settingsKey,'knobly-icons','knobly-icon-size','knobly-accent','knobly-wallpaper','knobly-theme-mode',
         'knobly-layout-v1','knobly-city',...(uid ? ['knobly-profile-v1:'+uid] : ['knobly-notes','knobly-favourites']),'knobly-hidden','knobly-recent-apps',
         'knobly-search-recent','kd-access','kd-offline','kd-chapters','kd-hindi','kd-font',
-        'knobly-study-v1:'+(uid || 'guest'),'knobly-videos-v1:'+(uid || 'guest')];
+        'knobly-study-v1:'+(uid || 'guest'),'knobly-videos-v1:'+(uid || 'guest'),'knobly-explore-v1:'+(uid || 'guest')];
 }
 
 export const preferenceKeys = [settingsKey,'knobly-motion','knobly-click','knobly-icons','knobly-icon-size',

@@ -121,6 +121,7 @@ function mountHome(saved = new Map()) {
         setItem: (key, value) => saved.set(key, value),
     };
     const Home = load('src/app/page.tsx', {
+        'next/dynamic':{default:()=>()=>null},
         react: h.react, 'react/jsx-runtime': jsxRuntime,
         'next/navigation': {useRouter: () => ({push() {}})},
         '@/context/AuthContext': {useAuth: () => ({user: null})},
