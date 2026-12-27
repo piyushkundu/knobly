@@ -54,7 +54,7 @@ test('study panel offers an adjustable goal, a real first destination and no inv
     assert.match(markup,/aria-pressed="true">15/);
 });
 test('weather has a day and night palette and the player is click-to-load with no duplicate active row', () => {
-    const {VideoPanel,Weather} = load('components/apps/MediaPanel.tsx');
+    const {VideoPanel,Weather} = load('components/apps/MediaPanel.tsx',{'@/lib/explore':load('lib/explore.ts')});
     const weather = time => renderToStaticMarkup(React.createElement(Weather, { time, sunrise:'06:33', sunset:'18:22', city:'Baraut', temp:'17°C', icon:'ph-cloud-rain' }));
     assert.match(weather('05:30'),/data-phase="night"/);
     assert.match(weather('06:40'),/data-phase="dawn"/);

@@ -980,3 +980,53 @@ html.dark .kd-launch { color: white; background:#050505 }
 .kd-shell[data-lite=true] :is(.kd-ask,.kd-dot),.kd-shell[data-lite=true] .kd-weather::after{animation:none!important}
 .kd-shell[data-lite=true]::after{display:none}
 .kd-shell[data-motion=false]::before,.kd-shell[data-motion=false] *, .kd-shell[data-motion=false] *::after{animation:none!important;transition:none!important}
+
+/* Home video rail: only the content between the tabs and footer scrolls. */
+.kd-rail .kd-video { padding-bottom: 0 }
+.kd-video header { padding-block: 7px }
+.kd-video-tabs {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 3px; flex: none;
+    background: var(--layer); border-radius: 12px; border: 1px solid var(--line); margin-bottom: 12px;
+}
+.kd-video-tabs button { font-size: 12px; font-weight: 700; color: var(--muted); border-radius: 9px; min-height: 32px }
+.kd-video-tabs button:hover { color: var(--accent) }
+.kd-video-tabs button[aria-pressed=true] { color: var(--accent); background: var(--paper); box-shadow: 0 1px 5px #0a245619 }
+.kd-video-body { flex: 1; min-height: 0; overflow-y: auto; margin-inline: -5px; padding-inline: 5px; scrollbar-width: thin }
+.kd-video-body .kd-playlist { overflow: visible }
+.kd-video-title { display: flex; align-items: center; padding-block: 8px 10px }
+.kd-video-title > div { min-width: 0; flex: 1 }
+.kd-video-title small { display: block; letter-spacing: .035em }
+.kd-video-title button {
+    display: grid; place-items: center; flex: none; width: 32px; height: 34px;
+    color: var(--muted); border-radius: 9px;
+}
+.kd-video-title button:hover,.kd-video-title button[aria-pressed=true] { color: var(--accent); background: var(--wash) }
+.kd-pick,.kd-daily {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 10px 3px; border-radius: 12px;
+}
+.kd-pick:hover { background: var(--layer); color: var(--accent) }
+.kd-pick > svg,.kd-daily > svg:last-child { margin-left: auto; flex: none }
+.kd-pick > svg { color: var(--muted) }
+.kd-cover { position: relative; aspect-ratio: 16/9; width: 30%; flex: none; border-radius: 8px; overflow: hidden }
+.kd-caption,.kd-daily span { min-width: 0; flex: 1; display: grid; gap: 3px }
+.kd-caption strong,.kd-daily strong {
+    font-size: 13px; line-height: 1.4; font-weight: 700; letter-spacing: -.015em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kd-caption small,.kd-daily small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.kd-caption small:first-child { color: var(--accent); font-weight: 700 }
+.kd-video .kd-caption progress {
+    position: static; height: 4px; border-radius: 4px; margin-top: 3px;
+    background: var(--line); accent-color: var(--brand); overflow: hidden; border: none;
+}
+.kd-caption progress::-webkit-progress-bar { background: var(--line) }
+.kd-caption progress::-webkit-progress-value { background: var(--brand); border-radius: 4px }
+.kd-daily { padding: 12px; color: var(--accent); background: linear-gradient(110deg,var(--wash),var(--layer)); margin-bottom: 4px }
+.kd-daily:hover { box-shadow: inset 0 0 0 1px var(--accent) }
+.kd-all-videos {
+    display: flex; gap: 7px; justify-content: center; align-items: center; min-height: 42px; flex: none;
+    color: var(--accent); font-weight: 700; font-size: 13px; border-top: 1px solid var(--line);
+}
+.kd-all-videos:hover { text-decoration: underline; text-underline-offset: 3px }
+.kd-video button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }

@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Bookmark,BookOpen,ChevronLeft,ChevronRight,CircleCheck,Check,Compass,ExternalLink,GraduationCap,Languages,ListVideo,Maximize2,Minimize2,NotebookPen,Play,Search,SkipForward,Sparkles,Timer,Trash2,Youtube} from 'lucide-react';
-import {channelUrl,courses,findLessons,finished,freshJournal,hindiPicks,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
+import {channelUrl,courses,latestCourses,type ExploreLaunch,findLessons,finished,freshJournal,hindiPicks,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
 import {playerAPI,type Player} from './MediaPanel';
 import {Challenge,Valley} from './ExploreScene';
 import './explore.css';
@@ -39,7 +39,7 @@ function dayNumber(){
     const now=new Date();
     return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
 }
-export default function Explore({uid,initial,videos}:{uid?:string;initial:string;videos:Lesson[]}){
+export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaunch;uid?:string;initial:string;videos:Lesson[]}){
     const identity=uid||'guest';
     const videoKey='knobly-videos-v1:'+identity;
     const journalKey='knobly-explore-v1:'+identity;
@@ -49,9 +49,11 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
     const [notice,warn]=useState('');
     const [tab,setTab]=useState<Tab>('For you');
     const [query,search]=useState('');
-    const [game,challenge]=useState(false);
+    const [game,challenge]=useState(!!launch && 'challenge' in launch);
+    const [restored,restore]=useState(false);
     const [today,setToday]=useState(dayNumber);
     const [choice,select]=useState<Choice|undefined>(()=>{
+        if(launch && 'lesson' in launch)return launch;
         const lesson=videos.find(l=>l.id===initial);
         if(lesson)return {lesson,course:courses.find(c=>c.items.some(l=>l.id===lesson.id))};
     });
@@ -67,9 +69,10 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
             const saved=readJournal(localStorage.getItem(journalKey));
             currentJournal.current=saved;setJournal(saved);
         }catch{warn('Storage is unavailable. Changes last for this visit only.');}
+        restore(true);
         const controller=new AbortController();
-        fetch('/api/explore',{signal:controller.signal}).then(r=>r.json()).then(data=>{
-            if(data.source==='youtube'&&data.courses?.length)setCatalog(data.courses);
+        latestCourses(controller.signal).then(data=>{
+            if(!controller.signal.aborted)setCatalog(data);
         }).catch(()=>{ /* Keep the verified local catalogue. */ });
         return ()=>controller.abort();
     },[videoKey,journalKey]);
@@ -162,6 +165,7 @@ export default function Explore({uid,initial,videos}:{uid?:string;initial:string
         {notice&&<p role="status">{notice}</p>}
         {game?<Challenge seed={today} back={back} previous={journal.scores[today]}
             onScore={score=>save({scores:{...journal.scores,[today]:Math.max(score,journal.scores[today]||0)}})}/>:
+        launch && choice && !restored?<div role="status">Opening lesson…</div>:
         choice?<Watch key={choice.lesson.id} choice={choice} open={watch} back={back} videos={all} track={track} start={progress.positions[choice.lesson.id]?.time||0}
             completed={done} manual={()=>toggle('done',choice.lesson.id)} progress={progress} journal={journal} save={save}
             bookmark={bookmark(choice.lesson)} wide={wide} theatre={()=>theatre(!wide)}/>:

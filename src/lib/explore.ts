@@ -3,6 +3,14 @@ export type Course = {
     id:string; name:string; label:string; cover?:string; notes:string; practice:string; items:Lesson[];
     quiz?:[string,string,string,string,number]; hindi?:string;
 };
+export type ExploreLaunch = {lesson:Lesson; course?:Course} | {challenge:true};
+
+export async function latestCourses(signal:AbortSignal):Promise<Course[]> {
+    const response=await fetch('/api/explore',{signal});
+    const data=await response.json();
+    return data.source==='youtube' && data.courses?.length ? data.courses : courses;
+}
+
 export const channelUrl='https://www.youtube.com/@knobly1/playlists';
 
 // Public channel snapshot, in playlist order. Minutes are rounded for display.

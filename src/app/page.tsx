@@ -16,6 +16,7 @@ import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { KnoblyApp } from '@/types/app';
 import { Navigation, Palette, WorkspaceHeader, AskAI, CategoryIcon, type Section } from '@/components/apps/Workspace';
+import type { ExploreLaunch } from '@/lib/explore';
 import { Weather, VideoPanel } from '@/components/apps/MediaPanel';
 import Activity from '@/components/apps/Activity';
 import { Appearance, LayoutControls, ScrollFeedback } from '@/components/apps/LayoutControls';
@@ -640,6 +641,7 @@ export default function HomePage() {
   };
   function go(section: Section) {
     pickVideo('');
+    setLaunch(undefined);
     if (section === 'settings') setActiveSettingsTab('');
     setActiveNav(section);
     setArranging(false);
@@ -682,7 +684,9 @@ export default function HomePage() {
   const weather = <Weather hour24={settings.time==='24'} chooseCity={chooseCity} locate={locate} status={weatherStatus} time={currentTime} date={dateString} defaultCity={!coords&&weatherCity==='New Delhi'} city={coords?nearby||'My location':weatherCity}
     temp={weatherTemp} icon={weatherIcon} {...solar} />;
   const [chosenVideo,pickVideo]=useState('');
-  const videos = <VideoPanel initial={chosenVideo} key={(user?.uid || 'guest')+chosenVideo} videos={myVideos} uid={user?.uid} />;
+  const [launch,setLaunch]=useState<ExploreLaunch>();
+  const videos = <VideoPanel key={user?.uid || 'guest'} videos={myVideos} uid={user?.uid}
+    recent={recent.map(app=>app.name)} onExplore={target=>{go('youtube');setLaunch(target);}} />;
   useEffect(()=>{
     if(!isStateLoaded || typeof location==='undefined')return;
     const id=new URLSearchParams(location.search).get('open');
@@ -951,7 +955,7 @@ export default function HomePage() {
           clear={() => { setRecentApps([]); setUnread(false); localStorage.removeItem('knobly-recent-apps'); }}
           total={allAppsList.length} favourites={favCount} hidden={hiddenApps.length} uptime={uptimeString}
           visuals={animate} dark={isDark} wallpaper={wallpaper} />}
-        {activeNav === 'youtube' && <Explore key={(user?.uid||'guest')+chosenVideo} initial={chosenVideo} videos={myVideos} uid={user?.uid}/>}
+        {activeNav === 'youtube' && <Explore launch={launch} key={(user?.uid||'guest')+chosenVideo} initial={chosenVideo} videos={myVideos} uid={user?.uid}/>}
         {/* ── Home / Apps Content ── */}
         {(activeNav === 'home' || activeNav === 'apps') && (
           <motion.div

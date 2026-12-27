@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, ExternalLink, MapPin, Moon, Play, Sun, Sunrise, Sunset, Youtube } from 'lucide-react';
+import { courses, latestCourses, findLessons, finished, freshJournal, hindiPicks, picks, readJournal, readProgress, timeLabel, type Course, type ExploreLaunch, type Lesson, type Progress } from '@/lib/explore';
+import { ArrowRight, Bookmark, ChevronRight, Expand, ScanEye, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, ExternalLink, MapPin, Moon, Play, Sun, Sunrise, Sunset, Youtube } from 'lucide-react';
 
 export function clock12(time:string){
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return ['--:--',''];
@@ -65,13 +66,12 @@ export function Weather({ hour24, defaultCity, chooseCity, time, date, city, tem
     </section>;
 }
 
-type Video = { id: string; title: string; views: string; duration?: string };
+type Video = Lesson & {duration?:string};
 export interface Player {
     seekTo(seconds:number, allowSeekAhead:boolean):void;
     destroy(): void; getDuration(): number; getCurrentTime(): number; getPlayerState(): number;
 }
 type YouTube = { Player: new (el: HTMLElement, options: object) => Player };
-type Positions = Record<string, { time: number; duration: number }>;
 let youtube: Promise<YouTube> | undefined;
 export function playerAPI() {
     if (youtube) return youtube;
@@ -93,29 +93,70 @@ export function playerAPI() {
     return youtube;
 }
 
-function timestamp(value: number) {
-    return Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
+const sections = ['For You', 'Playlists', 'Discover'] as const;
+type PanelProps = {
+    videos:Video[]; uid?:string; recent?:string[]; onExplore:(target?:ExploreLaunch)=>void;
+};
+
+function recentCourse(catalog:Course[], recent:string[]) {
+    for (const name of recent) {
+        const label = /web design|web studio/i.test(name) ? 'HTML' : /IT tools/i.test(name) ? 'Writer' : name;
+        const match = catalog.find(c=>label.toLowerCase().startsWith(c.label.toLowerCase()));
+        if (match) return match;
+    }
 }
 
-export function VideoPanel({ videos, uid, initial }: { initial?:string; videos: Video[]; uid?: string }) {
+function Preview({video,cover}:{video:Video;cover?:string}) {
+    return <>
+        <b className="kd-thumb-fallback" aria-hidden="true">K</b>
+        <img loading="lazy" src={cover || 'https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg'} alt=""
+            onLoad={e=>{e.currentTarget.dataset.loaded='true';}} onError={e=>{e.currentTarget.dataset.loaded='failed';}}/>
+    </>;
+}
+
+export function VideoPanel({ videos, uid, recent=[], onExplore }:PanelProps) {
     const key = 'knobly-videos-v1:' + (uid || 'guest');
+    const journalKey = 'knobly-explore-v1:' + (uid || 'guest');
+    const [tab,setTab] = useState<typeof sections[number]>('For You');
+    const [catalog,setCatalog] = useState(courses);
     const [active, select] = useState('');
     const [playing, play] = useState(false);
     const [failed, fail] = useState(false);
-    const [positions, update] = useState<Positions>({});
+    const [progress, update] = useState<Progress>({positions:{}});
+    const [journal,setJournal] = useState(freshJournal);
+    const [temporary, warn] = useState(false);
     const frame = useRef<HTMLDivElement>(null);
-    const saved = useRef<Positions>({});
-    const current = videos.find(v => v.id === active) || videos[0];
-    const id = current.id;
-    const position = positions[id];
+    const saved = useRef(progress);
+    const body = useRef<HTMLDivElement>(null);
+
     useEffect(() => {
         try {
-            const record = JSON.parse(localStorage.getItem(key) || '{}');
-            saved.current = record.positions || {};
+            saved.current = readProgress(localStorage.getItem(key));
             update(saved.current);
-            if (initial || record.last) select(initial || record.last);
-        } catch { /* Private browsing */ }
-    }, [key,initial]);
+            setJournal(readJournal(localStorage.getItem(journalKey)));
+        } catch { warn(true); }
+        const controller = new AbortController();
+        latestCourses(controller.signal).then(data=>{
+            if (!controller.signal.aborted) setCatalog(data);
+        }).catch(()=>{ /* Keep the bundled playlists. */ });
+        return ()=>controller.abort();
+    }, [key,journalKey]);
+
+    const {positions,last} = progress;
+    const done = (v:Lesson) => finished(positions[v.id]) || journal.done.includes(v.id);
+    const unfinished = (v:Lesson) => positions[v.id]?.time > 0 && !done(v);
+    const preferred = recentCourse(catalog,recent);
+    const recommendations = findLessons([...(preferred?.items || []),...videos],'');
+    const library = findLessons([...recommendations,...catalog.flatMap(c=>c.items),...hindiPicks,...picks],'');
+    const resume = library.find(v=>v.id===last && unfinished(v)) || library.find(unfinished);
+    const current = library.find(v=>v.id===active) || resume || recommendations.find(v=>!done(v)) || library[0];
+    const id = current.id;
+    const position = positions[id];
+    const bookmarked = journal.saved.includes(id);
+    const course = catalog.find(c=>c.items.some(item=>item.id===id));
+    const next = findLessons([...recommendations,...(course?.items || [])],'').filter(v=>v.id!==id && !done(v)).slice(0,5);
+    const label = playing ? 'Now playing' : unfinished(current) ? 'Continue watching · '+timeLabel(position.time)
+        : course && course===preferred ? 'For you · '+course.label : 'Featured lesson';
 
     useEffect(() => {
         const holder = frame.current;
@@ -124,20 +165,21 @@ export function VideoPanel({ videos, uid, initial }: { initial?:string; videos: 
         holder.replaceChildren(target);
         let player: Player | undefined, disposed = false, timer: number | undefined;
         function remember() {
-            if (!player?.getDuration || !player.getDuration()) return;
+            if (!player?.getDuration) return;
             const duration = Math.round(player.getDuration());
             const time = player.getPlayerState() === 0 ? duration : Math.floor(player.getCurrentTime());
-            if (time < 1 && saved.current[id]?.time) return;
-            saved.current = { ...saved.current, [id]: { time, duration } };
+            if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(time) || time < 1) return;
+            if (saved.current.last === id && saved.current.positions[id]?.time === time) return;
+            saved.current = { last:id, positions:{...saved.current.positions, [id]:{time,duration}} };
             if (!disposed) update(saved.current);
-            try { localStorage.setItem(key, JSON.stringify({ last: id, positions: saved.current })); } catch { /* Optional */ }
+            try { localStorage.setItem(key, JSON.stringify(saved.current)); } catch { /* Optional */ }
         }
         playerAPI().then(api => {
             if (disposed) return;
-            const previous = saved.current[id];
+            const previous = saved.current.positions[id];
             player = new api.Player(target, {
                 videoId: id, width: '100%', height: '100%',
-                playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin,
+                playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: window.location.origin,
                     start: previous && previous.time < previous.duration - 3 ? previous.time : 0 },
                 events: { onReady: remember, onStateChange: remember, onError: () => { if (!disposed) fail(true); } },
             });
@@ -153,32 +195,86 @@ export function VideoPanel({ videos, uid, initial }: { initial?:string; videos: 
             holder.replaceChildren();
         };
     }, [id, playing, key]);
-    const start = (next: string) => { fail(false); select(next); play(true); };
-    const resume = position && position.time > 0 && position.time < position.duration - 3;
-    const thumbnail = (video: Video) => {
+    // Include the final position captured when a tab change destroys the player.
+    useEffect(()=>{update(saved.current);},[tab]);
+    function switchTab(section:typeof tab) {
+        if (tab===section) return;
+        play(false);
+        fail(false);
+        setTab(section);
+    }
+    function start(nextId:string) {
+        fail(false);
+        select(nextId);
+        play(true);
+        body.current?.scrollTo(0,0);
+    }
+    function bookmark() {
+        const updated = {...journal, saved:bookmarked ? journal.saved.filter(v=>v!==id) : [id,...journal.saved]};
+        setJournal(updated);
+        try { localStorage.setItem(journalKey,JSON.stringify(updated)); } catch { warn(true); }
+    }
+    function thumbnail(video:Video) {
         const point = positions[video.id];
+        const duration = point?.duration ? timeLabel(point.duration) : video.duration || (video.minutes ? '≈ '+video.minutes+' min' : '');
         return <>
-            <b className="kd-thumb-fallback" aria-hidden="true">K</b>
-            <img onLoad={e=>{e.currentTarget.dataset.loaded='true';}} loading="lazy" src={'https://i.ytimg.com/vi/' + video.id + '/mqdefault.jpg'} alt="" onError={e => { e.currentTarget.hidden = true;e.currentTarget.dataset.loaded='failed'; }} />
-            {(point?.duration || video.duration) && <small>{point?.duration ? timestamp(point.duration) : video.duration}</small>}
+            <Preview video={video}/>
+            {duration && <small>{duration}</small>}
             {point?.duration > 0 && <progress value={point.time} max={point.duration} aria-label="Watched" />}
         </>;
-    };
+    }
+    function playlist(c:Course) {
+        const completed = c.items.filter(done).length;
+        const first = c.items.find(v=>v.id===last && unfinished(v)) || c.items.find(unfinished) || c.items.find(v=>!done(v)) || c.items[0];
+        if (!first) return null;
+        return <button className="kd-pick" key={c.id} onClick={()=>onExplore({lesson:first,course:c})}>
+            <span className="kd-cover"><Preview video={c.items[0]} cover={c.cover}/></span>
+            <span className="kd-caption"><strong>{c.name}</strong>
+                <small>{c.items.length} videos{completed>0 && ' · '+completed+' completed'}</small>
+                <progress aria-label={c.label+' lessons completed'} value={completed} max={c.items.length}/>
+            </span><ChevronRight size={15}/>
+        </button>;
+    }
     return <section className="kd-video" aria-label="Knobly video lessons">
-        <header><h2><Youtube size={21} />Video lessons</h2>
+        <header><h2><Youtube size={21} />Knobly Explore</h2>
             <a href="https://youtube.com/@knobly1" target="_blank" rel="noopener noreferrer" aria-label="Open Knobly on YouTube"><ExternalLink size={16} /></a></header>
-        <div className="kd-player">
-            {playing ? <div className="kd-frame" ref={frame} /> :
-                <button key={id} onClick={() => start(id)} aria-label={'Play ' + current.title}>
-                    {thumbnail(current)}<i><Play fill="currentColor" size={22} /></i>
-                </button>}
-            {failed && <a href={'https://www.youtube.com/watch?v=' + id} target="_blank" rel="noopener noreferrer">Watch on YouTube <ExternalLink size={16} /></a>}
+        <div className="kd-video-tabs" role="group" aria-label="Video sections">
+            {sections.map(name=><button key={name} aria-pressed={tab===name} onClick={()=>switchTab(name)}>{name}</button>)}
         </div>
-        <div className="kd-video-title"><small>{playing ? 'Selected video' : resume ? 'Continue watching · ' + timestamp(position.time) : 'Featured lesson'}</small>
-            <h3>{current.title}</h3></div>
-        <div className="kd-playlist">{videos.filter(video => video.id !== id).map(video =>
-            <button key={video.id} onClick={() => start(video.id)}>
-                <span>{thumbnail(video)}</span><strong>{video.title}</strong><Play size={13} />
-            </button>)}</div>
+        <div className="kd-video-body custom-scroll" key={tab} ref={body}>
+            {tab==='For You' && <>
+                <div className="kd-player">
+                    {playing ? <div className="kd-frame" ref={frame} /> :
+                        <button key={id} onClick={()=>start(id)} aria-label={'Play '+current.title}>
+                            {thumbnail(current)}<i><Play fill="currentColor" size={22}/></i>
+                        </button>}
+                    {failed && <a href={'https://www.youtube.com/watch?v='+id} target="_blank" rel="noopener noreferrer">Watch on YouTube <ExternalLink size={16}/></a>}
+                </div>
+                <div className="kd-video-title">
+                    <div><small>{label}</small><h3>{current.title}</h3></div>
+                    <button aria-label={bookmarked?'Remove from saved':'Save for later'} title={bookmarked?'Remove from saved':'Save for later'}
+                        aria-pressed={bookmarked} onClick={bookmark}><Bookmark size={16} fill={bookmarked?'currentColor':'none'}/></button>
+                    <button aria-label="Open lesson in Explore" title="Open lesson in Explore" onClick={()=>onExplore({lesson:current,course})}><Expand size={16}/></button>
+                </div>
+                {temporary && <small role="status">Changes last for this visit only.</small>}
+                <div className="kd-playlist">{next.map(video =>
+                    <button key={video.id} onClick={()=>start(video.id)}>
+                        <span>{thumbnail(video)}</span><strong>{video.title}</strong><Play size={13}/>
+                    </button>)}</div>
+            </>}
+            {tab==='Playlists' && catalog.map(playlist)}
+            {tab==='Discover' && <>
+                <button className="kd-daily" onClick={()=>onExplore({challenge:true})}>
+                    <ScanEye size={23}/><span><strong>Daily challenge</strong><small>Test your observation skills</small></span><ChevronRight size={16}/>
+                </button>
+                {[...hindiPicks,...picks].map(lesson=><button className="kd-pick" key={lesson.id} onClick={()=>onExplore({lesson})}>
+                    <span className="kd-cover"><Preview video={lesson}/></span>
+                    <span className="kd-caption"><small>{lesson.language==='hi'?'हिंदी':'English'} · {lesson.topic}</small>
+                        <strong>{lesson.title}</strong><small>{lesson.author}</small></span>
+                    <Play size={13}/>
+                </button>)}
+            </>}
+        </div>
+        <button className="kd-all-videos" onClick={()=>onExplore()}>Explore all videos <ArrowRight size={15}/></button>
     </section>;
 }

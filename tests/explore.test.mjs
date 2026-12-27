@@ -118,22 +118,8 @@ test('Channel sync paginates, caches, keeps course links, omits private videos a
 });
 
 test('Students can bookmark, resume and complete a lesson, then play the timed daily challenge',async t=>{
-    const {window,document}=parseHTML('<html><body><main></main></body></html>');
-    window.location={origin:'http://localhost'};
-    window.HTMLElement.prototype.scrollTo=()=>{};
-    const originals={window:globalThis.window,document:globalThis.document,IS_REACT_ACT_ENVIRONMENT:globalThis.IS_REACT_ACT_ENVIRONMENT};
-    Object.assign(globalThis,{window,document,IS_REACT_ACT_ENVIRONMENT:true});
-    const {createRoot}=await import('react-dom/client');
-    const root=createRoot(document.querySelector('main'));
-    t.after(async()=>{
-        await React.act(async()=>root.unmount());
-        Object.assign(globalThis,originals);
-    });
+    const {window,document,root,context,stored,click,byText}=await setup(t);
     let now=0,tick,options;
-    const stored=new Map();
-    const context={window,document,AbortController,clearTimeout,clearInterval,
-        requestAnimationFrame:fn=>fn(),fetch:async()=>Response.json({source:'snapshot'}),
-        localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)}};
     const timed=load('components/apps/ExploreScene.tsx',{},{
         Date:{now:()=>now},setInterval:fn=>{tick=fn;return 1;},clearInterval:()=>{},
     });
@@ -145,12 +131,6 @@ test('Students can bookmark, resume and complete a lesson, then play the timed d
         destroy(){}
     }})};
     const Library=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':timed,'./MediaPanel':mockMedia},context).default;
-    const click=async selector=>React.act(async()=>{
-        const node=typeof selector==='string'?document.querySelector(selector):selector;
-        assert.ok(node,'missing '+selector);
-        node.dispatchEvent(new window.Event('click',{bubbles:true,cancelable:true}));
-    });
-    const byText=text=>Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===text);
     await React.act(async()=>root.render(React.createElement(Library,{uid:'tester',initial:'',videos:[courses[0].items[0]]})));
     await click(byText('हिंदी में देखें'));
     assert.equal(options.videoId,'R03jKvxzJYw');
@@ -189,4 +169,89 @@ test('Students can bookmark, resume and complete a lesson, then play the timed d
     for(const answer of [String(data.balloons),data.flag?'Red':'Yellow',String(data.birds),data.moon?'Crescent':'Circle',data.sail?'White':'Red'])await click(byText(answer));
     assert.equal(document.querySelector('.kx-game h2').textContent,'100 / 100');
     assert.equal(Object.values(JSON.parse(stored.get('knobly-explore-v1:tester')).scores)[0],100);
+});
+
+
+async function setup(t){
+    const {window,document}=parseHTML('<html><body><main></main></body></html>');
+    window.location={origin:'http://localhost'};
+    window.HTMLElement.prototype.scrollTo=()=>{};
+    const originals={window:globalThis.window,document:globalThis.document,IS_REACT_ACT_ENVIRONMENT:globalThis.IS_REACT_ACT_ENVIRONMENT};
+    Object.assign(globalThis,{window,document,IS_REACT_ACT_ENVIRONMENT:true});
+    const {createRoot}=await import('react-dom/client');
+    const root=createRoot(document.querySelector('main'));
+    t.after(async()=>{
+        await React.act(async()=>root.unmount());
+        Object.assign(globalThis,originals);
+    });
+    const stored=new Map();
+    const context={window,document,AbortController,clearTimeout,clearInterval,
+        requestAnimationFrame:fn=>fn(),fetch:async()=>Response.json({source:'snapshot'}),
+        localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)}};
+    const click=async selector=>React.act(async()=>{
+        const node=typeof selector==='string'?document.querySelector(selector):selector;
+        assert.ok(node,'missing '+selector);
+        node.dispatchEvent(new window.Event('click',{bubbles:true,cancelable:true}));
+    });
+    const byText=text=>Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===text);
+    return {window,document,root,context,stored,click,byText};
+}
+
+test('Home opens the selected playlist, Hindi picks and daily challenge in Explore',async t=>{
+    const {document,root,context,stored,click,byText}=await setup(t);
+    const {VideoPanel}=load('components/apps/MediaPanel.tsx',{'@/lib/explore':lib},context);
+    const course=courses[2], video=course.items[1];
+    const key='knobly-explore-v1:tester';
+    stored.set(key,JSON.stringify({done:[course.items[0].id],scores:{today:100}}));
+    let launch;
+    const props={uid:'tester',videos:[courses[0].items[0]],recent:['JavaScript'],onExplore:target=>{launch=target;}};
+    await React.act(async()=>root.render(React.createElement(VideoPanel,props)));
+    assert.equal(document.querySelector('.kd-video-title h3').textContent,video.title);
+    await click('[aria-label="Save for later"]');
+    assert.deepEqual(JSON.parse(stored.get(key)).saved,[video.id]);
+    assert.equal(JSON.parse(stored.get(key)).scores.today,100);
+    await click(byText('Playlists'));
+    assert.equal(document.querySelectorAll('.kd-pick').length,courses.length);
+    assert.equal(document.querySelectorAll('.kd-caption progress')[2].getAttribute('value'),'1');
+    await click(document.querySelectorAll('.kd-pick')[2]);
+    assert.equal(launch.course.id,course.id);
+    assert.equal(launch.lesson.id,video.id);
+    await click(byText('Discover'));
+    assert.match(document.querySelector('.kd-pick').textContent,/हिंदी/);
+    await click('.kd-pick');
+    assert.equal(launch.lesson.id,lib.hindiPicks[0].id);
+    await click('.kd-daily');
+    assert.ok(launch.challenge);
+    await click('.kd-all-videos');
+    assert.equal(launch,undefined);
+    assert.equal(stored.has('knobly-explore-v1:guest'),false);
+});
+
+test('Home resumes outside the featured list and hands off the final player time to Explore',async t=>{
+    const {window,document,root,context,stored,click}=await setup(t);
+    const lesson=lib.hindiPicks[0];
+    const key='knobly-videos-v1:tester';
+    stored.set(key,JSON.stringify({last:lesson.id,positions:{[lesson.id]:{time:55,duration:120}}}));
+    let config,destroyed=0;
+    window.YT={Player:class {
+        constructor(target,options){config=options;}
+        getDuration(){return 120}
+        getCurrentTime(){return 72}
+        getPlayerState(){return 2}
+        destroy(){destroyed++}
+    }};
+    const media=load('components/apps/MediaPanel.tsx',{'@/lib/explore':lib},context);
+    const Library=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':media},context).default;
+    const props={uid:'tester',videos:[courses[0].items[0]]};
+    const onExplore=launch=>root.render(React.createElement(Library,{...props,launch,initial:''}));
+    await React.act(async()=>root.render(React.createElement(media.VideoPanel,{...props,onExplore})));
+    assert.match(document.querySelector('.kd-video-title').textContent,/Continue watching · 0:55/);
+    assert.equal(config,undefined);
+    await click('.kd-player button');
+    assert.equal(config.playerVars.start,55);
+    await click('[aria-label="Open lesson in Explore"]');
+    assert.equal(destroyed,1);
+    assert.equal(config.videoId,lesson.id);
+    assert.equal(config.playerVars.start,72);
+    assert.equal(document.querySelectorAll('.kx-queue button').length,lib.hindiPicks.length);
 });
