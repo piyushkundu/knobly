@@ -269,7 +269,7 @@ export function VideoPanel({ videos, uid, recent=[], onExplore }:PanelProps) {
                 </button>
                 {[...hindiPicks,...picks].map(lesson=><button className="kd-pick" key={lesson.id} onClick={()=>onExplore({lesson})}>
                     <span className="kd-cover"><Preview video={lesson}/></span>
-                    <span className="kd-caption"><small>{lesson.language==='hi'?'हिंदी':'English'} · {lesson.topic}</small>
+                    <span className="kd-caption"><small>{lesson.language==='hi'?'हिंदी':'English'} · {lesson.topic}{lesson.minutes && ' · '+lesson.minutes+' min'}</small>
                         <strong>{lesson.title}</strong><small>{lesson.author}</small></span>
                     <Play size={13}/>
                 </button>)}

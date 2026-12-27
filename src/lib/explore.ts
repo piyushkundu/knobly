@@ -1,4 +1,4 @@
-export type Lesson = { id:string; title:string; minutes?:number; author?:string; topic?:string; language?:'hi'; keywords?:string; prompt?:string; hindi?:string };
+export type Lesson = { id:string; title:string; minutes?:number; author?:string; topic?:string; language?:'hi'|'en'; keywords?:string; prompt?:string; hindi?:string };
 export type Course = {
     id:string; name:string; label:string; cover?:string; notes:string; practice:string; items:Lesson[];
     quiz?:[string,string,string,string,number]; hindi?:string;
@@ -101,29 +101,81 @@ rjsExLKPJk8 8 Faster HTML with Emmet in VS Code`)},
 
 // Spoken Hindi lessons are separate from the Hindi study tips on English videos.
 export const hindiPicks:Lesson[]=[
-    {id:'R03jKvxzJYw',title:'Notice The World Like Never Before',author:'Him-eesh Madaan',topic:'Observation',language:'hi',
+    {id:'R03jKvxzJYw',title:'Notice The World Like Never Before',author:'Him-eesh Madaan',topic:'Observation',language:'hi',minutes:30,
         keywords:'दुनिया को गौर से देखना ध्यान निरीक्षण हिमेश मदान himeesh madaan notice the world like never before',
         prompt:'पहली नज़र में आपने क्या देखा? वीडियो रोककर लिखें। अब दोबारा देखें और एक ऐसी चीज़ खोजें जो पहले छूट गई थी।'},
-    {id:'Z9Npl7V2eqY',title:'The Social Dilemma explained - How tech giants are using users to make profit? #UPSC #IAS',author:'StudyIQ IAS',topic:'Mind',language:'hi',
+    {id:'Z9Npl7V2eqY',title:'The Social Dilemma explained - How tech giants are using users to make profit? #UPSC #IAS',author:'StudyIQ IAS',topic:'Mind',language:'hi',minutes:24,
         keywords:'social media technology attention सोशल मीडिया द सोशल डिलेमा स्टडी आईक्यू टेक कंपनियाँ मुनाफा',
         prompt:'किसी एक सोशल मीडिया ऐप का उदाहरण लें। कौन-सा फीचर आपको बार-बार ऐप खोलने के लिए प्रेरित करता है? इससे कंपनी को क्या फायदा हो सकता है?'},
-    {id:'Lu9BDYBUQrk',title:'2027 Will Be Brutal. You Need To Be Ready!',author:'Dhruv Rathee',topic:'World',language:'hi',
+    {id:'Lu9BDYBUQrk',title:'2027 Will Be Brutal. You Need To Be Ready!',author:'Dhruv Rathee',topic:'World',language:'hi',minutes:24,
         keywords:'ध्रुव राठी २०२७ भविष्य तैयारी बदलाव चुनौतियाँ future preparation',
         prompt:'वीडियो में 2027 के बारे में दिया गया एक अनुमान चुनें। उसके पक्ष में क्या सबूत दिए गए हैं और आप उसकी जाँच कैसे करेंगे?'},
+    {id:'j7kjxjEACek',title:'How Generative AI Works | Machine Learning to Transformers in Hindi',author:'College Wallah',topic:'World',language:'hi',minutes:35,
+        keywords:'tech technology artificial intelligence neural network ChatGPT एआई कृत्रिम बुद्धिमत्ता मशीन लर्निंग ट्रांसफॉर्मर',
+        prompt:'किसी चैटबॉट को एक अधूरा वाक्य दें। एक शब्द बदलकर फिर से पूछें। दोनों जवाबों में क्या बदला?'},
+    {id:'Kn4dK_kYUEo',title:'Basic Meditation Session | How to Meditate for Beginners',author:'Sandeep Maheshwari',topic:'Mind',language:'hi',minutes:39,
+        keywords:'mindfulness focus attention ध्यान मेडिटेशन एकाग्रता संदीप माहेश्वरी',
+        prompt:'वीडियो में बताए अभ्यास में आपका ध्यान कब भटका? उसे वापस लाने में किस बात से मदद मिली?'},
+    {id:'V2qovpaTXgs',title:'ख़तरनाक ऐप्स और डेटा ब्रोकर्स का जाल',author:'DW Documentary हिन्दी',topic:'Observation',language:'hi',minutes:52,
+        keywords:'technology privacy mobile data brokers dangerous apps permissions tracking डेटा प्राइवेसी ट्रैकिंग गोपनीयता ऐप्स',
+        prompt:'अपने फ़ोन पर किसी एक ऐप की अनुमतियाँ देखें। उसके मुख्य काम के लिए कौन-सी अनुमति ज़रूरी है और किसकी ज़रूरत समझ नहीं आती?'},
+    {id:'bJj8XEw-zCg',title:'How Social Media Destroys Your Life? | Science behind Addiction',author:'Dhruv Rathee',topic:'Observation',language:'hi',minutes:19,
+        keywords:'technology smartphones focus distraction attention social media addiction सोशल मीडिया मोबाइल की लत ध्रुव राठी फोकस',
+        prompt:'अगली बार फ़ोन उठाते समय लिखें कि आपने उसे क्यों खोला था। पाँच मिनट बाद आप किस ऐप पर थे?'},
+    {id:'EkfbogAj_eE',title:'Mindfulness Meditation | निर्देशित ध्यान',author:'Dr. Madhusudan Singh Solanki',topic:'Mind',language:'hi',minutes:22,
+        keywords:'guided meditation एकाग्रता माइंडफुलनेस ध्यान फोकस अध्ययन',
+        prompt:'पढ़ाई के बीच ब्रेक में नोटिफिकेशन बंद करके यह अभ्यास आज़माएँ। ध्यान भटकने पर आपने सबसे पहले क्या महसूस किया?'},
 ];
+
 export const picks:Lesson[]=[
-    {id:'vJG698U2Mvo',title:'Selective attention test',author:'Daniel Simons',topic:'Observation',prompt:'Watch once without pausing. What did you count, and what else did you notice?',hindi:'पहली बार बिना रोके देखें। गिनती पर ध्यान देते हुए आपने और क्या देखा?'},
-    {id:'7yDmGnA8Hw0',title:'Can you solve the bridge riddle?',author:'TED-Ed',topic:'Observation',prompt:'Pause at the puzzle. Draw the bridge and mark who is carrying the torch each time.',hindi:'पहेली पर रुकें। हर बार पुल पार करने के बाद मशाल किस तरफ है, यह लिखें।'},
-    {id:'ZC98ZK6Ivug',title:'Can you solve this SAT question?',author:'Veritasium',topic:'Observation',prompt:'Sketch your first answer before you hear the explanation. Which detail changes it?',hindi:'समझने से पहले अपना अनुमान बनाकर देखें। किस बारीकी से उत्तर बदलता है?'},
-    {id:'PB2OegI6wvI',title:'How reliable is your memory?',author:'Elizabeth Loftus · TED',topic:'Mind',prompt:'Which parts of a memory did you observe, and which did you hear about later?',hindi:'किसी घटना में आपने खुद क्या देखा था और बाद में क्या सुना था?'},
-    {id:'dItUGF8GdTw',title:'5 tips to improve your critical thinking',author:'TED-Ed',topic:'Mind',prompt:'Pick a claim you read today. What evidence would make you change your mind?',hindi:'आज पढ़ी गई किसी बात को चुनें। कौन सा प्रमाण आपकी राय बदल सकता है?'},
-    {id:'c0KYU2j0TM4',title:'The power of introverts',author:'Susan Cain · TED',topic:'Mind',prompt:'When do you think most clearly on your own? When does a group help?',hindi:'आप अकेले कब बेहतर सोचते हैं और समूह से कब मदद मिलती है?'},
-    {id:'KJboCFa4iVQ',title:'The genius of Leonardo da Vinci',author:'CBS Sunday Morning',topic:'Great minds',prompt:'Sketch a familiar object twice. Add five details you missed the first time.',hindi:'एक चीज़ का चित्र दो बार बनाइए। दूसरी बार पाँच नई बारीकियाँ जोड़िए।'},
-    {id:'h8GqaAp3cGs',title:'Einstein’s twin paradox explained',author:'Amber Stuver · TED-Ed',topic:'Great minds',prompt:'Draw a timeline for each twin. Mark where their journeys differ.',hindi:'दोनों जुड़वाँ की अलग समयरेखा बनाएँ। उनकी यात्रा कहाँ बदलती है?'},
-    {id:'iG9CE55wbtY',title:'Do schools kill creativity?',author:'Ken Robinson · TED',topic:'Great minds',prompt:'How could you teach your last lesson using a completely different medium?',hindi:'अपना पिछला पाठ किसी दूसरे माध्यम से कैसे सिखाएँगे?'},
-    {id:'MFzDaBzBlL0',title:'The backwards brain bicycle',author:'Smarter Every Day',topic:'World',prompt:'Try writing your name with your other hand. What changes?',hindi:'दूसरे हाथ से अपना नाम लिखने की कोशिश करें। क्या बदला?'},
-    {id:'WUvTyaaNkzM',title:'The essence of calculus',author:'3Blue1Brown',topic:'World',prompt:'Sketch a curved shape. How could small rectangles help you estimate its area?',hindi:'एक वक्र आकृति बनाकर छोटे आयतों की मदद से क्षेत्रफल का अनुमान लगाएँ।'},
-    {id:'I7wfDenj6CQ',title:'How does your brain respond to pain?',author:'Karen D. Davis · TED-Ed',topic:'World',prompt:'After watching, draw the path of a signal in your own words.',hindi:'वीडियो देखकर संकेत किस रास्ते से जाता है, उसका चित्र बनाएँ।'},
+    {id:'UQzvNIIMayo',title:'How to Tame Your Wandering Mind',author:'Amishi Jha · TED',topic:'Observation',language:'en',minutes:18,
+        keywords:'attention neuroscience mindfulness meditation focus distraction ध्यान एकाग्रता',
+        prompt:'When you lose track of a paragraph, what is the first sign? Try noticing it while reading code.',
+        hindi:'कोड पढ़ते समय ध्यान भटकने का पहला संकेत क्या होता है?'},
+    {id:'zjkBMFhNj_g',title:'Intro to Large Language Models',author:'Andrej Karpathy',topic:'Great minds',language:'en',minutes:60,
+        keywords:'AI artificial intelligence LLM training neural networks ChatGPT technology एआई भाषा मॉडल',
+        prompt:'Sketch the difference between training a model and using it to answer a question.',
+        hindi:'मॉडल को सिखाने और उससे जवाब लेने के बीच का अंतर चित्र बनाकर समझाएँ।'},
+    {id:'3nwwKbM_vJc',title:'Mindfulness with Jon Kabat-Zinn',author:'Google',topic:'Mind',language:'en',minutes:72,
+        keywords:'meditation focus attention guided practice mindfulness at work ध्यान मेडिटेशन फोकस',
+        prompt:'During the guided practice, notice the urge to check a screen. What brought your attention back?',
+        hindi:'अभ्यास के दौरान स्क्रीन देखने की इच्छा कब हुई? ध्यान वापस कैसे आया?'},
+    {id:'_Pqfjer8-O4',title:'How Do Transistors Build into a CPU?',author:'Branch Education',topic:'World',language:'en',minutes:27,
+        keywords:'technology computer hardware electronics logic gates processors chips कंप्यूटर प्रोसेसर सीपीयू',
+        prompt:'Trace the path from a transistor to a logic gate. How do gates work together to add two bits?',
+        hindi:'ट्रांजिस्टर से लॉजिक गेट तक का चित्र बनाएँ। दो बिट जोड़ने में गेट कैसे काम करते हैं?'},
+    {id:'C74amJRp730',title:'How a Handful of Tech Companies Control Billions of Minds Every Day',author:'Tristan Harris · TED',topic:'Observation',language:'en',minutes:17,
+        keywords:'technology attention social media design notifications algorithms सोशल मीडिया नोटिफिकेशन',
+        prompt:'Choose one app. What does its design encourage you to do after finishing a video?',
+        hindi:'वीडियो खत्म होने के बाद ऐप आपको आगे क्या करने के लिए प्रेरित करता है?'},
+    {id:'1D9iWyXKqic',title:'Train Your Focus in 12 Minutes',author:'Jim Kwik & Amishi Jha',topic:'Mind',language:'en',minutes:25,
+        keywords:'mindfulness meditation attention brain concentration memory focus ध्यान याददाश्त एकाग्रता',
+        prompt:'Pick one attention exercise from the interview. How could you use it before a programming session?',
+        hindi:'इंटरव्यू से एक अभ्यास चुनें। कोडिंग शुरू करने से पहले इसे कैसे आज़माएँगे?'},
+    {id:'eMlx5fFNoYc',title:'Attention in Transformers, Step by Step',author:'3Blue1Brown',topic:'World',language:'en',minutes:26,
+        keywords:'AI technology neural networks deep learning GPT language models एआई ट्रांसफॉर्मर',
+        prompt:'Use the word “bank” in two different sentences. Which nearby words help a model infer its meaning?',
+        hindi:'दो वाक्यों में “कल” लिखें। कौन-से शब्द बताते हैं कि बात बीते दिन की है या आने वाले दिन की?'},
+    {id:'WXuK6gekU1Y',title:'AlphaGo | The Movie',author:'Google DeepMind',topic:'Great minds',language:'en',minutes:90,
+        keywords:'AI artificial intelligence reinforcement learning Lee Sedol games technology एआई रणनीति',
+        prompt:'Choose a surprising move. How did the experts interpret it at first, and what changed later?',
+        hindi:'कोई चौंकाने वाली चाल चुनें। उसे लेकर विशेषज्ञों की राय कैसे बदली?'},
+    {id:'IZpczNS-ky0',title:'Deep Work | How to Focus and Resist Distractions',author:'Cal Newport · The Inforium',topic:'Mind',language:'en',minutes:65,
+        keywords:'programming attention productivity digital distraction concentration coding फोकस पढ़ाई एकाग्रता',
+        prompt:'Plan one uninterrupted coding session. What will you finish, and which interruptions will you remove?',
+        hindi:'कोडिंग के लिए एक काम तय करें और लिखें कि इस दौरान कौन-सी रुकावटें दूर करेंगे।'},
+    {id:'TqLK5bLGnyY',title:'The AI Dilemma',author:'Center for Humane Technology',topic:'Observation',language:'en',minutes:42,
+        keywords:'technology generative AI ethics risks artificial intelligence Tristan Harris Aza Raskin एआई जोखिम',
+        prompt:'Pick one AI risk discussed in the talk. What evidence would help you distinguish a demonstration from a prediction?',
+        hindi:'वीडियो में एआई से जुड़ा एक जोखिम चुनें। कौन-सी बात प्रयोग में दिखाई गई और कौन-सी भविष्यवाणी है?'},
+    {id:'d95J8yzvjbQ',title:'The Thinking Game | Inside Google DeepMind',author:'Google DeepMind',topic:'Great minds',language:'en',minutes:84,
+        keywords:'technology AI artificial intelligence science Demis Hassabis research एआई वैज्ञानिक',
+        prompt:'Find a point where an experiment failed. What did the research team change before trying again?',
+        hindi:'जब कोई प्रयोग असफल हुआ, तो टीम ने अगली कोशिश से पहले क्या बदला?'},
+    {id:'Le122vas9aM',title:'AI Supremacy | The Race Between China, the USA and Europe',author:'DW Documentary',topic:'World',language:'en',minutes:89,
+        keywords:'artificial intelligence technology global AI development data एआई तकनीक दुनिया',
+        prompt:'Compare two approaches to building AI. What role do data, computing power and public policy play?',
+        hindi:'दो देशों में एआई के विकास की तुलना करें। डेटा, कंप्यूटिंग क्षमता और नीतियों की क्या भूमिका है?'},
 ];
 
 export type Point={time:number;duration:number};
@@ -165,7 +217,7 @@ export function findLessons(lessons:Lesson[],term:string){
     const seen=new Set<string>();
     const words=term.toLowerCase().trim().split(/\s+/);
     return lessons.filter(item=>{
-        const text=[item.title,item.topic,item.author,item.keywords,item.language==='hi'?'Hindi हिंदी हिन्दी':''].join(' ').toLowerCase();
+        const text=[item.title,item.topic,item.author,item.keywords,item.language==='hi'?'Hindi हिंदी हिन्दी':item.language==='en'?'English अंग्रेजी अंग्रेज़ी':''].join(' ').toLowerCase();
         if(seen.has(item.id)||!words.every(word=>text.includes(word)))return false;
         seen.add(item.id);return true;
     });
