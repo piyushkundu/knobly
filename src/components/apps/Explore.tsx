@@ -2,7 +2,7 @@
 
 import LoadingView from '@/components/layout/LoadingView';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Bookmark,BookOpen,ChevronLeft,ChevronRight,CircleCheck,Check,Compass,ExternalLink,GraduationCap,Languages,ListVideo,Maximize2,Minimize2,NotebookPen,Play,Search,SkipForward,Sparkles,Timer,Trash2,Youtube} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Bookmark,BookOpen,ChevronDown,ChevronLeft,ChevronRight,CircleCheck,Check,Compass,ExternalLink,GraduationCap,Languages,ListVideo,Maximize2,Minimize2,NotebookPen,Play,Search,SkipForward,Sparkles,Timer,Trash2,Youtube} from 'lucide-react';
 import {channelUrl,courses,latestCourses,type ExploreLaunch,findLessons,finished,freshJournal,hindiPicks,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
 import {playerAPI,type Player} from './MediaPanel';
 import {Challenge,Valley} from './ExploreScene';
@@ -55,6 +55,7 @@ export default function Explore({uid,initial,videos,launch,animate=false}:{anima
     const [notice,warn]=useState('');
     const [tab,setTab]=useState<Tab>('For you');
     const [query,search]=useState('');
+    const [expanded,expand]=useState(false);
     const [game,challenge]=useState(!!launch && 'challenge' in launch);
     const [restored,restore]=useState(false);
     const [today,setToday]=useState(dayNumber);
@@ -106,6 +107,7 @@ export default function Explore({uid,initial,videos,launch,animate=false}:{anima
     const saved=journal.saved.map(byId).filter((v):v is Lesson=>!!v);
     const watching=[...all].filter(l=>progress.positions[l.id]?.time&&!done(l.id)).sort((a,b)=>Number(b.id===progress.last)-Number(a.id===progress.last));
     function change(next:Tab){
+        expand(false);
         setTab(next);
         search('');
         scroller.current?.scrollTo(0,0);
@@ -120,6 +122,7 @@ export default function Explore({uid,initial,videos,launch,animate=false}:{anima
         }
     }
     function enter(){
+        expand(false);
         if(!choice&&!game)returnTo.current=scroller.current?.scrollTop||0;
         scroller.current?.scrollTo(0,0);
     }
@@ -190,10 +193,15 @@ export default function Explore({uid,initial,videos,launch,animate=false}:{anima
             bookmark={bookmark(choice.lesson)} wide={wide} theatre={()=>theatre(!wide)}/>:
         <>
             <div className="kx-tools">
-                <nav aria-label="Video categories">{tabs.map(name=><button key={name} aria-pressed={!term&&tab===name} onClick={()=>change(name)}>
+                <nav aria-label="Video categories" id="kx-categories" data-expanded={expanded}>{tabs.map(name=><button key={name} aria-pressed={!term&&tab===name} onClick={()=>change(name)}>
                     {name==='Saved'&&<Bookmark size={15}/>}{name}{name==='Saved'&&saved.length?' '+saved.length:''}
                 </button>)}</nav>
-                <label><Search size={17}/><input type="search" value={query} onChange={e=>{search(e.target.value);scroller.current?.scrollTo(0,0);}} placeholder="Search videos" aria-label="Search videos"/></label>
+                <button className="kx-more" aria-label={expanded?'Show fewer video categories':'Show all video categories'}
+                    aria-controls="kx-categories" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+                    <ChevronDown size={18}/>
+                </button>
+                <label><Search size={17}/><input type="search" enterKeyHint="search" onFocus={()=>expand(false)}
+                    onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)e.currentTarget.blur();}} value={query} onChange={e=>{search(e.target.value);scroller.current?.scrollTo(0,0);}} placeholder="Search videos" aria-label="Search videos"/></label>
             </div>
             <div className="kx-results" key={term?'search':tab}>
             {term?<>{!!lists.length&&<Shelf title="Matching playlists">{lists.map(courseCard)}</Shelf>}

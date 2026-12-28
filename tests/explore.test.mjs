@@ -321,3 +321,19 @@ test('Loading placeholders announce one label and keep decorative shapes out of 
     if(kind==='videos')assert.equal(status.querySelectorAll('.kl-media').length,8);
   }
 });
+
+test('expanded video categories close after picking a topic and keep that filter active',async t=>{
+    const {document,root,context,click,byText}=await setup(t);
+    const Library=load('components/apps/Explore.tsx',{'@/components/layout/LoadingView':loading,'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':{}},context).default;
+    await React.act(async()=>root.render(React.createElement(Library,{initial:'',videos:[]})));
+    const toggle=document.querySelector('.kx-more');
+    const nav=document.getElementById(toggle.getAttribute('aria-controls'));
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    await click(toggle);
+    assert.equal(nav.dataset.expanded,'true');
+    await click(byText('Great minds'));
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(byText('Great minds').getAttribute('aria-pressed'),'true');
+    await click(byText('हिंदी'));
+    assert.equal(document.querySelectorAll('.kx-shelf article').length,lib.hindiPicks.length);
+});

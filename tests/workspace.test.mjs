@@ -9,13 +9,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as icons from 'lucide-react';
 import {parseHTML} from 'linkedom';
 
-function load(file, deps = {}) {
+function load(file, deps = {}, globals = {}) {
     const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
     const code = ts.transpileModule(source, {compilerOptions: {
         module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022,
     }}).outputText;
     const exports = {};
-    vm.runInNewContext(code, { exports, require: key => ({ react: React, 'lucide-react': icons,
+    vm.runInNewContext(code, { ...globals, exports, require: key => ({ react: React, 'lucide-react': icons,
         'react/jsx-runtime': jsx, ...deps })[key] });
     return exports;
 }
@@ -346,4 +346,37 @@ test('keyboard guide separates each key and shows alternatives when single keys 
     assert.deepEqual(keys(panel(true)),['K','S','H','M','Esc','Tab','Shift','Tab','Enter']);
     assert.deepEqual(keys(panel(false)),['Ctrl','K','Ctrl','Comma','Shift','F10','Esc','Tab','Shift','Tab','Enter']);
     assert.equal(panel(false).querySelector('[role=switch]').getAttribute('aria-checked'),'false');
+});
+
+test('All settings restores the category button instead of opening mobile search',async t=>{
+    const {window,document}=parseHTML('<html><body><main></main></body></html>');
+    const original={window:globalThis.window,document:globalThis.document,IS_REACT_ACT_ENVIRONMENT:globalThis.IS_REACT_ACT_ENVIRONMENT};
+    Object.assign(globalThis,{window,document,IS_REACT_ACT_ENVIRONMENT:true});
+    const {createRoot}=await import('react-dom/client');
+    const root=createRoot(document.querySelector('main'));
+    t.after(async()=>{
+        await React.act(async()=>root.unmount());
+        Object.assign(globalThis,original);
+    });
+    const settings=load('lib/workspace-settings.ts');
+    const {default:Settings}=load('components/apps/Settings.tsx',{
+        '../../app/settings.css':{}, '../../../package.json':{default:{version:'1'}},
+        '@/lib/workspace-settings':settings, '@/lib/study-activity':{},
+        './LauncherControls':{}, './StudyExperience':{}, './AppCard':{},
+    },{requestAnimationFrame:fn=>fn(),clearTimeout});
+    function Page(){
+        const [active,choose]=React.useState('');
+        return React.createElement(Settings,{active,choose,settings:settings.defaults});
+    }
+    await React.act(async()=>root.render(React.createElement(Page)));
+    const click=button=>React.act(async()=>button.dispatchEvent(new window.Event('click',{bubbles:true})));
+    const focused=[];
+    document.querySelector('.ks-find input').focus=()=>focused.push('search');
+    for(const name of ['My profile','Appearance']){
+        const button=document.querySelector('.ks-scroll button[aria-label="'+name+'"]');
+        button.focus=()=>focused.push(name);
+        await click(button);
+        await click(document.querySelector('.ks-back'));
+    }
+    assert.deepEqual(focused,['My profile','Appearance']);
 });

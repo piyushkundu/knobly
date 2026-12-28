@@ -21,7 +21,10 @@
 .ks-nav {min-height:0;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line);padding-right:clamp(12px,1.45vw,23px)}
 .ks-find {display:flex;align-items:center;gap:9px;flex:none;padding-inline:12px;color:var(--muted);background:var(--layer);border:1px solid var(--line);border-radius:13px}
 .ks .ks-find input {flex:1;width:100%;min-width:0;padding:0;font:inherit;font-size:var(--ks-small);color:var(--ink);background:transparent;border:none;height:43px;outline:0;box-shadow:none}
-.ks-find:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--wash)}
+.kd-shell .ks-find input:focus {outline:none}
+.ks-find input::placeholder {color:var(--muted);opacity:1}
+.ks-find:focus-within {border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.ks-find:focus-within>svg {color:var(--accent)}
 .ks-find input::-webkit-search-cancel-button {display:none}
 .ks-find button{display:grid;place-items:center;width:28px;height:32px}
 .ks-scroll,.ks-detail {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:transparent transparent}
@@ -181,6 +184,8 @@
 @media(max-width:760px){
     .kd-main>.ks {grid-template-columns:minmax(0,1fr);padding-top:10px;margin-bottom:8px}
     .ks-nav {padding:0;border:0}
+    .ks .ks-find input {font-size:16px;height:42px;appearance:none}
+    .ks-find button {width:40px;height:40px;margin-right:-10px;flex:none;border-radius:50%}
     .ks[data-open=true] .ks-nav,.ks[data-open=false] .ks-detail {display:none}
     .ks-detail {padding:0 3px 36px}
     .ks-scroll button {min-height:46px}

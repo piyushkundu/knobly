@@ -95,6 +95,7 @@ export default function Settings(p:Props) {
     const matches=findSections(query);
     const field=useRef<HTMLInputElement>(null);
     const heading=useRef<HTMLHeadingElement>(null);
+    const selectedRow=useRef<HTMLButtonElement>(null);
     const [saved,mark]=useState(false);
     const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
     useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -106,17 +107,22 @@ export default function Settings(p:Props) {
         timer.current=setTimeout(()=>mark(false),1600);
     }
     function navigate(next:string) {
+        // Capture the row before clearing active. Focusing the search field opens the mobile keyboard.
+        const previous=selectedRow.current;
         setTermsFirst(next==='terms');
         search('');choose(next==='terms'?'privacy':next);mark(false);
-        requestAnimationFrame(()=>{if(next)heading.current?.focus({preventScroll:true});else field.current?.focus();});
+        requestAnimationFrame(()=>{
+            if(next) heading.current?.focus({preventScroll:true});
+            else previous?.focus();
+        });
     }
     return <section className="ks" aria-label="Settings" data-open={!!active}>
         <nav aria-label="Settings categories" className="ks-nav">
             <div className="ks-find"><Search size={17}/><input ref={field} type="search" aria-label="Search settings"
-                placeholder="Search settings" value={query} onChange={e=>search(e.target.value)}
+                enterKeyHint="search" placeholder="Search settings" value={query} onChange={e=>search(e.target.value)}
                 onKeyDown={e=>{
                     if(e.key==='Escape')search('');
-                    if(e.key==='Enter'&&matches[0])navigate(matches[0][0]);
+                    if(e.key==='Enter'&&!e.nativeEvent.isComposing&&matches[0]){e.preventDefault();navigate(matches[0][0]);}
                 }}/>{query && <button aria-label="Clear search" onClick={()=>{search('');field.current?.focus();}}><X size={15}/></button>}</div>
             <div className="ks-scroll">
                 {matches.map(section=>{
@@ -124,7 +130,7 @@ export default function Settings(p:Props) {
                     const Icon=icons[sections.indexOf(section)];
                     return <div key={key}>
                         {!query && groupNames[key] && <h3>{groupNames[key]}</h3>}
-                        <button type="button" aria-label={label} aria-current={key===id?'page':undefined} onClick={()=>navigate(key)}>
+                        <button ref={key===id?selectedRow:null} type="button" aria-label={label} aria-current={key===id?'page':undefined} onClick={()=>navigate(key)}>
                             <Icon size={18} strokeWidth={1.8}/><span>{label}{query && <small>{desc}</small>}</span><ChevronRight size={14}/>
                         </button>
                     </div>;
