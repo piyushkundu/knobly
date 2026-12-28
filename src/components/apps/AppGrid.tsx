@@ -24,8 +24,14 @@ export default function AppGrid({ apps, favourites, activeNav, performanceMode, 
     minimal, pinned = [], arranging = false, onMove, layoutMode, smoothLayout = false }: AppGridProps) {
     const [now, setNow] = useState<number | null>(null);
     const [notice, setNotice] = useState('');
-    // Restrict layout measurements to actual moves and layout changes, not clock ticks.
-    const layoutKey = smoothLayout ? [layoutMode, arranging, ...apps.map(app => app.id)].join(':') : '';
+    // Browsing needs no layout tracking. Only measure positions while reordering.
+    const moving = performanceMode && smoothLayout && arranging;
+    const Item = moving ? motion.div : 'div';
+    const motionProps = moving ? {
+        layout: 'position' as const,
+        layoutDependency: [layoutMode, ...apps.map(app => app.id)].join(':'),
+        transition: { layout: { duration: .2, ease: 'easeOut' as const } },
+    } : {};
     const grid = useRef<HTMLDivElement>(null);
     const drag = useRef<{ from: string; target: HTMLElement | null; pointerId: number } | null>(null);
 
@@ -89,14 +95,12 @@ export default function AppGrid({ apps, favourites, activeNav, performanceMode, 
         {arranging && <div className="kd-help" role="status">
             {notice || 'Drag a handle to reorder. Use arrows to move one place. Right-click or hold an icon for more options.'}
         </div>}
-        <div ref={grid} className="kd-grid" data-editing={arranging} data-enter={performanceMode && !arranging} key={activeNav + '-grid'}>
+        <div ref={grid} className="kd-grid" data-editing={arranging}>
             {apps.map((app, index) => {
                 const age = now === null || !app.created_at ? -1 : now - new Date(app.created_at).getTime();
                 const fixed = pinned.includes(app.id);
                 const canMove = (offset: number) => !!apps[index + offset] && fixed === pinned.includes(apps[index + offset].id);
-                return <motion.div key={app.id} data-app={app.id}
-                    layout={smoothLayout ? 'position' : false} layoutDependency={layoutKey}
-                    transition={{ layout: { duration: .32, ease: [.22,.78,.22,1] } }}>
+                return <Item key={app.id} data-app={app.id} {...motionProps}>
                     <AppCard app={app} minimal={minimal} isFavourite={favourites.includes(app.id)} isNew={age >= 0 && age < 3 * 86400000}
                         activeNav={activeNav} pinned={fixed}
                         onClick={() => { if (!arranging) onAppClick(app); }}
@@ -121,7 +125,7 @@ export default function AppGrid({ apps, favourites, activeNav, performanceMode, 
                         <button aria-label={'Move ' + app.name + ' later'} disabled={!canMove(1)}
                             onClick={() => move(app.id, apps[index+1]?.id)}>→</button>
                     </div>}
-                </motion.div>;
+                </Item>;
             })}
         </div>
     </>;

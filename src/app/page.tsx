@@ -8,7 +8,7 @@ import Settings from '@/components/apps/Settings';
 import {openAppMenu} from '@/components/apps/AppCard';
 import {defaults, readSettings, settingsKey, workspaceShortcut, type Preferences} from '@/lib/workspace-settings';
 import FocusKit from '@/components/apps/FocusKit';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -162,7 +162,8 @@ export default function HomePage() {
   // ── Data ──
   const [globalApps, setGlobalApps] = useState<KnoblyApp[]>([]);
   const [guestFavourites, setFavourites] = useState<string[]>([]);
-  const favourites = user ? student.favourites || [] : guestFavourites;
+  const favourites = useMemo(() => user ? student.favourites || [] : guestFavourites,
+    [user, student.favourites, guestFavourites]);
   const [hiddenApps, setHiddenApps] = useState<string[]>([]);
   const [recentApps, setRecentApps] = useState<KnoblyApp[]>([]);
   // ── Clock ──
@@ -503,38 +504,33 @@ export default function HomePage() {
     return () => { mounted = false; };
   }, []);
   // ── Derived: all apps merged ──
-  const allApps = Object.fromEntries(Object.entries(BASE_APPS).map(([key, apps]) => [key, [...apps]]));
-  globalApps.forEach((app) => {
-    const cat = app.category || 'Main';
-    if (!allApps[cat]) allApps[cat] = [];
-    if (!allApps[cat].some((a) => a.id === app.id)) allApps[cat].push(app);
-  });
-  const allAppsList = Object.values(allApps).flat();
-  const catalogue = Array.from(new Map([...allAppsList, ...IT_TOOLS_CHAPTERS, ...WEB_DESIGN_CHAPTERS]
-    .filter(app => app.link).map(app => [app.id, app])).values());
-  const hiddenAppsSet = new Set(hiddenApps);
-  const filteredApps = (() => {
-    const q = searchQuery.trim().toLowerCase();
-    const matches = (app: KnoblyApp) =>
-      [app.name, app.type, app.id, app.link].some(value => value?.toLowerCase().includes(q));
-    const filterVisible = (list: KnoblyApp[]) => list.filter((a) => !hiddenAppsSet.has(a.id));
-    if (activeNav === 'apps') {
-      const base = appsFilter === 'hidden'
-        ? catalogue.filter(a => hiddenAppsSet.has(a.id))
-        : filterVisible(q ? catalogue : allAppsList);
-      return q ? base.filter(matches) : base;
+  const { allApps, allAppsList, catalogue } = useMemo(() => {
+    const allApps = Object.fromEntries(Object.entries(BASE_APPS).map(([key, apps]) => [key, [...apps]]));
+    globalApps.forEach((app) => {
+      const cat = app.category || 'Main';
+      if (!allApps[cat]) allApps[cat] = [];
+      if (!allApps[cat].some((a) => a.id === app.id)) allApps[cat].push(app);
+    });
+    const allAppsList = Object.values(allApps).flat();
+    const catalogue = Array.from(new Map([...allAppsList, ...IT_TOOLS_CHAPTERS, ...WEB_DESIGN_CHAPTERS]
+      .filter(app => app.link).map(app => [app.id, app])).values());
+    return { allApps, allAppsList, catalogue };
+  }, [globalApps]);
+  const hiddenAppsSet = useMemo(() => new Set(hiddenApps), [hiddenApps]);
+  const visible = useMemo(() => catalogue.filter(app => !hiddenAppsSet.has(app.id)), [catalogue, hiddenAppsSet]);
+
+  // Cache the ordered lists, not hidden copies of the grids or their timers.
+  const homeLists = useMemo(() => {
+    const lists = new Map<string, KnoblyApp[]>();
+    for (const tab of TABS) {
+      const items = tab === 'Favourites'
+        ? visible.filter(app => favourites.includes(app.id))
+        : visible.filter(app => (groups[app.id] ? groups[app.id] === tab : allApps[tab]?.includes(app))
+          || (tab === 'Main' && prefs.pinned.includes(app.id)));
+      lists.set(tab, orderApps(items, prefs, tab, alphabetical));
     }
-    if (q) return filterVisible(catalogue).filter(matches);
-    if (activeTab === 'Favourites') {
-      return filterVisible(catalogue.filter((a) => favourites.includes(a.id)));
-    }
-    const list = catalogue.filter(app => groups[app.id] ? groups[app.id] === activeTab : allApps[activeTab]?.includes(app));
-    if (activeTab === 'Main') {
-      const extras = catalogue.filter(app => prefs.pinned.includes(app.id) && !list.includes(app));
-      return filterVisible([...list, ...extras]);
-    }
-    return filterVisible(list);
-  })();
+    return lists;
+  }, [allApps, visible, groups, favourites, prefs, alphabetical]);
   // ── Actions ──
   const handleAppClick = (app: KnoblyApp) => {
     if(app.id==='youtube'){go('youtube');return;}
@@ -665,7 +661,6 @@ export default function HomePage() {
     setAppsFilter('all');
   }
   const auth = () => { if (user) void logout(); else setShowLoginModal(true); };
-  const visible = catalogue.filter(app => !hiddenAppsSet.has(app.id));
   const recent = recentApps.map(app => visible.find(a => a.id === app.id)
     || (app.id?.startsWith('/') && studyLinks.some(([, path]) => path === app.id)
       ? { ...app, link: app.id, name: studyLinks.find(([, path]) => path === app.id)![0] } : undefined))
@@ -673,7 +668,19 @@ export default function HomePage() {
   const home = activeNav === 'home' && !showITToolsChapters && !showWebDesignChapters;
   const scope = showITToolsChapters ? 'it' : showWebDesignChapters ? 'web' : activeNav === 'apps' ? 'apps' : activeTab;
   const source = showITToolsChapters ? IT_TOOLS_CHAPTERS : showWebDesignChapters ? WEB_DESIGN_CHAPTERS : null;
-  const cards = orderApps(source ? source.filter(app => !hiddenAppsSet.has(app.id)) : filteredApps, prefs, scope, alphabetical);
+  const cards = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!source && activeNav !== 'apps' && !q) return homeLists.get(activeTab) ?? [];
+    const items = source
+      ? source.filter(app => !hiddenAppsSet.has(app.id))
+      : activeNav === 'apps' && appsFilter === 'hidden'
+        ? catalogue.filter(app => hiddenAppsSet.has(app.id))
+        : q ? visible : allAppsList.filter(app => !hiddenAppsSet.has(app.id));
+    const matches = q && !source ? items.filter(app =>
+      [app.name, app.type, app.id, app.link].some(value => value?.toLowerCase().includes(q))) : items;
+    return orderApps(matches, prefs, scope, alphabetical);
+  }, [searchQuery, source, activeNav, homeLists, activeTab, appsFilter, catalogue, hiddenAppsSet,
+    visible, allAppsList, prefs, scope, alphabetical]);
   const favCount = visible.filter(app => favourites.includes(app.id)).length;
   const editable = !(activeNav === 'apps' && appsFilter === 'hidden') && !searchQuery && cards.length > 0;
   const savePrefs = (next: LauncherPrefs) => {
@@ -975,7 +982,7 @@ export default function HomePage() {
             key={`nav-${activeNav}`}
             initial={animate ? { y: lite ? 0 : 9, opacity: .65 } : false}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: animate ? (lite ? .14 : .28) : 0, ease: [.2,.8,.25,1] }}
+            transition={{ duration: animate ? (lite ? .15 : .2) : 0, ease: [.2,.8,.25,1] }}
             className="kd-content"
           >
             {home && !focus && <div className="kd-compact-weather">{weather}</div>}
@@ -986,7 +993,7 @@ export default function HomePage() {
                     onClick={() => { setActiveTab(tab); setArranging(false); setShowITToolsChapters(false); setShowWebDesignChapters(false); }}>
                     {activeTab === tab && <motion.span aria-hidden="true" className="kd-pill"
                       layoutId={animate ? 'launcher-active-category' : undefined}
-                      transition={{ type: 'spring', stiffness: 370, damping: 34, mass: .82 }} />}
+                      transition={{ duration: lite ? .15 : .2, ease: [.2,.8,.25,1] }} />}
                     <span><CategoryIcon name={tab} />{tab === 'OLevel' ? 'O Level' : tab}
                       {tab === 'Favourites' && <b className="kd-count" key={favCount}>{favCount}</b>}</span>
                   </button>)}
@@ -1014,7 +1021,7 @@ export default function HomePage() {
                   key="it-tools-chapters"
                   initial={animate ? { opacity: .5, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{ duration: animate ? .2 : 0 }}
                 >
                   {/* Back header */}
                   <div className="flex items-center gap-3 mb-4 px-1">
@@ -1047,7 +1054,7 @@ export default function HomePage() {
                   key="web-design-chapters"
                   initial={animate ? { opacity: .5, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{ duration: animate ? .2 : 0 }}
                 >
                   {/* Back header */}
                   <div className="flex items-center gap-3 mb-4 px-1">
@@ -1077,7 +1084,7 @@ export default function HomePage() {
               ) : (
                 /* ── Normal App Grid ── */
                 <>
-                  <div key={activeTab + activeNav + appsFilter}>
+                  <div>
                       {!(activeNav === 'home' && activeTab === 'Favourites' && !searchQuery && !cards.length) && <AppGrid
                         {...gridControls}
                         apps={cards}
@@ -1118,7 +1125,7 @@ export default function HomePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: animate ? .2 : 0 }}
             className="fixed inset-0 z-[100] flex items-center justify-center"
           >
             {/* Backdrop */}
@@ -1127,7 +1134,7 @@ export default function HomePage() {
               initial={{ scale: 0.92, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0, y: 20 }}
-              transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+              transition={{ duration: animate ? .2 : 0, ease: [0.34, 1.56, 0.64, 1] }}
               className="pointer-events-auto relative w-[92%] max-w-md z-50 rounded-3xl overflow-hidden"
               style={{
                 background: isDark

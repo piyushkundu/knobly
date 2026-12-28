@@ -131,16 +131,13 @@ html.dark :is(.kl-shapes i,.kl-value,.kl-image)::after { opacity:.28 }
     body:not(.low-perf-mode) .kl-thinking i:nth-child(3) { animation-delay:.28s }
     body:not(.low-perf-mode) article[data-kl-message][data-role=assistant] { animation:kl-enter .24s ease-out }
     body:not(.low-perf-mode) :is(.kl-track i,.kl-score i) { animation:kl-fill .55s cubic-bezier(.21,.75,.3,1); transition:width .32s ease-out }
-    body:not(.low-perf-mode) :is(.kl-number,.kl-badge,.kd-stat b) { animation:kl-enter .28s ease-out }
+    body:not(.low-perf-mode) :is(.kl-number,.kl-badge,.kd-stat b) { animation:kl-enter .2s ease-out }
     .kd-shell[data-motion=true] .kd-app-notice { animation:kl-toast .18s ease-out }
     .kd-shell[data-motion=true] :is(.kx-save[aria-pressed=true],.kd-controls button[aria-expanded=true],.kw-theme[aria-pressed=true]) svg,
-    .kd-shell[data-motion=true] .kd-card[data-favourite=true] strong::after { animation:kl-pop .26s ease-in-out }
+    .kd-shell[data-motion=true] .kd-card[data-favourite=true] strong::after { animation:kl-pop .2s ease-in-out }
     .kd-shell[data-motion=true],
     .kd-shell[data-motion=true] :is(.kd-nav,.kd-head,.kd-main,.ks-detail,.kw-menu,.kd-dialog,.kd-tabs,.kd-video,.kd-ask,.kx-tools,.ks-find,.kd-avatar,.kd-stat,.kd-tabrow .kd-pill) {
-        transition:background-color .28s ease, color .22s ease, border-color .25s ease, box-shadow .22s ease;
-    }
-    .kd-shell[data-motion=true][data-lite=false] .kd-nav {
-        transition:width .28s var(--km-ease), background-color .28s ease, color .22s ease, border-color .25s ease;
+        transition:background-color .2s ease, color .22s ease, border-color .2s ease, box-shadow .22s ease;
     }
     .kd-shell[data-motion=true] :is(.kd-nav button,.kd-controls button,.kx-tools nav button,.kd-tabs button,.kx-save,.kd-palette button,.kd-app-menu button,.kd-profile-menu button) {
         transition:scale .15s var(--km-ease), color .18s, background-color .22s, box-shadow .2s, border-color .2s;
@@ -164,13 +161,12 @@ html.dark :is(.kl-shapes i,.kl-value,.kl-image)::after { opacity:.28 }
 /* Workspace motion. A single entrance per surface keeps rapid navigation responsive. */
 @keyframes km-rise { from { opacity:.28; translate:0 12px } }
 @keyframes km-side { from { opacity:.32; translate:12px 0 } }
-@keyframes km-card { from { opacity:.12; translate:0 14px; scale:.955 } }
 @keyframes km-search { from { opacity:0; translate:0 -14px; scale:.972 } }
 @keyframes km-count { 0% { scale:.8 } 54% { scale:1.22 } }
 @keyframes km-tab { from { scale:.85; opacity:.5 } }
 @keyframes km-turn { from { rotate:-65deg; scale:.72 } }
 @media (prefers-reduced-motion:no-preference) {
-    .kd-shell[data-motion=true] { --km-ease:cubic-bezier(.2,.82,.24,1); --km-time:.3s }
+    .kd-shell[data-motion=true] { --km-ease:cubic-bezier(.2,.82,.24,1); --km-time:.2s }
     .kd-shell[data-motion=true][data-lite=true] { --km-time:.15s }
     .kd-shell[data-motion=true] :is(.kd-heading h1,.kd-save-first,.kx-results,.kx-watch,.kd-activity,.ks-nav) {
         animation:km-rise var(--km-time) var(--km-ease) backwards;
@@ -186,21 +182,11 @@ html.dark :is(.kl-shapes i,.kl-value,.kl-image)::after { opacity:.28 }
     .kd-shell[data-motion=true] .kd-avatar > .kd-glyph { transition:rotate .22s var(--km-ease) }
     .kd-shell[data-motion=true] .kd-avatar[aria-expanded=true] > .kd-glyph { rotate:180deg }
     .kd-shell[data-motion=true] .kw-theme .kd-glyph { animation:km-turn var(--km-time) var(--km-ease) }
-    .kd-shell[data-motion=true] .kd-count { animation:km-count .32s var(--km-ease) }
-    .kd-shell[data-motion=true] .kx-tools nav button[aria-pressed=true] { animation:km-tab .23s var(--km-ease) }
-    .kd-shell[data-motion=true] .ks-scroll button > svg:last-child { transition:translate .24s var(--km-ease), opacity .2s; translate:-5px 0 }
+    .kd-shell[data-motion=true] .kd-count { animation:km-count .2s var(--km-ease) }
+    .kd-shell[data-motion=true] .kx-tools nav button[aria-pressed=true] { animation:km-tab .18s var(--km-ease) }
+    .kd-shell[data-motion=true] .ks-scroll button > svg:last-child { transition:translate .2s var(--km-ease), opacity .2s; translate:-5px 0 }
     .kd-shell[data-motion=true] .ks-scroll button[aria-current] > svg:last-child { translate:0 0 }
-    .kd-shell[data-motion=true] .ks .ks-toggle span { transition:transform .26s var(--km-ease), scale .18s }
-    .kd-shell[data-motion=true][data-lite=false] :is(.kd-grid > [data-app],.kx-grid,.kx-strip) > :is(.kd-card,.kx-card) {
-        animation:km-card .32s var(--km-ease) var(--km-delay,0s) backwards;
-    }
-    /* Bound the stagger even for a long catalogue. */
-    .kd-shell :is(.kd-grid,.kx-grid,.kx-strip) > :nth-child(2) { --km-delay:22ms }
-    .kd-shell :is(.kd-grid,.kx-grid,.kx-strip) > :nth-child(3) { --km-delay:44ms }
-    .kd-shell :is(.kd-grid,.kx-grid,.kx-strip) > :nth-child(4) { --km-delay:66ms }
-    .kd-shell :is(.kd-grid,.kx-grid,.kx-strip) > :nth-child(n+5) { --km-delay:88ms }
-    .kd-shell :is(.kd-grid,.kx-grid,.kx-strip) > :nth-child(n+9) { --km-delay:120ms }
-    .kd-shell[data-motion=true][data-lite=false] :is(.kd-grid,.kx-grid,.kx-strip) :is(.kd-card,.kx-card):focus-within { animation:none }
+    .kd-shell[data-motion=true] .ks .ks-toggle span { transition:transform .2s var(--km-ease), scale .18s }
     @media (min-width:821px) and (min-height:561px) {
         .kd-shell[data-motion=true] .kd-nav[data-expanded=true] :is(.kd-mark,button[data-label]) {
             white-space:nowrap; overflow:clip;
@@ -208,7 +194,7 @@ html.dark :is(.kl-shapes i,.kl-value,.kl-image)::after { opacity:.28 }
         .kd-shell[data-motion=true] .kd-nav[data-expanded=true] .kd-mark { max-width:100% }
         .kd-shell[data-motion=true] .kd-nav .kd-mark svg { flex-shrink:0 }
         .kd-shell[data-motion=true] .kd-nav[data-expanded=true] :is(.kd-brand,button[data-label] > span:last-child) {
-            animation:km-side .22s var(--km-ease) .045s backwards;
+            animation:km-side .18s var(--km-ease) backwards;
         }
     }
 }

@@ -51,6 +51,13 @@ function clockHarness() {
             const index = slot(() => typeof initial === 'function' ? initial() : initial);
             return [cells[index], next => { cells[index] = typeof next === 'function' ? next(cells[index]) : next; }];
         },
+        useMemo(make, deps) {
+            const i = slot(() => null);
+            if (!cells[i] || deps.some((value, k) => !Object.is(value, cells[i].deps[k]))) {
+                cells[i] = {value: make(), deps};
+            }
+            return cells[i].value;
+        },
         useRef: initial => cells[slot(() => ({current: initial}))],
         useCallback(callback) { slot(() => null); return callback; },
         useEffect(setup) { slot(() => { effects.push(setup); return null; }); },
@@ -143,7 +150,7 @@ function mountHome(saved = new Map()) {
         './workspace.css': {}, '@/components/layout/LoadingView': {default: () => null}, '@/components/layout/BootScreen': { default: () => null },
         '@/components/auth/LoginModal': {default: () => null},
         '@/components/apps/LauncherControls': {ClearRecent: () => null},
-        '@/components/apps/AppGrid': {default: () => null},
+        '@/components/apps/AppGrid': {default: 'app-grid'},
     }, {...h.globals, localStorage: storage, sessionStorage: storage,
         window: {innerWidth: 1200, addEventListener() {}, removeEventListener() {}},
         document: {body: {classList: {toggle() {}}}}, navigator: {}, fetch: async () => ({json: async () => ({})}),
@@ -190,4 +197,30 @@ test('home uptime starts at mount, survives rerenders and releases its interval'
     h.tick(10000, 3600000); h.render(Home);
     assert.ok(h.cells.includes('1h 1m'));
     h.cleanup();
+});
+
+test('returning to Main reuses its ordered list without leaving another grid mounted', () => {
+    const {h, Home} = mountHome();
+    function read() {
+        const tree = h.render(Home);
+        const grids = nodes(tree, 'app-grid');
+        assert.equal(grids.length, 1);
+        const tabs = nodes(tree, 'nav').find(node => node.props['aria-label'] === 'App categories');
+        return {apps: grids[0].props.apps, tabs: nodes(tabs, 'button')};
+    }
+    const main = read();
+    main.tabs[1].props.onClick();
+    const course = read();
+    assert.notEqual(course.apps, main.apps);
+    course.tabs[0].props.onClick();
+    assert.equal(read().apps, main.apps);
+    h.cleanup();
+});
+
+test('idle decorations and per-card entrances stay off, including in Performance mode', () => {
+    const css = ['workspace', 'experience'].map(name =>
+        readFileSync(new URL('../src/app/' + name + '.css', import.meta.url), 'utf8')).join('\n');
+    assert.doesNotMatch(css, /(?:kd-drift|kd-twinkle|kd-drops|km-card)\b/);
+    assert.doesNotMatch(css, /\.kd-nav\s*\{[^}]*transition:\s*width/);
+    assert.doesNotMatch(css, /animation:\s*kd-blink[^;}]*infinite/);
 });
