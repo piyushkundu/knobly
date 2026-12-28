@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { destinations, searchItems, type Catalog } from '@/lib/launcher-search';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { ArrowUpRight, Bell, BookOpen, CalendarDays, ChartNoAxesColumn, ChevronDown, CornerDownLeft, Expand, House, Star, GraduationCap, LayoutGrid, LogIn, LogOut, Minimize, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Search, Settings2, Sun, UserRound, Video, X } from 'lucide-react';
 import type { KnoblyApp } from '@/types/app';
 import { Glyph } from './WorkspaceIcons';
@@ -42,7 +42,7 @@ export function Navigation({ section, go, loggedIn, auth, animate }: {
             {nav.map(({ id, name, icon: Icon }) => <button key={id} onClick={() => go(id)} aria-label={name}
                 aria-current={section === id ? 'page' : undefined} data-label={name}>
                 {section === id && <motion.span className="kd-nav-active" layoutId={animate ? 'active-workspace' : undefined}
-                    transition={{ type: 'spring', stiffness: 435, damping: 35 }} />}
+                    transition={{ type: 'spring', stiffness: 380, damping: 35, mass: .85 }} />}
                 <Glyph name={menuIcons[id]} weight={section === id ? 'fill' : 'regular'}><Icon size={21} /></Glyph><span>{name}</span></button>)}
             <div className="kd-float"><AskAI /></div>
         </div>
@@ -55,7 +55,24 @@ export function Navigation({ section, go, loggedIn, auth, animate }: {
     </nav>;
 }
 
+// Keep the exit visible without leaving menu actions active or focusable.
+export function WorkspacePopup({ animate, className, children, style, onClick }: {
+    animate: boolean; className: string; children: React.ReactNode;
+    style?: React.CSSProperties; onClick?: () => void;
+}) {
+    const present = useIsPresent();
+    const closed = { opacity: 0, scale: .965, y: -6 };
+    return <motion.div className={className} style={style} inert={!present} onClick={onClick}
+        initial={animate ? closed : false}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={closed}
+        transition={{ duration: animate ? (present ? .22 : .13) : 0, ease: [.2,.8,.25,1] }}>
+        {children}
+    </motion.div>;
+}
+
 export function WorkspaceHeader(props: {
+    animate: boolean;
     singleKeys: boolean; section: Section; date: string; name: string; picture?: string | null; greeting: string;
     isDark: boolean; theme: () => void; search: () => void; notices: () => void; unread: boolean; noticesOpen: boolean;
     auth: () => void; loggedIn: boolean; profile: () => void; notes: () => void; focus: boolean; toggleFocus: () => void;
@@ -81,25 +98,27 @@ export function WorkspaceHeader(props: {
         <div className="kd-heading">
             <div className="kd-wordmark"><span className="kd-mobile-mark"><Mark /></span><span className="kd-brand">KNOBLY</span>
                 <span className="kd-date"><Glyph name="calendar-blank"><CalendarDays size={14} /></Glyph>{props.date}</span></div>
-            <h1>{home ? <>{props.greeting}, <span>{props.name}</span> <span className="kd-hi" aria-hidden>👋</span></>
+            <h1 key={props.section}>{home ? <>{props.greeting}, <span>{props.name}</span> <span className="kd-hi" aria-hidden>👋</span></>
                 : nav.find(item => item.id === props.section)?.name}</h1>
         </div>
         <div className="kd-controls">
             <button className="kd-search" aria-label="Search courses and apps" onClick={props.search}><Glyph name="magnifying-glass"><Search size={17} /></Glyph><span>Search courses…</span><kbd aria-hidden>{props.singleKeys ? 'K' : 'Ctrl K'}</kbd></button>
             <button aria-pressed={props.focus} title={props.focus ? 'Exit focus mode' : 'Focus mode'} aria-label="Focus mode" onClick={props.toggleFocus}>
                 <Glyph name={props.focus ? "corners-in" : "corners-out"}>{props.focus ? <Minimize /> : <Expand />}</Glyph></button>
-            <button className="kw-theme" title="Switch theme" aria-label="Dark theme" aria-pressed={props.isDark} onClick={props.theme}><Glyph name={props.isDark ? "sun" : "moon"}>{props.isDark ? <Sun /> : <Moon />}</Glyph></button>
+            <button className="kw-theme" title="Switch theme" aria-label="Dark theme" aria-pressed={props.isDark} onClick={props.theme}><Glyph key={props.isDark ? 'day' : 'night'} name={props.isDark ? "sun" : "moon"}>{props.isDark ? <Sun /> : <Moon />}</Glyph></button>
             <button aria-label="Notifications" aria-expanded={props.noticesOpen} onClick={props.notices}><Glyph name="bell"><Bell /></Glyph>{props.unread && <i className="kd-dot" />}</button>
             <div ref={menu} className="kd-profile">
                 <button ref={trigger} className="kd-avatar" aria-expanded={open} aria-label="Profile menu" onClick={() => setOpen(!open)}>
                     <span data-portrait={props.picture?.startsWith('/knobly/')} >{props.picture ? <img src={props.picture} alt="" /> : props.name.slice(0, 1).toUpperCase()}</span><Glyph name="caret-down"><ChevronDown size={14} /></Glyph>
                 </button>
-                {open && <div className="kd-profile-menu kw-menu" onClick={() => setOpen(false)}>
+                <AnimatePresence initial={false}>
+                    {open && <WorkspacePopup animate={props.animate} className="kd-profile-menu kw-menu" onClick={() => setOpen(false)}>
                     <strong>{props.name}</strong>
                     <button onClick={props.profile}><UserRound />My profile</button>
                     <button onClick={props.notes}><NotebookPen />Quick notes</button>
                     <button onClick={props.auth}>{props.loggedIn ? <><LogOut />Sign out</> : <><LogIn />Sign in</>}</button>
-                </div>}
+                </WorkspacePopup>}
+                </AnimatePresence>
             </div>
         </div>
     </header>;

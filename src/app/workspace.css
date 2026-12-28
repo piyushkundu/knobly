@@ -844,7 +844,7 @@ html.dark .kd-launch { color: white; background:#050505 }
 @keyframes kd-app-press{45%{transform:scale(1.03,.91)}80%{transform:scale(.98,1.03)}}
 @keyframes kd-thumb-load{to{background-position:-120% 50%}}
 @media(prefers-reduced-motion:no-preference){
-    .kd-shell[data-motion=true] .kd-grid[data-enter=true]{animation:kd-grid-in .17s ease-out}
+    .kd-shell[data-motion=true][data-lite=true] .kd-grid[data-enter=true]{animation:kd-grid-in .14s ease-out}
     .kd-shell[data-motion=true] .kw-app-open:active .kd-tile{animation:kd-app-press .19s ease-out}
     .kd-shell[data-motion=true] .kd-thumb-fallback:has(+img:not([data-loaded])){animation:kd-thumb-load 1.25s linear 4}
     @media(hover:hover){

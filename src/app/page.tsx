@@ -16,7 +16,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { KnoblyApp } from '@/types/app';
-import { Navigation, Palette, WorkspaceHeader, AskAI, CategoryIcon, type Section } from '@/components/apps/Workspace';
+import { Navigation, Palette, WorkspaceHeader, WorkspacePopup, AskAI, CategoryIcon, type Section } from '@/components/apps/Workspace';
 import type { ExploreLaunch } from '@/lib/explore';
 import { Weather, VideoPanel } from '@/components/apps/MediaPanel';
 import Activity from '@/components/apps/Activity';
@@ -683,6 +683,7 @@ export default function HomePage() {
   const pin = (id: string) => savePrefs({ ...prefs, pinned: prefs.pinned.includes(id)
       ? prefs.pinned.filter(item => item !== id) : [...prefs.pinned, id] });
   const gridControls = {
+    layoutMode: prefs.layout, smoothLayout: animate && !lite && !searchQuery,
     minimal: iconMode === 'minimal',
     pinned: prefs.pinned, arranging: arranging && editable,
     onMove: (from: string, to: string) => {
@@ -767,7 +768,7 @@ export default function HomePage() {
       {palette && <Palette videos={myVideos} close={() => setPalette(false)} apps={visible} links={studyLinks} recent={recent}
         choose={app => { if(!app.link?.startsWith('video:')) go('home'); handleAppClick(app); }} />}
       <main className="kd-main">
-        <WorkspaceHeader singleKeys={settings.singleKeys} section={activeNav} date={dateString} greeting={greeting} name={user ? student.name || user.displayName || 'Student' : userName || 'Guest'}
+        <WorkspaceHeader animate={animate} singleKeys={settings.singleKeys} section={activeNav} date={dateString} greeting={greeting} name={user ? student.name || user.displayName || 'Student' : userName || 'Guest'}
           picture={picture} isDark={isDark} theme={toggleTheme} search={() => setPalette(true)}
           unread={settings.badges && unread && (!!recent.length || !!settings.reminders)} noticesOpen={showNotifPanel}
           notices={() => { setShowNotifPanel(!showNotifPanel); setUnread(false); localStorage.setItem('knobly-unread', '0'); }}
@@ -776,11 +777,10 @@ export default function HomePage() {
           notes={() => setShowNotesModal(true)} />
         {focus && <FocusKit notes={()=>setShowNotesModal(true)} />}
         {/* ══════ NOTIFICATION PANEL ══════ */}
-        {showNotifPanel && (
-          <>
-            {/* Backdrop */}
-            <div className="fixed inset-0 z-40" onClick={() => setShowNotifPanel(false)} />
-            <div className={`kw-notices absolute top-16 right-4 md:right-8 z-50 w-80 max-h-[70vh] overflow-y-auto rounded-2xl shadow-2xl border ${isDark ? 'border-white/10' : 'border-gray-200'}`}
+        {showNotifPanel && <div className="fixed inset-0 z-40" onClick={() => setShowNotifPanel(false)} />}
+        <AnimatePresence initial={false}>
+          {showNotifPanel && (
+            <WorkspacePopup animate={animate} className={`kw-notices absolute top-16 right-4 md:right-8 z-50 w-80 max-h-[70vh] overflow-y-auto rounded-2xl shadow-2xl border ${isDark ? 'border-white/10' : 'border-gray-200'}`}
               style={{ background: isDark ? 'linear-gradient(145deg, rgba(15,23,42,0.98), rgba(20,16,50,0.98))' : 'rgba(255,255,255,0.98)', backdropFilter: 'blur(20px)' }}>
               {/* Header */}
               <div className={`flex items-center justify-between p-4 border-b ${isDark ? 'border-white/5' : 'border-gray-100'}`}>
@@ -829,9 +829,9 @@ export default function HomePage() {
                   <div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>No recent activity</div>
                 </div>
               )}
-            </div>
-          </>
-        )}
+            </WorkspacePopup>
+          )}
+        </AnimatePresence>
         {/* ── Settings Panel ── */}
         {activeNav === 'settings' && (
           <Settings active={activeSettingsTab} choose={setActiveSettingsTab}
@@ -968,14 +968,14 @@ export default function HomePage() {
           clear={() => { setRecentApps([]); setUnread(false); localStorage.removeItem('knobly-recent-apps'); }}
           total={allAppsList.length} favourites={favCount} hidden={hiddenApps.length} uptime={uptimeString}
           visuals={animate} dark={isDark} wallpaper={wallpaper} />}
-        {activeNav === 'youtube' && <Explore launch={launch} key={(user?.uid||'guest')+chosenVideo} initial={chosenVideo} videos={myVideos} uid={user?.uid}/>}
+        {activeNav === 'youtube' && <Explore animate={animate && !lite} launch={launch} key={(user?.uid||'guest')+chosenVideo} initial={chosenVideo} videos={myVideos} uid={user?.uid}/>}
         {/* ── Home / Apps Content ── */}
         {(activeNav === 'home' || activeNav === 'apps') && (
           <motion.div
             key={`nav-${activeNav}`}
-            initial={animate ? { y: 16, opacity: 0.85 } : false}
+            initial={animate ? { y: lite ? 0 : 9, opacity: .65 } : false}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
+            transition={{ duration: animate ? (lite ? .14 : .28) : 0, ease: [.2,.8,.25,1] }}
             className="kd-content"
           >
             {home && !focus && <div className="kd-compact-weather">{weather}</div>}
@@ -986,9 +986,9 @@ export default function HomePage() {
                     onClick={() => { setActiveTab(tab); setArranging(false); setShowITToolsChapters(false); setShowWebDesignChapters(false); }}>
                     {activeTab === tab && <motion.span aria-hidden="true" className="kd-pill"
                       layoutId={animate ? 'launcher-active-category' : undefined}
-                      transition={{ type: 'spring', stiffness: 440, damping: 34 }} />}
+                      transition={{ type: 'spring', stiffness: 370, damping: 34, mass: .82 }} />}
                     <span><CategoryIcon name={tab} />{tab === 'OLevel' ? 'O Level' : tab}
-                      {tab === 'Favourites' && <b className="kd-count">{favCount}</b>}</span>
+                      {tab === 'Favourites' && <b className="kd-count" key={favCount}>{favCount}</b>}</span>
                   </button>)}
                 </nav>
                 {controls}
@@ -1012,7 +1012,7 @@ export default function HomePage() {
                 /* ── IT Tools Chapters Sub-Grid ── */
                 <motion.div
                   key="it-tools-chapters"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={animate ? { opacity: .5, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25 }}
                 >
@@ -1045,7 +1045,7 @@ export default function HomePage() {
                 /* ── Web Design Chapters Sub-Grid ── */
                 <motion.div
                   key="web-design-chapters"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={animate ? { opacity: .5, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25 }}
                 >
@@ -1077,7 +1077,7 @@ export default function HomePage() {
               ) : (
                 /* ── Normal App Grid ── */
                 <>
-                  <div key={activeTab + activeNav}>
+                  <div key={activeTab + activeNav + appsFilter}>
                       {!(activeNav === 'home' && activeTab === 'Favourites' && !searchQuery && !cards.length) && <AppGrid
                         {...gridControls}
                         apps={cards}

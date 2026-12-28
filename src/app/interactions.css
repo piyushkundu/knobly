@@ -124,7 +124,7 @@ body.light-mode .kw-clear { color: #ae1640; }
     body:not(.low-perf-mode) .kw-heart[aria-pressed="true"] .kw-heart-fill { animation: kw-wave .42s ease-out; }
     body:not(.low-perf-mode) .kw-heart svg { transition: scale .24s cubic-bezier(.2,1.7,.45,1); }
     body:not(.low-perf-mode) .kw-heart:active svg { scale: .72; }
-    body:not(.low-perf-mode) :is(.kw-notices, .kw-menu) { animation: kw-pop .21s ease-out; }
+    body:not(.low-perf-mode) .kw-menu:not(.kd-profile-menu) { animation: kw-pop .21s ease-out; }
     body:not(.low-perf-mode) .kw-search { transition: width .24s ease-out; }
     body:not(.low-perf-mode) .kw-search-wide { transition: max-width .24s ease-out; }
     body:not(.low-perf-mode) .kw-content-ready { animation: kw-reveal .3s ease-out; }

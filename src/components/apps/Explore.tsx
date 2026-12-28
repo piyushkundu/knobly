@@ -30,7 +30,7 @@ function duration(course:Course){
 }
 function Shelf({title,more,children}:{title:string;more?:()=>void;children:React.ReactNode}){
     const rail=useRef<HTMLDivElement>(null);
-    const shift=(by:number)=>rail.current?.scrollBy({left:by*(rail.current.clientWidth+16),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    const shift=(by:number)=>rail.current?.scrollBy({left:by*(rail.current.clientWidth+16),behavior:rail.current?.closest('[data-motion=false]') || matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     return <section className="kx-shelf" aria-label={title}>
         <div className="kx-titles"><h2>{title}</h2>{more&&<>
             <button className="kx-text" onClick={more}>View all <ArrowRight size={15}/></button>
@@ -45,7 +45,7 @@ function dayNumber(){
     const now=new Date();
     return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
 }
-export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaunch;uid?:string;initial:string;videos:Lesson[]}){
+export default function Explore({uid,initial,videos,launch,animate=false}:{animate?:boolean;launch?:ExploreLaunch;uid?:string;initial:string;videos:Lesson[]}){
     const identity=uid||'guest';
     const videoKey='knobly-videos-v1:'+identity;
     const journalKey='knobly-explore-v1:'+identity;
@@ -105,7 +105,20 @@ export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaun
     const byId=(id:string)=>all.find(l=>l.id===id);
     const saved=journal.saved.map(byId).filter((v):v is Lesson=>!!v);
     const watching=[...all].filter(l=>progress.positions[l.id]?.time&&!done(l.id)).sort((a,b)=>Number(b.id===progress.last)-Number(a.id===progress.last));
-    function change(next:Tab){setTab(next);search('');scroller.current?.scrollTo(0,0);}
+    function change(next:Tab){
+        setTab(next);
+        search('');
+        scroller.current?.scrollTo(0,0);
+        const nav=scroller.current?.querySelector<HTMLElement>('.kx-tools nav');
+        const button=nav?.children[tabs.indexOf(next)];
+        if(!nav || !button || !nav.clientWidth || nav.scrollWidth<=nav.clientWidth)return;
+        const bounds=nav.getBoundingClientRect(), item=button.getBoundingClientRect();
+        if(item.left<bounds.left+4 || item.right>bounds.right-4){
+            const left=item.left-bounds.left+(item.width-bounds.width)/2;
+            if (nav.scrollBy) nav.scrollBy({left,behavior:animate?'smooth':'instant'});
+            else nav.scrollLeft+=left;
+        }
+    }
     function enter(){
         if(!choice&&!game)returnTo.current=scroller.current?.scrollTop||0;
         scroller.current?.scrollTo(0,0);
@@ -182,6 +195,7 @@ export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaun
                 </button>)}</nav>
                 <label><Search size={17}/><input type="search" value={query} onChange={e=>{search(e.target.value);scroller.current?.scrollTo(0,0);}} placeholder="Search videos" aria-label="Search videos"/></label>
             </div>
+            <div className="kx-results" key={term?'search':tab}>
             {term?<>{!!lists.length&&<Shelf title="Matching playlists">{lists.map(courseCard)}</Shelf>}
                 {!!results.length&&<Shelf title={results.length+(results.length===1?' matching video':' matching videos')}>{results.map(card)}</Shelf>}
                 {!lists.length&&!results.length&&<div className="kx-empty"><Search/><h2>No matching videos</h2><button onClick={()=>search('')}>Clear search</button></div>}</>:
@@ -202,6 +216,7 @@ export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaun
                 {tab!=='Courses'&&tab!=='For you'&&tab!=='हिंदी'&&tab!=='English'&&<Shelf title={({Mind:'Mind & critical thinking',Observation:'Observation skills',World:'Explore the world','Great minds':'Learn from great minds'})[tab]}>{[...hindiPicks,...picks].filter(l=>l.topic===tab).map(card)}</Shelf>}
                 {tab==='For you'&&videos.length>0&&<Shelf title="Featured lessons">{videos.slice(0,4).map(card)}</Shelf>}
             </>}
+            </div>
         </>}
     </div>;
 }

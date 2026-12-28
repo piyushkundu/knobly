@@ -2,6 +2,7 @@
 
 import type { KnoblyApp } from '@/types/app';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { motion } from 'framer-motion';
 import AppCard from './AppCard';
 
 interface AppGridProps {
@@ -9,6 +10,8 @@ interface AppGridProps {
     favourites: string[];
     activeNav: string;
     performanceMode: boolean;
+    layoutMode?: string;
+    smoothLayout?: boolean;
     onAppClick: (app: KnoblyApp) => void;
     onAppContextMenu: (e: React.MouseEvent, app: KnoblyApp) => void;
     pinned?: string[];
@@ -18,9 +21,11 @@ interface AppGridProps {
 }
 
 export default function AppGrid({ apps, favourites, activeNav, performanceMode, onAppClick, onAppContextMenu,
-    minimal, pinned = [], arranging = false, onMove }: AppGridProps) {
+    minimal, pinned = [], arranging = false, onMove, layoutMode, smoothLayout = false }: AppGridProps) {
     const [now, setNow] = useState<number | null>(null);
     const [notice, setNotice] = useState('');
+    // Restrict layout measurements to actual moves and layout changes, not clock ticks.
+    const layoutKey = smoothLayout ? [layoutMode, arranging, ...apps.map(app => app.id)].join(':') : '';
     const grid = useRef<HTMLDivElement>(null);
     const drag = useRef<{ from: string; target: HTMLElement | null; pointerId: number } | null>(null);
 
@@ -89,7 +94,9 @@ export default function AppGrid({ apps, favourites, activeNav, performanceMode, 
                 const age = now === null || !app.created_at ? -1 : now - new Date(app.created_at).getTime();
                 const fixed = pinned.includes(app.id);
                 const canMove = (offset: number) => !!apps[index + offset] && fixed === pinned.includes(apps[index + offset].id);
-                return <div key={app.id} data-app={app.id}>
+                return <motion.div key={app.id} data-app={app.id}
+                    layout={smoothLayout ? 'position' : false} layoutDependency={layoutKey}
+                    transition={{ layout: { duration: .32, ease: [.22,.78,.22,1] } }}>
                     <AppCard app={app} minimal={minimal} isFavourite={favourites.includes(app.id)} isNew={age >= 0 && age < 3 * 86400000}
                         activeNav={activeNav} pinned={fixed}
                         onClick={() => { if (!arranging) onAppClick(app); }}
@@ -114,7 +121,7 @@ export default function AppGrid({ apps, favourites, activeNav, performanceMode, 
                         <button aria-label={'Move ' + app.name + ' later'} disabled={!canMove(1)}
                             onClick={() => move(app.id, apps[index+1]?.id)}>→</button>
                     </div>}
-                </div>;
+                </motion.div>;
             })}
         </div>
     </>;

@@ -226,6 +226,29 @@ async function setup(t){
     return {window,document,root,context,stored,click,byText};
 }
 
+test('Explore centres clipped categories and respects the motion preference',async t=>{
+    const {document,root,context,click}=await setup(t);
+    const Library=load('components/apps/Explore.tsx',{'@/components/layout/LoadingView':loading,'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':{}},context).default;
+    const mount=animate=>React.act(async()=>root.render(React.createElement(Library,{initial:'',videos:[],animate})));
+    await mount(true);
+    const nav=document.querySelector('.kx-tools nav'), moves=[];
+    Object.defineProperties(nav,{clientWidth:{value:300},scrollWidth:{value:800}});
+    nav.getBoundingClientRect=()=>({left:10,right:310,width:300});
+    nav.scrollBy=({left,behavior})=>moves.push([left,behavior]);
+    const [first,second,,,observation]=nav.children;
+    second.getBoundingClientRect=()=>({left:100,right:190,width:90});
+    await click(second);
+    assert.equal(moves.length,0);
+    observation.getBoundingClientRect=()=>({left:305,right:405,width:100});
+    await click(observation);
+    assert.deepEqual(moves,[[195,'smooth']]);
+    await mount(false);
+    first.getBoundingClientRect=()=>({left:-30,right:50,width:80});
+    await click(first);
+    assert.deepEqual(moves.at(-1),[-150,'instant']);
+    assert.equal(first.getAttribute('aria-pressed'),'true');
+});
+
 test('Home opens the selected playlist, Hindi picks and daily challenge in Explore',async t=>{
     const {document,root,context,stored,click,byText}=await setup(t);
     const {VideoPanel}=load('components/apps/MediaPanel.tsx',{'@/lib/explore':lib},context);
