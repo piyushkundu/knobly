@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import { useEffect, useRef, useState } from 'react';
 
 let shown = false;
@@ -48,8 +49,9 @@ export default function BootScreen({ ready, animate }: { ready: boolean; animate
         };
     }, [ready, animate]);
     if (done) return null;
-    return <div className="kd-launch" aria-hidden="true" ref={overlay}>
+    return <div className="kd-launch" data-waiting={!ready} aria-hidden="true" ref={overlay}>
         <strong>{[...'KNOBLY'].map((c,i) => <span key={c} style={{ animationDelay: i * 38 + 'ms' }}>{c}</span>)}</strong>
         <section><div><i /></div><small>0%</small></section>
+        {!ready && <div className="kl-home-preview"><LoadingView kind="home"/></div>}
     </div>;
 }

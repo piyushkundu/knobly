@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import { useState, useEffect, useEffectEvent, useMemo, use, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
@@ -544,7 +545,7 @@ export default function TestPlayPage({ params }: { params: Promise<{ id: string 
         return <LoginModal isOpen onClose={() => router.push(dashboardUrl)} />;
     }
     if (loading) {
-        return <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: 'linear-gradient(135deg, #eef2ff, #e0e7ff)' }}><div className="animate-spin h-8 w-8 rounded-full border-3 border-indigo-200 border-t-indigo-500 mb-3"></div><span className="text-sm font-medium" style={{ color: '#6366f1' }}>Loading exam...</span></div>;
+        return <LoadingView kind="exam" full label="Loading exam"/>;
     }
 
     if (startError) return <div className="min-h-screen flex flex-col items-center justify-center gap-5 bg-indigo-50 p-8 text-center"><p role="alert" className="max-w-md text-slate-700">{startError}</p><button className="rounded-xl bg-indigo-600 px-5 py-3 text-white" onClick={() => router.push(dashboardUrl)}>Back to Dashboard</button></div>;

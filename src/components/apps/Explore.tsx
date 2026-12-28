@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Bookmark,BookOpen,ChevronLeft,ChevronRight,CircleCheck,Check,Compass,ExternalLink,GraduationCap,Languages,ListVideo,Maximize2,Minimize2,NotebookPen,Play,Search,SkipForward,Sparkles,Timer,Trash2,Youtube} from 'lucide-react';
 import {channelUrl,courses,latestCourses,type ExploreLaunch,findLessons,finished,freshJournal,hindiPicks,picks,readJournal,readProgress,timeLabel,type Lesson,type Course,type Progress,type Journal} from '@/lib/explore';
@@ -12,9 +13,14 @@ type Tab=typeof tabs[number];
 type Choice={lesson:Lesson;course?:Course};
 function Thumb({video,cover}:{video:Lesson;cover?:string}){
     const [broken,fail]=useState('');
+    const [loaded,show]=useState('');
+    const source=cover||'https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg';
     return <span className="kx-thumb">
         <b>{video.topic||'Knobly'}</b>
-        {broken!==video.id&&<img src={cover||'https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg'} alt="" loading="lazy" onError={()=>fail(video.id)}/>}
+        {broken!==video.id&&<>
+            {loaded!==source&&<i className="kl-image" aria-hidden="true"/>}
+            <img key={source} src={source} alt="" loading="lazy" onLoad={()=>show(source)} onError={()=>fail(video.id)}/>
+        </>}
     </span>;
 }
 function duration(course:Course){
@@ -165,7 +171,7 @@ export default function Explore({uid,initial,videos,launch}:{launch?:ExploreLaun
         {notice&&<p role="status">{notice}</p>}
         {game?<Challenge seed={today} back={back} previous={journal.scores[today]}
             onScore={score=>save({scores:{...journal.scores,[today]:Math.max(score,journal.scores[today]||0)}})}/>:
-        launch && choice && !restored?<div role="status">Opening lesson…</div>:
+        launch && choice && !restored?<LoadingView kind="film"/>:
         choice?<Watch key={choice.lesson.id} choice={choice} open={watch} back={back} videos={all} track={track} start={progress.positions[choice.lesson.id]?.time||0}
             completed={done} manual={()=>toggle('done',choice.lesson.id)} progress={progress} journal={journal} save={save}
             bookmark={bookmark(choice.lesson)} wide={wide} theatre={()=>theatre(!wide)}/>:
@@ -273,7 +279,7 @@ function Watch({choice,open,back,videos,track,start,completed,manual,progress,jo
         <div className="kx-stage">
             <div className="kx-film">
                 <div ref={holder} className="kx-frame"/>
-                {!ready&&!error&&<span role="status">Loading YouTube…</span>}
+                {!ready&&!error&&<span role="status" className="kl-film"><i className="kl-image" aria-hidden="true"/>Loading YouTube…</span>}
                 {error&&<div className="kx-failure"><p>Playback is unavailable here.</p>
                     <a href={link} target="_blank" rel="noopener noreferrer">Watch on YouTube <ExternalLink size={15}/></a>
                     <button onClick={()=>{loaded(false);fail(false);retry(attempt+1);}}>Try again</button></div>}

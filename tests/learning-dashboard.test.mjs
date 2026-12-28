@@ -35,7 +35,7 @@ const dailyPracticePage = (h, calls, practiceRequest, search = '') => {
     return load('src/components/learning/PracticeClient.tsx',{
         react:h.React,'react/jsx-runtime':jsx,'next/navigation':{useRouter:()=>({push:url=>calls.push({url})}),useSearchParams:()=>new URLSearchParams(search)},
         'next/link':{default:'a'},'lucide-react':icons,'@/context/AuthContext':{useAuth:()=>({user,loading:false})},
-        '@/components/auth/LoginModal':{default:()=>null},'@/components/exam/OptionText':{default:()=>null},'./QuestionBookmark':{default:()=>null},
+        '@/components/layout/LoadingView':load('src/components/layout/LoadingView.tsx',{'react/jsx-runtime':jsx}),'@/components/auth/LoginModal':{default:()=>null},'@/components/exam/OptionText':{default:()=>null},'./QuestionBookmark':{default:()=>null},
         '@/lib/learning-courses':load('src/lib/learning-courses.ts', {}),
         './DailyPracticePreference':{default:DailyBooksControl, dailyBooksLabel: books => books.join(' · ')},
         './learning.module.css':{default:new Proxy({},{get:(_,key)=>key})},
@@ -162,7 +162,7 @@ test('course views isolate tests and progress while retaining older attempts and
     const Page = load('src/app/dashboard/page.tsx', {
         react: h.React, 'react/jsx-runtime': jsx, 'next/link': { default: 'a' }, 'next/navigation': { useSearchParams: () => params, useRouter: () => ({ replace() {} }) },
         'lucide-react': icons, '@/context/AuthContext': { useAuth: () => ({ user: student, loading: false, logout() {} }) },
-        '@/components/auth/LoginModal': { default: () => null }, './useDashboard': { useDashboard: () => state }, './DashboardTestList': { default: List },
+        '@/components/layout/LoadingView':load('src/components/layout/LoadingView.tsx',{'react/jsx-runtime':jsx}),'@/components/auth/LoginModal': { default: () => null }, './useDashboard': { useDashboard: () => state }, './DashboardTestList': { default: List },
         './CourseLeaderboard': { default: Board }, '@/lib/ccc-catalog': ccc, '@/lib/learning-courses': courseMapping,
         '@/lib/bundled-exams': bundled, '@/lib/it-tools-mocks': itTools,
         '@/components/learning/DailyPracticePreference': { default: Preference },

@@ -5,6 +5,7 @@ import "./interactions.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import './study-experience.css';
+import './experience.css';
 import StudyExperience from '@/components/apps/StudyExperience';
 import StudentSync from '@/components/apps/StudentSync';
 import StudyTracker from '@/components/apps/StudyTracker';

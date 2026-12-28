@@ -1,4 +1,5 @@
 'use client';
+import LoadingView from '@/components/layout/LoadingView';
 import {AppOptions} from '@/components/apps/AppOptions';
 import MyProfile, { GuestProfile } from '@/components/apps/MyProfile';
 import { updateStudent, useStudent, useSyncStatus } from '@/components/apps/StudentSync';
@@ -29,7 +30,7 @@ import LoginModal from '@/components/auth/LoginModal';
 import { ClearRecent, menuPosition } from '@/components/apps/LauncherControls';
 import AppGrid from '@/components/apps/AppGrid';
 import dynamic from 'next/dynamic';
-const Explore=dynamic(()=>import('@/components/apps/Explore'), {loading:()=><div role="status">Opening Explore...</div>});
+const Explore=dynamic(()=>import('@/components/apps/Explore'), {loading:()=><LoadingView kind="videos" />});
 // ── Static Base Apps ──
 const BASE_APPS: Record<string, KnoblyApp[]> = {
   Main: [
@@ -114,7 +115,7 @@ function StudyLinks() {
 }
 export default function HomePage() {
   const router = useRouter();
-  const { user, isAdmin, logout, createUserId, getUserIdForCurrentUser } = useAuth();
+  const { user, loading: accountPending, isAdmin, logout, createUserId, getUserIdForCurrentUser } = useAuth();
   const { isDark, toggleTheme, wallpaper, setWallpaper } = useTheme();
   // Keep the public resource links available during hydration.
   const [iconMode, setIcons] = useState('circular');
@@ -183,6 +184,8 @@ export default function HomePage() {
   const [weatherIcon, setWeatherIcon] = useState('ph-cloud-sun');
   const [weatherCity, setWeatherCity] = useState('New Delhi');
   const [nearby,setNearby]=useState('');
+  const [forecastState, setForecastState] = useState<'pending'|'ready'|'failed'>('pending');
+  const [forecastAttempt, retryForecast] = useState(0);
   const [forecastReady, setForecastReady] = useState(false);
   function chooseCity(name:string){
     setNearby('');setCoords(undefined);setWeatherCity(name);setWeatherStatus('');
@@ -416,6 +419,7 @@ export default function HomePage() {
   useEffect(() => {
     if(!forecastReady)return;
     const controller=new AbortController();
+    setForecastState('pending');
     setWeatherTemp(null);
     setSolar({sunrise:'',sunset:''});
     setWeatherIcon('ph-cloud-sun');
@@ -426,13 +430,15 @@ export default function HomePage() {
           : await fetch('/api/weather?city='+encodeURIComponent(weatherCity),{signal:controller.signal});
         const data = await res.json();
         if(controller.signal.aborted)return;
-        if(data.temp==null){
+        if(!res.ok || !Number.isFinite(data.temp)){
+          setForecastState('failed');
           if(coords){chooseCity('New Delhi');setWeatherStatus('Location unavailable');}
           else setWeatherTemp(null);
           return;
         }
         if(Number.isFinite(data.temp)){
           if(coords)setNearby(data.city||'My location');
+          setForecastState('ready');
           setWeatherTemp(data.temp+'°C');
           setWeatherStatus('');
           setSolar({sunrise:data.sunrise||'',sunset:data.sunset||''});
@@ -446,13 +452,15 @@ export default function HomePage() {
           else setWeatherIcon('ph-cloud');
         }
       } catch {
-        if(!controller.signal.aborted&&coords){chooseCity('New Delhi');setWeatherStatus('Location unavailable');}
+        if(controller.signal.aborted)return;
+        setForecastState('failed');
+        if(coords){chooseCity('New Delhi');setWeatherStatus('Location unavailable');}
       }
     };
     void refresh();
     const timer=setInterval(()=>{if(!document.hidden)void refresh();},1200000);
     return ()=>{controller.abort();clearInterval(timer);};
-  },[coords,weatherCity,forecastReady]);
+  },[coords,weatherCity,forecastReady,forecastAttempt]);
   // ── Load global apps from Firestore (one-time fetch) ──
   // Using getDocs instead of onSnapshot to avoid WebChannel state corruption
   // that causes "INTERNAL ASSERTION FAILED: Unexpected state" during SPA navigation.
@@ -574,13 +582,18 @@ export default function HomePage() {
     }
   };
   const toggleFavourite = (appId: string) => {
+    const message = favourites.includes(appId) ? 'Removed from favourites' : 'Added to favourites';
     const newFavs = favourites.includes(appId) ? favourites.filter((f) => f !== appId) : [...favourites, appId];
     if (user) {
       if (!updateStudent(user.uid, { favourites: newFavs })) notice('Could not save favourites');
+      else notice(message);
       return;
     }
     setFavourites(newFavs);
-    localStorage.setItem('knobly-favourites', JSON.stringify(newFavs));
+    try {
+      localStorage.setItem('knobly-favourites', JSON.stringify(newFavs));
+      notice(message);
+    } catch { notice('Changed for this session only'); }
   };
   const toggleAppVisibility = (app: KnoblyApp) => {
     const key = app.id || app.name;
@@ -681,7 +694,7 @@ export default function HomePage() {
   };
   const controls = <LayoutControls layout={prefs.layout} choose={layout => savePrefs({ ...prefs, layout })}
     arranging={arranging} edit={setArranging} editable={editable} />;
-  const weather = <Weather hour24={settings.time==='24'} chooseCity={chooseCity} locate={locate} status={weatherStatus} time={currentTime} date={dateString} defaultCity={!coords&&weatherCity==='New Delhi'} city={coords?nearby||'My location':weatherCity}
+  const weather = <Weather pending={forecastState==='pending'} retry={forecastState==='failed'?()=>retryForecast(n=>n+1):undefined} hour24={settings.time==='24'} chooseCity={chooseCity} locate={locate} status={weatherStatus} time={currentTime} date={dateString} defaultCity={!coords&&weatherCity==='New Delhi'} city={coords?nearby||'My location':weatherCity}
     temp={weatherTemp} icon={weatherIcon} {...solar} />;
   const [chosenVideo,pickVideo]=useState('');
   const [launch,setLaunch]=useState<ExploreLaunch>();
@@ -833,7 +846,7 @@ export default function HomePage() {
             }}>
                 {activeSettingsTab === 'profile' && (
                   <div className="flex flex-col gap-3">
-                    {!user ? (
+                    {accountPending ? <LoadingView kind="profile" /> : !user ? (
                       <GuestProfile profile={{...guestInfo,name:userName}} picture={picture} avatar={avatar}
                         signIn={()=>setShowLoginModal(true)}
                         saveGuest={draft=>{

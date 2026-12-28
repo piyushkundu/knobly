@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Award, Flame, Loader2, Trophy, Zap } from 'lucide-react';
+import { Award, Flame, Trophy, Zap } from 'lucide-react';
 import { LEARNING_COURSE_LABELS, type LearningCourse } from '@/lib/learning-courses';
 import CccLeaderboard from './CccLeaderboard';
 import type { LeaderRow } from './useDashboard';
@@ -52,7 +52,7 @@ function WeeklyLeaderboard({ course, uid, weekly = [], ownWeekly, streak, loadin
     error?: string;
     onRetry?: () => void;
 }) {
-    if (loading) return <p className={styles.empty} role="status"><Loader2 size={16} className="animate-spin" aria-hidden="true"/>Loading weekly ranks…</p>;
+    if (loading) return <div role="status" className="kl-rank-state"><span>Loading weekly ranks…</span><div aria-hidden="true" className="kl-rank-lines">{[1,2,3,4].map(n=><div key={n}><i className="kl-value"/><i className="kl-value"/><i className="kl-value"/></div>)}</div></div>;
     if (error) return <p className={styles.empty} role="alert">Weekly ranks could not load. {onRetry && <button type="button" className={cccStyles.rankButton} onClick={onRetry}>Retry</button>}</p>;
     const ownListed = weekly.find(row => row.id === uid);
     const own = ownWeekly ?? ownListed;

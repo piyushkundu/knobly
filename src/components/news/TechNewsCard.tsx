@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import NewsLoader from "./NewsLoader";
+import LoadingView from '@/components/layout/LoadingView';
 
 interface NewsItem {
   title_en: string;
@@ -53,11 +53,7 @@ export default function TechNewsCard() {
   useEffect(() => { fetchNews(); }, []);
 
   /* LOADING */
-  if (loading && !data) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fafaf8" }}>
-      <NewsLoader />
-    </div>
-  );
+  if (loading && !data) return <LoadingView kind="news" full/>;
 
   /* ERROR */
   if (error && !data) return (

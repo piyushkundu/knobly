@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import { useRef, useEffect, useCallback, useState } from 'react';
 import Editor, { OnMount, OnChange, BeforeMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
@@ -290,10 +291,7 @@ export function CCodeEditor({
       <div className={`flex-1 relative ${theme === 'light' ? 'bg-[#f1f5f9] p-[12px] rounded-[14px]' : ''}`}>
         {isLoading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--bg-primary)]/80 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm text-[var(--text-muted)]">Loading C Runtime...</span>
-            </div>
+            <LoadingView kind="code" label="Loading C runtime"/>
           </div>
         )}
         <div className={cn(
@@ -302,6 +300,7 @@ export function CCodeEditor({
           isLoading && 'opacity-50'
         )}>
           <Editor
+            loading={isLoading ? null : <LoadingView kind="code" />}
             height="100%"
             defaultLanguage="c"
             value={code ?? DEFAULT_CODE}

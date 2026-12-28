@@ -9,7 +9,8 @@ export function clock12(time:string){
     const hour=Number(time.slice(0,2));
     return [String(hour%12||12).padStart(2,'0')+time.slice(2),hour>=12?'PM':'AM'];
 }
-export function Weather({ hour24, defaultCity, chooseCity, time, date, city, temp, icon, sunrise, sunset, locate, status }: {
+export function Weather({ pending, retry, hour24, defaultCity, chooseCity, time, date, city, temp, icon, sunrise, sunset, locate, status }: {
+    pending?:boolean; retry?:()=>void;
     hour24?:boolean; defaultCity?:boolean; chooseCity?:(city:string)=>void; locate?: () => void; status?: string;
     time: string; date: string; city: string; temp: string | null; icon: string; sunrise: string; sunset: string;
 }) {
@@ -47,6 +48,8 @@ export function Weather({ hour24, defaultCity, chooseCity, time, date, city, tem
         <div className="kd-weather-top">
             <div><time dateTime={time||undefined}>{clock} <em>{period}</em></time><span>{date}</span></div>
             <div className="kd-forecast">
+                {!temp&&pending&&<span className="kl-value kl-weather" role="status" aria-label="Loading weather"/>}
+                {!temp&&retry&&<button className="kl-retry" onClick={retry}>Retry weather</button>}
                 {temp&&<strong><Icon size={22}/>{temp}</strong>}
                 <label title="Choose weather city"><MapPin size={12}/>
                     {city||'New Delhi'}{chooseCity&&<select aria-label="Weather city" value={city||'New Delhi'} onChange={e=>chooseCity(e.target.value)}>

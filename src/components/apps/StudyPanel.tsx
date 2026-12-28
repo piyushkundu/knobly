@@ -25,6 +25,8 @@ export default function StudyPanel({ uid }: { uid?: string }) {
     const [log, setLog] = useState(() => readLog(key));
     const [now, setNow] = useState(() => new Date());
     const [error, setError] = useState(false);
+    const [catalogState, setCatalogState] = useState<'pending'|'ready'|'error'>('pending');
+    const [attempt, retry] = useState(0);
     const dialog = useRef<HTMLDialogElement>(null);
     const completed = {
         css: useCourseProgress('css').completed,
@@ -47,10 +49,18 @@ export default function StudyPanel({ uid }: { uid?: string }) {
     }, [key]);
     useEffect(() => {
         const request = new AbortController();
-        fetch('/api/study-catalog', { signal: request.signal }).then(r => r.json())
-            .then(data => { if (Array.isArray(data)) setCourses(data); }).catch(() => {});
+        setCatalogState('pending');
+        fetch('/api/study-catalog', { signal: request.signal })
+            .then(r => { if (!r.ok) throw Error(); return r.json(); })
+            .then(data => {
+                if (request.signal.aborted) return;
+                if (!Array.isArray(data) || !data.length) throw Error();
+                setCourses(data);
+                setCatalogState('ready');
+            })
+            .catch(() => { if (!request.signal.aborted) setCatalogState('error'); });
         return () => request.abort();
-    }, []);
+    }, [attempt]);
     const minutes = Math.floor((log.days[studyDay(now)] || 0) / 60);
     const days = streak(log.days, now);
     const last = log.last.split('#')[0];
@@ -59,6 +69,8 @@ export default function StudyPanel({ uid }: { uid?: string }) {
         next: course.lessons.find(lesson => !completed[course.id].includes(lesson.id)),
     }));
     const count = stats.reduce((n,c)=>n+c.done,0);
+    const xp = count * 10;
+    const nextBadge = xp < 10 ? [10, 'Bronze'] as const : xp < 100 ? [100, 'Silver'] as const : xp < 250 ? [250, 'Gold'] as const : null;
     const certificate = useRef<HTMLDialogElement>(null);
     const [subject, setSubject] = useState('');
     const [learner, setLearner] = useState('');
@@ -90,8 +102,14 @@ export default function StudyPanel({ uid }: { uid?: string }) {
             </button>
         </section>
         <div className="kd-awards">
-            <div><strong>{count*10} XP</strong> · {count>=25?'Gold':count>=10?'Silver':count?'Bronze':'First badge at 10 XP'}
-            <p>10 XP per completed web lesson. Bronze 10 · Silver 100 · Gold 250</p></div>
+            {catalogState==='pending' ? <div className="kl-award-wait" role="status" aria-label="Loading lesson progress">
+                <i className="kl-value"/><i className="kl-value"/></div> :
+             catalogState==='error' ? <div role="alert">Lesson progress is unavailable. <button onClick={()=>retry(n=>n+1)}>Retry</button></div> :
+             <div className="kl-badge" data-level={xp>=250?'gold':xp>=100?'silver':xp?'bronze':'start'}>
+                <div><strong>{xp} XP</strong><span>{xp>=250?'Gold':xp>=100?'Silver':xp?'Bronze':'First badge'}</span></div>
+                <div className="kl-track" aria-hidden="true"><i style={{width:Math.min(100,100*xp/(nextBadge?.[0]||250))+'%'}}/></div>
+                <p>{nextBadge ? (nextBadge[0]-xp)+' XP to '+nextBadge[1] : 'Gold badge earned'} · 10 XP per completed web lesson</p>
+             </div>}
             <a href="/dashboard#weekly">Weekly leaderboard ↗</a>
             {stats.filter(c=>c.done>0 && !c.next).map(c=><button key={c.id} onClick={()=>{setSubject(names[c.id]);certificate.current?.showModal();}}>Print {names[c.id]} certificate</button>)}
         </div>
@@ -118,7 +136,8 @@ export default function StudyPanel({ uid }: { uid?: string }) {
                 {stats.map(item => <a key={item.id} href={item.next ? item.base + '/learn/' + item.next.id : item.base}>
                     <strong>{names[item.id]}</strong><progress max={item.lessons.length} value={item.done} />
                     <span>{item.done} / {item.lessons.length}</span><ArrowUpRight size={16} /></a>)}
-                {!stats.length && <a href="/web-design">Open web design courses <ArrowUpRight size={16} /></a>}
+                {catalogState==='pending' && <div role="status" aria-label="Loading courses" className="kl-award-wait"><i className="kl-value"/><i className="kl-value"/></div>}
+                {catalogState==='error' && <a href="/web-design">Open web design courses <ArrowUpRight size={16} /></a>}
                 <p>Mark a lesson complete to update your progress. {uid ? 'Lessons, time and goals sync with your account when connected.' : 'Guest activity is saved in this browser.'}</p>
             </div>
         </dialog>

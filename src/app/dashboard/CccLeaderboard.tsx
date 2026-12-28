@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ArrowDown, Award, Loader2, Trophy } from 'lucide-react';
+import { ArrowDown, Award, Trophy } from 'lucide-react';
 import { CCC_TESTS, CCC_TOTAL_MARKS } from '@/lib/ccc-catalog';
 import styles from './ccc-dashboard.module.css';
 
@@ -97,7 +97,7 @@ function CccRanks({ user, embedded = false }: { user: User; embedded?: boolean }
                     {entries.map((entry, index) => <RankRow key={entry.rank + '-' + index} entry={entry} />)}
                 </ol>
             )}
-            {loading && !latestPage && <p className={styles.status} role="status"><Loader2 className="animate-spin" size={16} aria-hidden="true" />Loading CCC ranks…</p>}
+            {loading && !latestPage && <div role="status" className="kl-rank-state"><span>Loading CCC ranks…</span><div aria-hidden="true" className="kl-rank-lines">{[1,2,3,4].map(n=><div key={n}><i className="kl-value"/><i className="kl-value"/><i className="kl-value"/></div>)}</div></div>}
             {hasError && (
                 <div className={styles.status} role="alert">
                     CCC ranks could not load.

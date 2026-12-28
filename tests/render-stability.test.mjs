@@ -140,7 +140,7 @@ function mountHome(saved = new Map()) {
         '@/components/apps/LayoutControls': {Appearance:'appearance'}, '@/lib/launcher-order': {
             readPreferences: () => ({pinned:[],layout:'grid',order:{}}), orderApps: apps => apps,
         }, '@/components/apps/Resources': {},
-        './workspace.css': {}, '@/components/layout/BootScreen': { default: () => null },
+        './workspace.css': {}, '@/components/layout/LoadingView': {default: () => null}, '@/components/layout/BootScreen': { default: () => null },
         '@/components/auth/LoginModal': {default: () => null},
         '@/components/apps/LauncherControls': {ClearRecent: () => null},
         '@/components/apps/AppGrid': {default: () => null},

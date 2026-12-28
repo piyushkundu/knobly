@@ -19,9 +19,10 @@ function load(path,deps={},globals={}) {
     return exports;
 }
 const lib=load('lib/explore.ts');
+const loading=load('components/layout/LoadingView.tsx');
 const {courses,picks,readJournal,readProgress,findLessons,finished,timeLabel}=lib;
 const scene=load('components/apps/ExploreScene.tsx');
-const Explore=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':{}}).default;
+const Explore=load('components/apps/Explore.tsx',{'@/components/layout/LoadingView':loading,'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':{}}).default;
 const render=(component,props)=>parseHTML(renderToStaticMarkup(React.createElement(component,props))).document;
 test('Explore keeps the six public Knobly playlists in order and searches shared videos once',()=>{
     assert.deepEqual(Array.from(courses,c=>c.items.length),[12,9,6,4,18,9]);
@@ -149,7 +150,7 @@ test('Students can bookmark, resume and complete a lesson, then play the timed d
         getPlayerState(){return 2}
         destroy(){}
     }})};
-    const Library=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':timed,'./MediaPanel':mockMedia},context).default;
+    const Library=load('components/apps/Explore.tsx',{'@/components/layout/LoadingView':loading,'@/lib/explore':lib,'./ExploreScene':timed,'./MediaPanel':mockMedia},context).default;
     await React.act(async()=>root.render(React.createElement(Library,{uid:'tester',initial:'',videos:[courses[0].items[0]]})));
     await click(byText('हिंदी में देखें'));
     assert.equal(options.videoId,'R03jKvxzJYw');
@@ -271,7 +272,7 @@ test('Home resumes outside the featured list and hands off the final player time
         destroy(){destroyed++}
     }};
     const media=load('components/apps/MediaPanel.tsx',{'@/lib/explore':lib},context);
-    const Library=load('components/apps/Explore.tsx',{'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':media},context).default;
+    const Library=load('components/apps/Explore.tsx',{'@/components/layout/LoadingView':loading,'@/lib/explore':lib,'./ExploreScene':scene,'./MediaPanel':media},context).default;
     const props={uid:'tester',videos:[courses[0].items[0]]};
     const onExplore=launch=>root.render(React.createElement(Library,{...props,launch,initial:''}));
     await React.act(async()=>root.render(React.createElement(media.VideoPanel,{...props,onExplore})));
@@ -284,4 +285,16 @@ test('Home resumes outside the featured list and hands off the final player time
     assert.equal(config.videoId,lesson.id);
     assert.equal(config.playerVars.start,72);
     assert.equal(document.querySelectorAll('.kx-queue button').length,lib.hindiPicks.length);
+});
+
+test('Loading placeholders announce one label and keep decorative shapes out of focus',()=>{
+  for(const kind of ['page','home','videos','film','profile','dashboard','ranks','news','exam','code','courses','notes']){
+    const doc=render(loading.default,{kind,full:true});
+    const status=doc.querySelector('[role=status]');
+    assert.equal(status.dataset.kind,kind);
+    assert.ok(status.querySelector('.kl-status').textContent.trim());
+    assert.ok(status.querySelector('[aria-hidden=true] i'));
+    assert.equal(status.querySelector('a,button,input,[tabindex]'),null);
+    if(kind==='videos')assert.equal(status.querySelectorAll('.kl-media').length,8);
+  }
 });

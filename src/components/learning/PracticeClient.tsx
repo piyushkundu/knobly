@@ -1,8 +1,9 @@
 'use client';
+import LoadingView from '@/components/layout/LoadingView';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, RotateCcw, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { LEARNING_COURSE_LABELS, type LearningCourse } from '@/lib/learning-courses';
 import LoginModal from '@/components/auth/LoginModal';
@@ -116,7 +117,7 @@ export default function PracticeClient() {
         }
     };
     const restart = () => setStartRevision(current => current + 1);
-    if (authLoading) return <div className={styles.loading}><Loader2 className="animate-spin"/>Loading your practice…</div>;
+    if (authLoading) return <LoadingView kind="exam" full label="Loading your practice"/>;
     if (!user) return <LoginModal isOpen onClose={() => { window.location.href = dashboardHref; }}/>;
     if (shortage && initial.current?.key === startKey) {
         const isOLevel = shortage.course === 'olevel';
@@ -139,7 +140,7 @@ export default function PracticeClient() {
     if (!session || initial.current?.key !== startKey) {
         return <main className={styles.loading}>{error && initial.current?.key === startKey ?
             <><p role="alert">{error}</p><button type="button" className={styles.primary} onClick={restart}>Retry</button><Link href={dashboardHref}>Back to Dashboard</Link></>
-            : <><Loader2 aria-hidden="true" className="animate-spin"/><span role="status">{preparing}</span></>}</main>;
+            : <LoadingView kind="exam" label={preparing}/>}</main>;
     }
     const question = session.questions[index], complete = session.status === 'completed', selected = answers[question.id];
     const answered = Object.keys(answers).length;

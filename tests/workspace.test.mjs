@@ -114,11 +114,12 @@ test('Quick Access preserves every study URL once, with one accessible label for
 });
 
 test('launch renders the wordmark without waiting for external services', () => {
-    const Boot = load('components/layout/BootScreen.tsx').default;
+    const Boot = load('components/layout/BootScreen.tsx',{'@/components/layout/LoadingView':load('components/layout/LoadingView.tsx')}).default;
     const markup = renderToStaticMarkup(React.createElement(Boot,{ready:false,animate:true}));
     const {document} = parseHTML(markup);
     assert.equal(document.querySelector('strong').textContent,'KNOBLY');
     assert.equal(document.querySelector('small').textContent,'0%');
+    assert.equal(document.querySelectorAll('.kl-apps .kl-dot').length,12);
     assert.equal(document.querySelectorAll('img, iframe').length,0);
 });
 

@@ -74,7 +74,7 @@ export function openAppMenu(button:Element) {
 export default function AppCard({ app, minimal, isFavourite, isNew, pinned, onClick, onContextMenu }: AppCardProps) {
     const tilt = useVelocityTilt();
     const locked = !app.link;
-    return <div {...tilt} onContextMenu={onContextMenu} className="app-card kd-card" data-locked={locked} data-pinned={!!pinned}>
+    return <div {...tilt} onContextMenu={onContextMenu} className="app-card kd-card" data-favourite={!!isFavourite} data-locked={locked} data-pinned={!!pinned}>
         <button type="button" aria-label={app.name} disabled={locked} aria-haspopup="menu"
             aria-description={[app.type,isFavourite?'Favourite':'',pinned?'Pinned':'','Right-click or hold for options'].filter(Boolean).join('. ')}
             onKeyDown={event=>{

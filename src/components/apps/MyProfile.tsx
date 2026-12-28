@@ -89,8 +89,8 @@ function AccountSummary({ user, profile }: Pick<Props,'user'|'profile'>) {
     return <LearningSummary uid={user.uid} points={points} tests={tests} error={error}>
         <section className="kp-box">
             <strong>{course==='ccc'?'CCC':'O Level'} revision</strong>
-            <a className="kp-row" href={href+'&mode=wrong'}><RotateCcw size={17}/>Wrong answers<b>{data?.wrongCount ?? (loading?'…':'')}</b><ChevronRight size={15}/></a>
-            <a className="kp-row" href={href+'&mode=bookmarks'}><Bookmark size={17}/>Bookmarks<b>{data?.bookmarks.length ?? (loading?'…':'')}</b><ChevronRight size={15}/></a>
+            <a className="kp-row" href={href+'&mode=wrong'}><RotateCcw size={17}/>Wrong answers<b>{data?.wrongCount ?? (loading?<i className="kl-value" aria-label="Loading" role="status"/>:'')}</b><ChevronRight size={15}/></a>
+            <a className="kp-row" href={href+'&mode=bookmarks'}><Bookmark size={17}/>Bookmarks<b>{data?.bookmarks.length ?? (loading?<i className="kl-value" aria-label="Loading" role="status"/>:'')}</b><ChevronRight size={15}/></a>
             <a className="kp-link" href={'/dashboard?course='+course}>Full dashboard <ArrowRight size={16}/></a>
         </section>
     </LearningSummary>;
@@ -109,8 +109,8 @@ function LearningSummary({uid, points, tests, error, children}:{
         <div className="kp-stats">
             <div><Flame color="#ea721b"/><strong>{days} {days===1?'day':'days'}</strong><small>Study streak</small></div>
             {uid ? <>
-            <div><Star color="#4780ef"/><strong>{points ?? '—'}</strong><small>Exam points</small></div>
-            <div><ClipboardCheck color="#0faf96"/><strong>{tests ?? '—'}</strong><small>Tests completed</small></div>
+            <div><Star color="#4780ef"/><strong>{points ?? (uid && !error ? <i className="kl-value" role="status" aria-label="Loading"/> : '—')}</strong><small>Exam points</small></div>
+            <div><ClipboardCheck color="#0faf96"/><strong>{tests ?? (uid && !error ? <i className="kl-value" role="status" aria-label="Loading"/> : '—')}</strong><small>Tests completed</small></div>
             </> : <>
                 <div><Clock3 color="#4780ef"/><strong>{minutes} min</strong><small>Studied today</small></div>
                 <div><Target color="#0f9881"/><strong>{log.goal} min</strong><small>Daily goal</small></div>

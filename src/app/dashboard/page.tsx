@@ -1,4 +1,5 @@
 'use client';
+import LoadingView from '@/components/layout/LoadingView';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -30,8 +31,11 @@ const CCC_GROUPS = [
     { kind: 'chapter', title: 'CCC Chapter Tests', description: CCC_QUESTIONS_PER_TEST + ' questions · 45 min each' },
     { kind: 'mock', title: 'CCC Full Mock Tests', description: CCC_MOCK_QUESTIONS + ' questions · 90 min each' },
 ] as const;
-function Metric({ label, value, help, icon }: { label: string; value: string | number; help: string; icon: React.ReactNode }) {
-    return <div className={styles.metric}><div className={styles.metricIcon}>{icon}</div><div><strong>{value}</strong><span>{label}</span></div><details className={styles.metricHelp}><summary aria-label={'About ' + label}><HelpCircle size={14}/></summary><p>{help}</p></details></div>;
+function Metric({ label, value, help, icon }: { label: string; value: string | number | null; help: string; icon: React.ReactNode }) {
+    const percent = typeof value === 'string' && value.endsWith('%') ? Number.parseFloat(value) : NaN;
+    return <div className={styles.metric} data-stat={label}>
+        {Number.isFinite(percent) && <div className="kl-score" aria-hidden="true"><i key={percent} style={{width:Math.max(0,Math.min(percent,100))+'%'}}/></div>}
+        <div className={styles.metricIcon}>{icon}</div><div><strong>{value===null?<i className="kl-value" role="status" aria-label="Loading"/>:<b className="kl-number" key={value}>{value}</b>}</strong><span>{label}</span></div><details className={styles.metricHelp}><summary aria-label={'About ' + label}><HelpCircle size={14}/></summary><p>{help}</p></details></div>;
 }
 export default function DashboardPage() {
     const d = useDashboard(), { user, loading: authLoading, logout } = useAuth();
@@ -54,7 +58,7 @@ export default function DashboardPage() {
         if (testResults.current) testResults.current.scrollTop = 0;
     }, [course, subject, search, status, duration]);
 
-    if (authLoading) return <div className={styles.loading}><Loader2 className="animate-spin"/>Loading your learning space…</div>;
+    if (authLoading) return <LoadingView full kind="dashboard"/>;
     if (!user) return <LoginModal isOpen onClose={() => { window.location.href = '/'; }}/>;
     const data = learning.data, firstName = (d.profile?.full_name || user.displayName || 'Student').split(' ')[0];
     const tests = [...d.availableTests, ...d.lockedTests];
@@ -157,10 +161,10 @@ export default function DashboardPage() {
                 </div> : <RankJourney ranks={d.RANKS} current={d.currentRank} points={d.totalPoints} progress={d.rankProgressPercent} next={d.nextRank} remaining={d.pointsToNextRank}/>}
             </section>
             <div className={styles.metrics} role="group" aria-label={courseLabel + ' progress summary'}>
-                <Metric label="Tests completed" value={d.isLoadingMain ? '—' : progress.completed} icon={<CheckCircle2 size={20}/>} help={'Number of different ' + courseLabel + ' tests you have submitted.'}/>
-                <Metric label="First-attempt score" value={progress.firstScore === null ? '—' : progress.firstScore + '%'} icon={<TrendingUp size={20}/>} help="Average of your first scores for the tests you completed in this course."/>
-                <Metric label="Accuracy" value={progress.accuracy === null ? '—' : progress.accuracy + '%'} icon={<Target size={20}/>} help="Average recorded accuracy on first attempts in this course."/>
-                <Metric label="Best test score" value={progress.best === null ? '—' : progress.best + '%'} icon={<Zap size={20}/>} help="Highest score percentage achieved on any test in this course, including retakes."/>
+                <Metric label="Tests completed" value={d.isLoadingMain ? null : progress.completed} icon={<CheckCircle2 size={20}/>} help={'Number of different ' + courseLabel + ' tests you have submitted.'}/>
+                <Metric label="First-attempt score" value={d.isLoadingMain ? null : progress.firstScore === null ? '—' : progress.firstScore + '%'} icon={<TrendingUp size={20}/>} help="Average of your first scores for the tests you completed in this course."/>
+                <Metric label="Accuracy" value={d.isLoadingMain ? null : progress.accuracy === null ? '—' : progress.accuracy + '%'} icon={<Target size={20}/>} help="Average recorded accuracy on first attempts in this course."/>
+                <Metric label="Best test score" value={d.isLoadingMain ? null : progress.best === null ? '—' : progress.best + '%'} icon={<Zap size={20}/>} help="Highest score percentage achieved on any test in this course, including retakes."/>
             </div>
             {comparison && <div className={styles.scoreInsight} data-direction={comparison.change > 0 ? 'up' : comparison.change < 0 ? 'down' : 'steady'}><TrendingUp size={17} aria-hidden="true"/><p><strong>{comparison.change > 0 ? '+' : ''}{comparison.change} percentage points</strong> on your latest <b>{comparison.title}</b> attempt <span>· compared with your previous attempt at the same test</span></p></div>}
             {(learning.error || actionError) && <div className={styles.error} role="alert">{actionError || learning.error}{learning.error && <button onClick={learning.refresh}>Retry</button>}</div>}
@@ -200,7 +204,7 @@ export default function DashboardPage() {
                             </div>
                         </div>}
                         <div ref={testResults} className={styles.testList + ' ' + styles.testResultsViewport} role="region" aria-label="Available test results" tabIndex={0}>
-                            {d.isLoadingMain ? <p className={styles.empty}><Loader2 size={17} className="animate-spin"/>Loading your tests…</p> : cccSelected ? <>
+                            {d.isLoadingMain ? <LoadingView kind="courses" label="Loading your tests"/> : cccSelected ? <>
                                 {cccGroups.map(group => (
                                     <section key={group.kind} className={cccStyles.testGroup} aria-labelledby={'ccc-group-' + group.kind}>
                                         <header className={cccStyles.groupHeader}>

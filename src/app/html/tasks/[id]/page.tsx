@@ -1,4 +1,5 @@
 'use client';
+import LoadingView from '@/components/layout/LoadingView';
 import TaskTargetFrame from '@/components/html/TaskTargetFrame';
 
 import { use, useState, useEffect } from 'react';
@@ -198,10 +199,7 @@ export default function TaskPage({ params }: { params: Promise<{ id: string }> }
             {/* Content State: Loading, Locked, or Unlocked */}
             {unlocked === null ? (
                 <div className="flex-1 flex items-center justify-center bg-slate-50">
-                    <div className="text-center text-slate-600">
-                        <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-orange-500" />
-                        <p className="text-xs font-medium">Checking task status...</p>
-                    </div>
+                    <LoadingView kind="notes" label="Checking task status"/>
                 </div>
             ) : !unlocked ? (
                 <div className="flex-1 flex items-center justify-center p-4 bg-slate-100/70">

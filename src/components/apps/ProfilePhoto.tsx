@@ -13,6 +13,7 @@ export default function ProfilePhoto({ original, name, source, value, save }: Pr
     const modal = useRef<HTMLDialogElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const [image, setImage] = useState<HTMLImageElement | null>(null);
+    const [pictureState, setPictureState] = useState<{url:string; ok:boolean}>();
     const [zoom, setZoom] = useState(1);
     const [angle, setAngle] = useState(0);
     const [x, moveX] = useState(0), [y, moveY] = useState(0);
@@ -77,7 +78,10 @@ export default function ProfilePhoto({ original, name, source, value, save }: Pr
     }
     return <>
         <button type="button" className="kp-portrait" onClick={open} aria-label="Change profile picture">
-            {source ? <img src={source} alt="" /> : <b>{initial}</b>}
+            {source && pictureState?.url!==source && <i className="kl-image" aria-hidden="true"/>}
+                {source && (pictureState?.url!==source || pictureState.ok)
+                    ? <img key={source} src={source} alt="" onLoad={()=>setPictureState({url:source,ok:true})} onError={()=>setPictureState({url:source,ok:false})}/>
+                    : <b>{initial}</b>}
             <span><Camera size={17}/></span>
         </button>
         <div className="kp-photo-links">

@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import { useRef, useEffect, useCallback, useState } from 'react';
 import Editor, { OnMount, OnChange, BeforeMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
@@ -497,10 +498,7 @@ export function PythonCodeEditor({
       <div className={cn("flex-1 relative w-full overflow-hidden flex flex-col pt-1 md:pt-0", theme === 'light' ? 'bg-[#f1f5f9] p-2 md:p-[12px] rounded-[14px]' : 'p-0')}>
         {isLoading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--bg-primary)]/80 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm text-[var(--text-muted)]">{activeFileName?.endsWith('.c') || activeFileName?.endsWith('.h') ? 'Loading C Runtime...' : 'Loading Python Runtime...'}</span>
-            </div>
+            <LoadingView kind="code" label={activeFileName?.endsWith('.c') || activeFileName?.endsWith('.h') ? 'Loading C Runtime...' : 'Loading Python Runtime...'}/>
           </div>
         )}
         <div className={cn(
@@ -509,6 +507,7 @@ export function PythonCodeEditor({
           isLoading && 'opacity-50'
         )}>
           <Editor
+            loading={isLoading ? null : <LoadingView kind="code" />}
             height="100%"
             defaultLanguage={activeFileName?.endsWith('.c') || activeFileName?.endsWith('.h') ? 'c' : 'python'}
             language={activeFileName?.endsWith('.c') || activeFileName?.endsWith('.h') ? 'c' : 'python'}

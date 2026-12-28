@@ -228,7 +228,7 @@ export default function KnoblyAI() {
         if (path !== pathname) router.push(path);
     }, [pathname, router]);
 
-    async function send(prompt = input) {
+    async function send(prompt = input, retry = false) {
         if (listening) return;
         const question = prompt.trim();
         if (!question || question.length > AI_LIMITS.chatMessage) return;
@@ -244,10 +244,11 @@ export default function KnoblyAI() {
         const userMessage: Message = { role: 'user', content: question };
         setInput('');
         setCopied(null);
-        setMessages(previous => [...previous, userMessage]);
+        const conversation = retry ? messages.slice(0,-2) : messages;
+        setMessages([...conversation, userMessage]);
         setLoading(true);
         try {
-            const history = buildAIChatHistory([...messages, userMessage].filter(message => !message.failed));
+            const history = buildAIChatHistory([...conversation, userMessage].filter(message => !message.failed));
             const response = await fetch('/api/ai/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -372,7 +373,7 @@ export default function KnoblyAI() {
                                     </>
                                 )}
                                 {messages.map((message, index) => (
-                                    <article key={index} className={styles.message} data-role={message.role}>
+                                    <article key={index} className={styles.message} data-kl-message="" data-role={message.role}>
                                         {message.role === 'assistant' && <div className={styles.byline}><Portrait size="message" /><strong>Knobly</strong></div>}
                                         <div className={styles.bubble}>
                                             {message.role === 'user' ? <p>{message.content}</p> : message.content && <SafeAIContent content={message.content} isDark={isDark} />}
@@ -390,14 +391,18 @@ export default function KnoblyAI() {
                                             {message.explanation && <button className={styles.action} type="button" onClick={() => navigate(message.explanation!)}><FileText size={14} /> View full explanation</button>}
                                             {message.related?.length ? <div className={styles.related}>{message.related.map(topic => <button type="button" key={topic} disabled={loading} onClick={() => void send(topic)}>{topic}</button>)}</div> : null}
                                         </div>
-                                        {message.role === 'assistant' && message.content && !message.failed && (
+                                        {message.failed && index===messages.length-1 && messages[index-1]?.role==='user' && !input.trim() &&
+                                <button type="button" className={styles.copy} disabled={loading || listening} onClick={()=>void send(messages[index-1].content, true)}>Try again</button>}
+                            {message.role === 'assistant' && message.content && !message.failed && (
                                             <button type="button" className={styles.copy} onClick={() => void copy(message.content, index)}>
                                                 {copied === index ? <Check size={13} /> : <Clipboard size={13} />}{copied === index ? 'Copied' : 'Copy reply'}
                                             </button>
                                         )}
                                     </article>
                                 ))}
-                                {loading && <div className={styles.pending} role="status"><Portrait size="message" /> Knobly is looking into it<span>…</span></div>}
+                                {loading && <div className={styles.pending} role="status"><Portrait size="message" />
+                        <span>Knobly is looking into it</span><span className="kl-thinking" aria-hidden="true"><i/><i/><i/></span>
+                    </div>}
                             </div>
                             <form className={styles.composer} onSubmit={event => { event.preventDefault(); void send(); }}>
                                 <div className={styles.language} role="group" aria-label="Response and voice language">

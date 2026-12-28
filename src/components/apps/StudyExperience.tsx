@@ -78,6 +78,23 @@ export default function StudyExperience(){
     },[]);
     useEffect(()=>{if(path==='/')return gestures();},[path]);
     useEffect(()=>{
+        if(path==='/')return;
+        const body=document.body;
+        const sync=()=>{
+            try { body.classList.toggle('low-perf-mode',localStorage.getItem('knobly-motion')==='off'); } catch { /* private tab */ }
+        };
+        sync();
+        window.addEventListener('storage',sync);
+        const page=document.querySelector('main');
+        const fade=!body.classList.contains('low-perf-mode') && !matchMedia('(prefers-reduced-motion: reduce)').matches
+            && !path.startsWith('/test/') && page?.animate?.([{opacity:.72},{opacity:1}],{duration:180,easing:'ease-out'});
+        return ()=>{
+            if(fade)fade.cancel();
+            window.removeEventListener('storage',sync);
+            body.classList.remove('low-perf-mode');
+        };
+    },[path]);
+    useEffect(()=>{
         const root=document.documentElement;
         const motion=matchMedia('(prefers-reduced-motion: reduce)');
         let last=Date.now(),frame=0,timer=0,x=0,y=0;

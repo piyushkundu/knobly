@@ -1,5 +1,6 @@
 'use client';
 
+import LoadingView from '@/components/layout/LoadingView';
 import { useRef, useEffect, useCallback, useState } from 'react';
 import Editor, { OnMount, OnChange, BeforeMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
@@ -305,6 +306,7 @@ export function WebCodeEditor({
       {/* Monaco Code Editor */}
       <div className="flex-1 w-full min-h-0 relative">
         <Editor
+            loading={<LoadingView kind="code" />}
           height="100%"
           language={activeTab.language}
           value={activeTab.code}
