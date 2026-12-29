@@ -53,6 +53,7 @@ const BASE_APPS: Record<string, KnoblyApp[]> = {
     { id: 'webdes', name: 'Web Design', type: 'Module 2', link: '__web_design__', icon: 'ph-bold ph-paint-brush', color: 'text-pink-400', borderClass: 'border-pink', category: 'OLevel' },
     { id: 'python', name: 'Python', type: 'Module 3', link: '/python', icon: 'ti ti-brand-python', color: 'text-yellow-400', borderClass: 'border-yellow', category: 'OLevel' },
     { id: 'iot', name: 'IoT', type: 'Module 4', link: '/iot', icon: 'ph-bold ph-wifi-high', color: 'text-orange-400', borderClass: 'border-orange', category: 'OLevel' },
+    { id: 'olevel-resources', name: 'Study Links', type: 'Papers & MCQs', link: '/olevel/resources', icon: 'ph-bold ph-books', color: 'text-indigo-400', borderClass: 'border-indigo', category: 'OLevel' },
   ],
   CCC: [
     { id: 'notes', name: 'CCC Notes', type: 'Notes', link: '/notes', icon: 'ti ti-notes', color: 'text-cyan-300', borderClass: 'border-cyan', category: 'Main' },

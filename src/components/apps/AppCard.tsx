@@ -11,7 +11,7 @@ const icons: Record<string, LucideIcon> = {
     security: ShieldCheck, aiweb: Bot, youtube: Youtube, 'python-lab': SquareTerminal, 'c-lab': Braces,
     'html-compiler': CodeXml, 'test-journey': Trophy, 'top10-news': Newspaper, 'topic-explainer': WandSparkles,
     'map-game': Map, 'typing-master': Keyboard, 'ubuntu-terminal': Terminal, syllabus: ListChecks, 'it-tools': Monitor,
-    webdes: Palette, python: SquareTerminal, iot: Wifi, notes: NotebookText, 'mock-test': ClipboardCheck, shortcuts: Keyboard,
+    webdes: Palette, python: SquareTerminal, iot: Wifi, 'olevel-resources': BookOpen, notes: NotebookText, 'mock-test': ClipboardCheck, shortcuts: Keyboard,
     html: CodeXml, css: Palette, js: FileCode2, w3css: PanelsTopLeft,
 };
 const symbols: Record<string, string> = {
@@ -29,7 +29,7 @@ const dimensional: Record<string,string> = {
     'html-compiler': 'web', 'test-journey': 'trophy', 'top10-news': 'paper', 'topic-explainer': 'brain',
     'map-game': 'world', 'typing-master': 'keys', 'ubuntu-terminal': 'terminal', syllabus: 'pad',
     html: 'html5', css: 'css3', js: 'javascript', w3css: 'web',
-    'it-tools': 'desktop', webdes: 'paint', python: 'python', iot: 'radio', notes: 'books',
+    'it-tools': 'desktop', webdes: 'paint', python: 'python', iot: 'radio', 'olevel-resources': 'folder', notes: 'books',
     'mock-test': 'target', shortcuts: 'keys', 'it-handwritten': 'pen', 'it-ch1': 'desktop',
     'it-ch2': 'folder', 'it-ch3': 'note', 'it-ch4': 'pad', 'it-ch5': 'laptop', 'it-ch6': 'world',
     'it-ch7': 'paper', 'it-ch8': 'folder', 'it-ch9': 'shield',

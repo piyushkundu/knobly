@@ -102,6 +102,10 @@ export const publicPages = {
         "IT Tools and Network Basics Handwritten Notes",
         "Read chapter-wise handwritten notes for IT Tools and Network Basics and review computer concepts for NIELIT O Level M1-R5.",
     ],
+    '/olevel/resources': [
+        "O Level Study Links | Previous Papers and MCQs",
+        "Find NIELIT O Level previous year papers for all four modules, plus mock tests and practice questions for IT Tools and Web Design.",
+    ],
     '/olevel/chapter-1': [
         "Introduction to Computers | O Level IT Tools",
         "Study computer fundamentals for M1-R5 Chapter 1. Review computer generations, components, memory and examples of hardware and software.",
