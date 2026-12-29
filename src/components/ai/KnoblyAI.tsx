@@ -320,7 +320,7 @@ export default function KnoblyAI() {
 
     return (
         <>
-            {pathname && pathname !== '/' && (
+            {pathname && pathname !== '/' && pathname !== '/olevel/resources' && (
                 <div ref={launcherRef}><KnoblyMascot page={pathname} open={open} onOpen={openChat} /></div>
             )}
             {open && (

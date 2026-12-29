@@ -1,6 +1,12 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, CodeXml, Files, Monitor } from 'lucide-react';
+import {
+  ArrowUpRight, BookOpen, ClipboardCheck, CodeXml, Files, FileText, Globe,
+  GraduationCap, House, Languages, ListChecks, Network, Timer,
+} from 'lucide-react';
 import { metadataFor } from '@/lib/seo';
+import AskKnobly from './AskKnobly';
+import styles from './study.module.css';
 
 export const metadata = metadataFor('/olevel/resources');
 
@@ -8,75 +14,86 @@ const modules = [
   {
     code: 'M1-R5',
     title: 'IT Tools & Network Basics',
-    icon: Monitor,
-    tone: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+    art: 'desktop',
     links: [
-      { title: 'IT Tools mock tests & papers', source: 'O Level Online Exam', href: 'https://olevelexam.com/it-tools-and-network-basics' },
-      { title: 'Hindi practice sets', source: 'Examjila', href: 'https://examjila.in/online-test/question-set/1010221/it-tools-network-basics-m1-r5-/1' },
-      { title: 'Timed quiz in Hindi & English', source: 'CCC WiFi Study', href: 'https://cccwifistudy.com/o-level-m1-r5-it-tools-and-network-basics-test-quiz/' },
-      { title: '50 IT questions with answers', source: 'InterviewBit', href: 'https://www.interviewbit.com/information-technology-mcq/' },
-      { title: 'Computer networks by topic', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/computer-network-questions-answers/' },
+      { icon: ClipboardCheck, title: 'IT Tools mock tests & papers', source: 'O Level Online Exam', href: 'https://olevelexam.com/it-tools-and-network-basics' },
+      { icon: Languages, title: 'Hindi practice sets', source: 'Examjila', href: 'https://examjila.in/online-test/question-set/1010221/it-tools-network-basics-m1-r5-/1' },
+      { icon: Timer, title: 'Timed quiz in Hindi & English', source: 'CCC WiFi Study', href: 'https://cccwifistudy.com/o-level-m1-r5-it-tools-and-network-basics-test-quiz/' },
+      { icon: ListChecks, title: '50 IT questions with answers', source: 'InterviewBit', href: 'https://www.interviewbit.com/information-technology-mcq/' },
+      { icon: Network, title: 'Computer networks by topic', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/computer-network-questions-answers/' },
     ],
   },
   {
     code: 'M2-R5',
     title: 'Web Designing & Publishing',
-    icon: CodeXml,
-    tone: 'bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
+    art: 'web',
     links: [
-      { title: 'Web Design mock tests & papers', source: 'O Level Online Exam', href: 'https://olevelexam.com/web-designing-and-publishing' },
-      { title: 'Hindi practice sets', source: 'Examjila', href: 'https://examjila.in/online-test/question-set/1010222/web-designing-publishing-m2-r5-/1' },
-      { title: 'HTML questions by topic', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/1000-html-questions-answers/' },
-      { title: 'Web technology MCQs', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/1000-web-technology-questions-answers/' },
-      { title: '30-question Web Design quiz', source: 'ProProfs', href: 'https://www.proprofs.com/quiz-school/story.php?title=web-design-quiz_230d' },
-      { title: 'Web Design MCQ sets with answers', source: 'Scribd · Downloads may require sign-in', href: 'https://www.scribd.com/document/414117403/Web-MCQS' },
+      { icon: ClipboardCheck, title: 'Web Design mock tests & papers', source: 'O Level Online Exam', href: 'https://olevelexam.com/web-designing-and-publishing' },
+      { icon: Languages, title: 'Hindi practice sets', source: 'Examjila', href: 'https://examjila.in/online-test/question-set/1010222/web-designing-publishing-m2-r5-/1' },
+      { icon: CodeXml, title: 'HTML questions by topic', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/1000-html-questions-answers/' },
+      { icon: Globe, title: 'Web technology MCQs', source: 'Sanfoundry', href: 'https://www.sanfoundry.com/1000-web-technology-questions-answers/' },
+      { icon: Timer, title: '30-question Web Design quiz', source: 'ProProfs', href: 'https://www.proprofs.com/quiz-school/story.php?title=web-design-quiz_230d' },
+      { icon: FileText, title: 'Web Design MCQ sets with answers', source: 'Scribd · Downloads may require sign-in', href: 'https://www.scribd.com/document/414117403/Web-MCQS' },
     ],
   },
 ];
 
 export default function StudyLinks() {
   return (
-    <main className="min-h-screen bg-slate-50 px-4 pb-28 pt-5 text-slate-950 sm:px-8 sm:pt-9 dark:bg-slate-950 dark:text-slate-50">
-      <div className="mx-auto max-w-5xl">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-blue-700 hover:underline dark:text-blue-300">
-          <ArrowLeft size={18} aria-hidden /> Back to Knobly
-        </Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">O Level Study Links</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">Choose a paper or practice set. Each resource opens in a new tab.</p>
+    <div className={styles.page}>
+      <header className={styles.top}>
+        <div className={styles.container}>
+          <Link className={styles.brand} href="/" aria-label="Back to Knobly">
+            <Image src="/knobly/app-192.png" width={36} height={36} alt="" unoptimized />
+            KNOBLY
+          </Link>
+          <nav aria-label="Study navigation">
+            <Link href="/"><House size={17} aria-hidden /> Home</Link>
+            <Link href="/syllabus"><ListChecks size={18} aria-hidden /> Syllabus</Link>
+            <Link href="/notes"><BookOpen size={17} aria-hidden /> Notes</Link>
+            <AskKnobly />
+          </nav>
+        </div>
+      </header>
 
-        <a href="https://olevelexam.com/o-level-previous-year-papers" target="_blank" rel="noopener noreferrer"
-          className="my-6 flex items-center gap-4 rounded-2xl bg-linear-to-r from-blue-800 to-blue-600 p-5 text-white shadow-sm hover:from-blue-900 focus-visible:outline-offset-4 sm:p-7">
-          <Files size={38} className="hidden shrink-0 sm:block" aria-hidden />
-          <div className="flex-1">
-            <span className="text-xs font-bold uppercase tracking-widest">M1 – M4 · O Level Online Exam</span>
-            <h2 className="mt-1 text-xl font-bold sm:text-2xl">Previous year papers</h2>
-            <p className="mt-1 text-sm">IT Tools, Web Design, Python and IoT</p>
-          </div>
-          <ArrowUpRight size={24} aria-hidden />
-        </a>
+      <main className={styles.container}>
+        <div className={styles.hero}>
+          <div className={styles.eyebrow}><GraduationCap size={19} aria-hidden /> NIELIT O Level</div>
+          <h1>Study <span>Links</span></h1>
+          <p>Find mock tests, topic-wise MCQs and Hindi practice sets.</p>
+          <a href="https://olevelexam.com/o-level-previous-year-papers" target="_blank" rel="noopener noreferrer">
+            <Files size={18} aria-hidden /> Previous year papers
+            <span className={styles.range}>M1–M4</span><ArrowUpRight size={18} aria-hidden />
+            <span className="sr-only">O Level Online Exam, opens in a new tab</span>
+          </a>
+        </div>
 
-        <div className="grid items-start gap-6 md:grid-cols-2">
-          {modules.map(({ code, title, icon: Icon, tone, links }) => (
-            <section key={code} aria-labelledby={code} className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <header className="flex items-center gap-3 p-5">
-                <span className={`rounded-xl p-3 ${tone}`}><Icon size={22} aria-hidden /></span>
+        <nav className={styles.jump} aria-label="Jump to module">
+          <a href="#M1-R5">M1 · IT Tools</a>
+          <a href="#M2-R5">M2 · Web Design</a>
+        </nav>
+        <div className={styles.grid}>
+          {modules.map(({ code, title, art, links }) => (
+            <section key={code} id={code} aria-labelledby={code + '-title'}>
+              <header>
+                <Image src={`/knobly/icons/${art}.webp`} width={50} height={50} unoptimized alt="" />
                 <div>
-                  <span className="text-xs font-bold tracking-wider text-slate-600 dark:text-slate-300">{code}</span>
-                  <h2 id={code} className="text-lg font-bold leading-tight">{title}</h2>
+                  <span className={styles.eyebrow}>{code}</span>
+                  <h2 id={code + '-title'}>{title}</h2>
                 </div>
+                <span className={styles.count}>{links.length} links</span>
               </header>
-              <ul className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                {links.map(link => (
-                  <li key={link.href}>
-                    <a href={link.href} target="_blank" rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-3 rounded-xl px-5 py-4 hover:bg-blue-50 focus-visible:outline-offset-[-3px] dark:hover:bg-slate-800">
+              <ul>
+                {links.map(({ href, title: name, source, icon: Icon }) => (
+                  <li key={href}>
+                    <a href={href} target="_blank" rel="noopener noreferrer">
+                      <span className={styles.icon}><Icon size={19} aria-hidden /></span>
                       <div>
-                        <span className="block font-semibold group-hover:underline">
-                          <span className="sr-only">{code} </span>{link.title}
-                        </span>
-                        <span className="block text-sm text-slate-600 dark:text-slate-300">{link.source}</span>
+                        <span className="sr-only">{code} </span>{name}
+                        <small>{source}</small>
+                        <span className="sr-only">Opens in a new tab</span>
                       </div>
-                      <ArrowUpRight size={19} className="shrink-0 text-blue-600 dark:text-blue-300" aria-hidden />
+                      <ArrowUpRight className={styles.arrow} size={18} aria-hidden />
                     </a>
                   </li>
                 ))}
@@ -84,7 +101,7 @@ export default function StudyLinks() {
             </section>
           ))}
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
