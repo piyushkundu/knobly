@@ -199,7 +199,10 @@
 .kd-rail { width: clamp(292px,22.8vw,390px); flex: none; display: flex; flex-direction: column; gap: clamp(12px,2vh,20px); overflow: auto }
 .kd-weather {
     --far: #9ac0e7; --middle: #639edb; --near: #377cd0; --front: #235caa;
-    flex: none; position: relative; border-radius: 22px; min-height: 110px; height: clamp(116px,16.8vh,164px);
+    /* The date and forecast share the first line. The controls can wrap below it. */
+    flex: none; position: relative; border-radius: 22px; min-height: clamp(116px,16.8vh,164px);
+    display: flex; flex-wrap: wrap; align-content: space-between; align-items: center;
+    gap: 8px; padding: 10px 5% 9px;
     isolation: isolate; overflow: hidden; color: #123568;
     background: linear-gradient(130deg,#e4f6ff 7%,#9dd6ff 70%,#76bcf7); box-shadow: var(--elevation);
 }
@@ -210,12 +213,13 @@
 .kd-scene { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -2 }
 .kd-weather::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(120deg,transparent 10%,#ffffff24 30%,transparent 50%); background-size: 210% 100% }
 .kd-weather[data-rain=true]::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: repeating-linear-gradient(107deg,transparent 0 16px,#ffffff48 17px,transparent 18px); mask-image: linear-gradient(0deg,transparent,#000 50%,transparent) }
-.kd-weather-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: clamp(14px,2.6vh,24px) 6% 0 }
-.kd-weather time { font: 700 clamp(32px,2.7vw,48px)/1 var(--display); letter-spacing: -.065em }
+.kd-weather-top { flex: 0 0 100%; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px }
+.kd-weather time { display: block; white-space: nowrap; font: 700 clamp(32px,2.7vw,48px)/1 var(--display); letter-spacing: -.065em }
 .kd-weather-top strong { display: flex; gap: 5px; align-items: center; font: 700 clamp(21px,1.7vw,30px)/1.2 var(--display); justify-content: end; letter-spacing: -.05em }
-.kd-weather-top span,.kd-solar span { display: flex; gap: 5px; align-items: center; font-size: 11px; font-weight: 650; margin-top: 4px }
+.kd-weather-top span,.kd-solar span { display: flex; gap: 5px; align-items: center; font-weight: 650 }
+.kd-weather-top span { font-size: 11px; margin-top: 4px }
 .kd-weather-top > div:last-child:not(:only-child) span { justify-content: end }
-.kd-solar { position: absolute; bottom: 7%; left: 6%; display: flex; gap: 15px; color: white; text-shadow: 0 1px 2px #14285755 }
+.kd-solar { display: flex; flex-wrap: wrap; gap: 8px; color: white; text-shadow: 0 1px 2px #14285755 }
 .kd-video { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; overflow: hidden; padding: 0 15px 10px }
 .kd-rail .kd-video { flex: 1 1 0; min-height: calc(clamp(292px,22.8vw,390px) * .5625 + 199px) }
 .kd-video header,.kd-video h2,.kd-player > a { display: flex; align-items: center }
@@ -302,12 +306,9 @@
 @media (max-width: 1180px) {
     .kd-rail { display: none }
     .kd-compact-weather { display: block; margin-bottom: 16px }
-    .kd-compact-weather .kd-weather { min-height: 0; height: 82px; border-radius: 16px }
-    .kd-compact-weather .kd-weather-top { padding: 13px 3%; align-items: center }
+    .kd-compact-weather .kd-weather { min-height: 108px; padding-inline: 3%; border-radius: 16px }
     .kd-compact-weather .kd-weather-top strong { font-size: 21px }
     .kd-compact-weather .kd-weather-top time { font-size: 29px }
-    .kd-compact-weather .kd-weather-top span { font-size: 11px }
-    .kd-compact-weather .kd-solar { bottom: 6%; left: 50%; translate: -50% 0 }
     .kd-stat > svg,.kd-study .kd-book { display: none }
     .kd-stat { gap: 5px }
     .kd-flame,.kd-gauge,.kd-ring { width: 35px; height: 35px }
@@ -586,8 +587,7 @@ html[data-accent] .kd-shell[data-dark=true] {
     .kd-brand { font-size: 23px; letter-spacing: .125em }
     .kd-compact-weather { margin-bottom: 10px }
     .kd-compact-weather .kd-scene { width: 195px }
-    .kd-compact-weather .kd-weather { height: 76px }
-    .kd-compact-weather .kd-weather-top { padding: 12px 4% }
+    .kd-compact-weather .kd-weather { padding-inline: 4% }
     .kd-history { grid-template-columns: 1fr }
     .kd-overview { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
     .kd-appearance button { padding-inline: 9px }
@@ -599,7 +599,6 @@ html[data-accent] .kd-shell[data-dark=true] {
     .kd-compact-weather .kd-scene { width: 49% }
     .kd-compact-weather .kd-weather-top strong { font-size: 18px }
     .kd-compact-weather .kd-weather-top span { font-size: 10px }
-    .kd-compact-weather .kd-solar { display: none }
     .kd-shell[data-layout=compact] .kd-tile { width: 35px }
 }
 @media (max-width: 389px) {
@@ -707,15 +706,12 @@ html.dark .kd-launch { color: white; background:#050505 }
 .kd-palette::backdrop { background:#101c3c50; backdrop-filter:blur(9px) }
 .kd-search-history { display:flex; justify-content:space-between; align-items:center; padding:10px 18px 0; color:var(--muted); font-size:12px; font-weight:650 }
 .kd-search-history button { padding:4px 6px; color:var(--accent) }
-.kd-locate { position:absolute; bottom:9px; right:12px; border:1px solid #ffffff45; border-radius:30px; background:#11285191; color:white; font-size:10px; font-weight:600; display:flex; align-items:center; gap:4px; padding:6px 9px }
+.kd-locate { order:1; margin-left:auto; max-width:100%; overflow-wrap:anywhere; border:1px solid #ffffff45; border-radius:30px; background:#11285191; color:white; font-size:10px; font-weight:600; display:flex; align-items:center; gap:4px; padding:5px 8px }
 .kd-locate span:empty { display:none }
 .kd-locate:hover { background:#17254d }
-.kd-compact-weather .kd-locate { bottom:7px; right:3% }
 .kd-weather[data-phase=dawn] .kd-sun { fill:#ffd78e }
 .kd-weather[data-phase=dusk] .kd-sun { fill:#ffb456 }
 .kd-weather[data-phase=night] .kd-locate { background:#102447ab }
-.kd-rail .kd-solar { gap:9px; left:4%; bottom:10% }
-.kd-rail .kd-solar span { font-size:10px }
 
 @keyframes kd-wave-hi { from { background-position:0 50% } to { background-position:100% 50% } }
 @keyframes kd-pulse-play { 50% { box-shadow:0 0 0 8px #ffffff29; scale:1.06 } }
@@ -757,12 +753,6 @@ html.dark .kd-launch { color: white; background:#050505 }
     .kd-resources section div { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .kd-shell .kd-resources nav a { padding:9px 10px; font-size:11.5px; gap:5px; min-height:41px }
 
-}
-@media(max-width:460px){
-    .kd-compact-weather .kd-locate { font-size:9px; padding:4px 6px; max-width:36%; bottom:4px; right:2% }
-    .kd-compact-weather .kd-weather-top:has(strong) { padding-top:5px; align-items:flex-start }
-    .kd-compact-weather .kd-weather-top > div:first-child { padding-top:7px }
-    .kd-weather-top > div:last-child:not(:only-child) span { margin-top:0; max-width:95px; overflow:hidden; white-space:nowrap }
 }
 
 .kd-shell[data-dark=true] .kd-resources section:nth-child(2) { --section:#b39cfc }
@@ -904,22 +894,15 @@ html.dark .kd-launch { color: white; background:#050505 }
 .kd-audio-setting{display:flex;gap:8px;font-size:13px;align-items:center;padding-top:8px}
 .kd-rail .kd-weather time { font-size:clamp(35px,2.95vw,50px); font-variant-numeric:tabular-nums; white-space:nowrap }
 .kd-weather time em{font-size:.42em;font-style:normal;letter-spacing:.015em;vertical-align:baseline}
-.kd-shell .kd-weather-top{align-items:flex-start}
-.kd-forecast{text-align:right;display:grid;justify-items:end;gap:3px}
+.kd-forecast{text-align:right;display:grid;justify-items:end;gap:1px;min-width:0;overflow-wrap:anywhere}
+.kd-forecast svg,.kd-locate svg{flex:none}
 .kd-forecast label{display:flex;align-items:center;position:relative;font-size:12px;gap:4px;font-weight:700;cursor:pointer;min-height:24px}
 .kd-forecast label select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .kd-forecast label:focus-within{outline:2px solid currentColor;border-radius:6px}
-.kd-forecast small{font-size:10px;font-weight:600;opacity:.9}
-.kd-shell .kd-weather .kd-locate{padding:5px 8px;bottom:8px}
-.kd-shell .kd-weather .kd-solar{left:5%;bottom:9px;translate:0;gap:8px}
-.kd-shell .kd-weather .kd-solar span{font-size:10px}
+.kd-forecast small{font-size:10px;line-height:1.2;font-weight:600;opacity:.9}
+.kd-solar span { font-size: 10px; white-space: nowrap; background: #192854a8; padding: 3px 5px; border-radius: 5px }
 .kd-shell .kd-weather .kd-solar svg{width:12px}
-.kd-shell .kd-weather .kd-solar{display:flex}
 .kd-shell .kd-weather:has(.kd-locate[disabled]) .kd-solar{display:none}
-.kd-shell .kd-forecast small{font-size:9px;line-height:1.2;margin-top:-4px}
-.kd-shell .kd-forecast{gap:1px}
-.kd-shell .kd-weather:has(.kd-forecast strong) .kd-weather-top{padding-top:10px}
-.kd-shell .kd-weather .kd-solar span{background:#19285460;padding:3px;border-radius:5px}
 .kd-shell .kd-access-bar h3{flex-basis:auto}
 .kd-shell[data-motion=false] .kd-head .kd-avatar>span img{opacity:1!important}
 .kd-shell[data-motion=false] .kd-card .kd-model{transform:none!important}
@@ -956,10 +939,8 @@ html.dark .kd-launch { color: white; background:#050505 }
 }
 
 @media(max-width:550px){
-    .kd-shell .kd-compact-weather .kd-weather-top{padding-top:10px}
     .kd-shell .kd-compact-weather .kd-weather{min-height:118px}
     .kd-shell .kd-compact-weather .kd-weather time{font-size:clamp(26px,7.5vw,31px)}
-    .kd-shell .kd-compact-weather .kd-weather .kd-solar{display:none}
 }
 .kd-shell[data-lite=true] .kd-ask .kd-orb::after{background:url('/knobly/portrait.webp') center 10%/100% auto no-repeat}
 .kd-shell[data-lite=true] .kd-card,.kd-shell[data-lite=true] .kd-model{filter:none;rotate:none}
