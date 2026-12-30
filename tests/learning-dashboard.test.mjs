@@ -120,7 +120,8 @@ test('course views isolate tests and progress while retaining older attempts and
     const h = harness(), List = () => null, Board = () => null, Preference = () => null;
     const ccc = load('src/lib/ccc-catalog.ts', {});
     const itTools = load('src/lib/it-tools-mocks.ts', {});
-    const bundled = load('src/lib/bundled-exams.ts', { './ccc-catalog': ccc, './it-tools-mocks': itTools });
+    const web = load('src/lib/web-design-tests.ts', {});
+    const bundled = load('src/lib/bundled-exams.ts', { './web-design-tests': web, './ccc-catalog': ccc, './it-tools-mocks': itTools });
     const courseMapping = load('src/lib/learning-courses.ts', {});
     const student = { uid: 'u' };
     const books = ['python', 'web-design'];
@@ -142,7 +143,7 @@ test('course views isolate tests and progress while retaining older attempts and
         { id: 'b', title: 'Python chapter 2', category: 'Python', mode: 'PRACTICE', duration_minutes: 30 },
         { id: 'iot-1', title: 'M4-R5 IoT test', mode: 'PRACTICE', duration_minutes: 50 },
         ...ccc.CCC_TESTS,
-        ...itTools.IT_TOOLS_MOCKS,
+        ...itTools.IT_TOOLS_MOCKS, ...web.WEB_TESTS,
     ];
     const history = [
         { id: 'ccc-older', test_id: cccId, test_title: 'Computer Fundamentals', total_marks: 20, score: 18, accuracy: 90, status: 'SUBMITTED', submitted_at: '2026-11-24' },
@@ -164,7 +165,7 @@ test('course views isolate tests and progress while retaining older attempts and
         'lucide-react': icons, '@/context/AuthContext': { useAuth: () => ({ user: student, loading: false, logout() {} }) },
         '@/components/layout/LoadingView':load('src/components/layout/LoadingView.tsx',{'react/jsx-runtime':jsx}),'@/components/auth/LoginModal': { default: () => null }, './useDashboard': { useDashboard: () => state }, './DashboardTestList': { default: List },
         './CourseLeaderboard': { default: Board }, '@/lib/ccc-catalog': ccc, '@/lib/learning-courses': courseMapping,
-        '@/lib/bundled-exams': bundled, '@/lib/it-tools-mocks': itTools,
+        '@/lib/bundled-exams': bundled, '@/lib/it-tools-mocks': itTools, '@/lib/web-design-tests': web,
         '@/components/learning/DailyPracticePreference': { default: Preference },
         '@/components/learning/useLearning': { useLearning: (_, course) => ({ data: learningFor(course), error: '', refresh() {} }), practiceRequest() {} },
         '@/components/learning/ProgressChart': { default: () => null },
@@ -184,6 +185,10 @@ test('course views isolate tests and progress while retaining older attempts and
     };
     assert.equal(list().available.length, 3);
     assert.ok(text(tree).includes('IT Tools Full Mock Tests'));
+    click('Web Design');
+    const webLists = nodes(tree).filter(node => node.type === List).map(node => node.props.available.filter(t => web.getWebTest(t.id)));
+    assert.deepEqual(Array.from(webLists.filter(rows => rows.length), rows => rows.length), [5, 16]);
+    click('All subjects');
     const mocks = () => nodes(tree).filter(node => node.type === List).flatMap(node => node.props.available).filter(row => itTools.getItToolsMock(row.id));
     assert.equal(mocks().length, 5);
     click('IT Tools');

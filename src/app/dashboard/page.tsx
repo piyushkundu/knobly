@@ -16,6 +16,7 @@ import { DashboardGreeting, DailyProgress, RankJourney } from './DashboardHighli
 import { latestScoreComparison } from '@/lib/dashboard-highlights';
 import { CCC_CHAPTER_TESTS, CCC_MOCK_QUESTIONS, CCC_MOCK_TESTS, CCC_QUESTIONS_PER_TEST, CCC_SYLLABUS_URL, getCccTest } from '@/lib/ccc-catalog';
 import { getBundledExam } from '@/lib/bundled-exams';
+import { getWebTest, WEB_GROUPS, WEB_SYLLABUS_URL } from '@/lib/web-design-tests';
 import { getItToolsMock, IT_TOOLS_MOCK_MINUTES, IT_TOOLS_MOCK_QUESTIONS, IT_TOOLS_SYLLABUS_URL } from '@/lib/it-tools-mocks';
 import { LEARNING_COURSE_LABELS, OLE_LEVEL_SUBJECTS, learningCourse, learningProgressSummary, learningSubject, type LearningCourse, type LearningSubject } from '@/lib/learning-courses';
 import styles from './dashboard.module.css';
@@ -79,7 +80,10 @@ export default function DashboardPage() {
         ? []
         : d.simpleTests.filter(test => test.is_active === true && !getBundledExam(test.id) && matches(test));
     const itToolsMocks = available.filter(test => getItToolsMock(test.id));
-    const otherOLevelTests = [...available.filter(test => !getItToolsMock(test.id)), ...simple];
+    const webGroups = WEB_GROUPS.map(group => ({
+        ...group, tests: available.filter(test => getWebTest(test.id)?.kind === group.kind),
+    })).filter(group => group.tests.length);
+    const otherOLevelTests = [...available.filter(test => !getItToolsMock(test.id) && !getWebTest(test.id)), ...simple];
     const cccGroups = cccSelected ? CCC_GROUPS.map(group => ({
         ...group,
         tests: available.filter(test => getCccTest(test.id)?.kind === group.kind),
@@ -223,8 +227,22 @@ export default function DashboardPage() {
                                     <div className={styles.testList}><DashboardTestList available={[...otherCccAvailable, ...simple]} locked={locked} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/></div>
                                 </section>}
                             </> : <>
-                                {(otherOLevelTests.length > 0 || locked.length > 0 || itToolsMocks.length === 0) &&
+                                {(otherOLevelTests.length > 0 || locked.length > 0 || (!itToolsMocks.length && !webGroups.length)) &&
                                     <DashboardTestList available={otherOLevelTests} locked={locked} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/>}
+                                {webGroups.map(group => (
+                                    <section key={group.kind} className={styles.itToolsMockGroup} aria-labelledby={'web-' + group.kind}>
+                                        <header className={styles.itToolsMockHeader}>
+                                            <div>
+                                                <h3 id={'web-' + group.kind}>{group.label}</h3>
+                                                <p>M2-R5.1 · {group.count} MCQs · {group.minutes} min · Hindi and English</p>
+                                            </div>
+                                            <a href={WEB_SYLLABUS_URL} target="_blank" rel="noreferrer">NIELIT syllabus <ExternalLink size={13} aria-hidden="true"/></a>
+                                        </header>
+                                        <div className={styles.testList}>
+                                            <DashboardTestList available={group.tests} locked={[]} simple={[]} subject="all" attempted={d.attemptedTestIds} history={d.allAttempts}/>
+                                        </div>
+                                    </section>
+                                ))}
                                 {itToolsMocks.length > 0 && <section className={styles.itToolsMockGroup} aria-labelledby="it-tools-full-mocks">
                                     <header className={styles.itToolsMockHeader}>
                                         <div>

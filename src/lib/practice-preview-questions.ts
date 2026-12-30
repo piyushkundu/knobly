@@ -1,5 +1,5 @@
 import 'server-only';
-import { getBundledExam } from './bundled-exams';
+import { getBundledExam, includeWebMocks } from './bundled-exams';
 import { getCccTest } from './ccc-catalog';
 import { cccPreviewHistory, cccReview } from './ccc-server';
 import { learningCourse } from './learning-courses';
@@ -89,6 +89,7 @@ export async function readPreviewMistakes(token: string, uid: string, pool: Prac
     const attempts = (await readRows(token, 'exam_attempts', 'user_id', uid)).filter(row =>
         ['SUBMITTED', 'AUTO_SUBMITTED'].includes(value(row, 'status')) && !analysed.has(row.id));
     const testIds = new Set(pool.map(question => question.testId));
+    includeWebMocks(testIds);
     const eligible = attempts.filter(row => {
         const id = value(row, 'test_id');
         return testIds.has(id) || (getCccTest(id) && pool.some(question => question.category === 'CCC'));
@@ -113,6 +114,7 @@ export async function readPreviewMistakes(token: string, uid: string, pool: Prac
 export async function addLocalExamMistakes(uid: string, pool: PracticeQuestion[], progress: QuestionProgressMap, analysed: Set<string>) {
     const byQuestion = new Map(pool.map(question => [question.id, question]));
     const testIds = new Set(pool.map(question => question.testId));
+    includeWebMocks(testIds);
     const hasCcc = pool.some(question => question.category === 'CCC');
     const attempts = cccPreviewHistory(uid).filter(row => ['SUBMITTED', 'AUTO_SUBMITTED'].includes(row.status));
     for (const attempt of attempts) {

@@ -115,7 +115,7 @@ function backend({ ccc = false, mockPool = [], now, unavailable = false } = {}) 
         'node:crypto':{randomUUID:()=>String(++serial)},'firebase-admin/firestore':{FieldValue:{arrayUnion:(...values)=>({transform:'union',values}),arrayRemove:(...values)=>({transform:'remove',values})}},
         '@/lib/firebase-admin':{getAdminDb:()=>state.db},'../../content/exams/html-olevel-test-1.mjs':{htmlExam},'./learning-practice':methods,
         './ccc-bank':{CCC_PRACTICE_POOL:cccPool},'./ccc-catalog':{CCC_TESTS:[],getCccTest:()=>undefined},
-        './bundled-exams':{BUNDLED_EXAMS:[],getBundledExam:()=>undefined},'./it-tools-mock-bank':{IT_TOOLS_MOCK_PRACTICE_POOL:mockPool},
+        './bundled-exams':{BUNDLED_EXAMS:[],getBundledExam:()=>undefined,includeWebMocks:()=>{}},'./web-design-bank':{WEB_PRACTICE_POOL:[]},'./it-tools-mock-bank':{IT_TOOLS_MOCK_PRACTICE_POOL:mockPool},
         './learning-courses': courses,
     }, extra);
     const api=load('src/app/api/practice/route.ts',{'next/server':{NextResponse:{json:(data,options)=>({data,status:options.status,headers:options.headers})}},
@@ -466,7 +466,7 @@ test('signed-in local Daily 10 uses read-only input and separate in-memory cours
     const previews = load('src/lib/practice-local-preview.ts', {
         'server-only': {}, 'node:crypto': { randomUUID: () => 'revision' }, './ccc-bank': { CCC_PRACTICE_POOL: ccc },
         './learning-courses': courses, './learning-practice': pure,
-        './it-tools-mock-bank':{IT_TOOLS_MOCK_PRACTICE_POOL:[]},
+        './web-design-bank':{WEB_PRACTICE_POOL:[]},'./it-tools-mock-bank':{IT_TOOLS_MOCK_PRACTICE_POOL:[]},
         './practice-preview-questions': {
             readPreviewQuestions: async token => { assert.equal(token, 'signed-in'); return olevel; },
             readPreviewMistakes: async () => {},

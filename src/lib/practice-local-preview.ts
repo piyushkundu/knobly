@@ -1,6 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { CCC_PRACTICE_POOL } from './ccc-bank';
+import { WEB_PRACTICE_POOL } from './web-design-bank';
 import { IT_TOOLS_MOCK_PRACTICE_POOL } from './it-tools-mock-bank';
 import { OLE_LEVEL_SUBJECTS, type LearningCourse } from './learning-courses';
 import {
@@ -95,7 +96,7 @@ export function practiceLocalPreview(uid: string, name: string, token: string) {
     const local = learner(uid, name);
     const available = async (course?: LearningCourse) => {
         if (course === 'ccc') return CCC_PRACTICE_POOL;
-        const olevel = [...await poolFor(local, token).catch(() => []), ...IT_TOOLS_MOCK_PRACTICE_POOL];
+        const olevel = [...await poolFor(local, token).catch(() => []), ...IT_TOOLS_MOCK_PRACTICE_POOL, ...WEB_PRACTICE_POOL];
         return course === 'olevel' ? olevel : [...olevel, ...CCC_PRACTICE_POOL];
     };
 

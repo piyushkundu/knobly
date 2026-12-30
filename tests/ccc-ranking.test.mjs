@@ -20,7 +20,12 @@ function load(file, dependencies = {}) {
 
 const catalog = load('src/lib/ccc-catalog.ts');
 const itTools = load('src/lib/it-tools-mocks.ts');
-const bundled = load('src/lib/bundled-exams.ts', {'./ccc-catalog':catalog,'./it-tools-mocks':itTools});
+const web = load('src/lib/web-design-tests.ts');
+const webBank = load('src/lib/web-design-bank.ts', {
+    'server-only': {}, './web-design-tests': web,
+    '@/data/web-design-concepts': load('src/data/web-design-concepts.ts'),
+});
+const bundled = load('src/lib/bundled-exams.ts', {'./web-design-tests':web,'./ccc-catalog':catalog,'./it-tools-mocks':itTools});
 const mockBank = load('src/lib/it-tools-mock-bank.ts', {
     'server-only': {}, './it-tools-mocks': itTools,
     '@/data/it-tools-foundations-bank': load('src/data/it-tools-foundations-bank.ts'),
@@ -175,7 +180,7 @@ function setup({ preview = false, adminUnavailable = false } = {}) {
         './ccc-bank': bank,
         './ccc-scoring': scoring,
         './bundled-exams': bundled,
-        './it-tools-mock-bank': mockBank,
+        './it-tools-mock-bank': mockBank, './web-design-bank': webBank,
     });
     const dependencies = {
         'next/server': { NextResponse: Response },
@@ -448,12 +453,11 @@ test('IT Tools mocks follow the M1-R5.1 blueprint with 500 distinct bilingual MC
     assert.equal(mockBank.IT_TOOLS_MOCK_PRACTICE_POOL.length, 500);
 });
 
-test('IT Tools mock answers grade on the server and stay out of the CCC leaderboard', async () => {
-    for (const preview of [false, true]) {
+test('M1 and M2 answers grade on the server and stay out of the CCC leaderboard', async () => {
+    for (const preview of [false, true]) for (const mock of [itTools.IT_TOOLS_MOCKS[0], web.WEB_TESTS[0], web.WEB_TESTS[5]]) {
         const state = setup({ preview });
         const ranksBefore = await (await state.get(state.ranks)).json();
-        const mock = itTools.IT_TOOLS_MOCKS[0];
-        const questions = mockBank.itToolsMockQuestions(mock, true);
+        const questions = web.getWebTest(mock.id) ? webBank.webQuestions(mock, true) : mockBank.itToolsMockQuestions(mock, true);
         const start = await state.post({ action: 'start', testId: mock.id, order: questions.map(q => q.id) });
         assert.equal(start.status, 200);
         const attempt = await start.json();
@@ -469,14 +473,53 @@ test('IT Tools mock answers grade on the server and stay out of the CCC leaderbo
         assert.equal(result.status, 200);
         const summary = await result.json();
         assert.equal(summary.score, 1);
-        assert.equal(summary.total, 100);
+        assert.equal(summary.total, mock.question_count);
         const review = await state.get(state.exam, 'review=' + attempt.id);
         assert.equal(review.status, 200);
         const savedReview = await review.json();
-        assert.equal(savedReview.test.category, 'IT TOOLS');
+        assert.equal(savedReview.test.category, mock.category);
         assert.ok(savedReview.questions[0].exam_options.some(o => o.is_correct));
         assert.equal((await state.get(state.exam, 'review=' + attempt.id, 'other')).status, 404);
         assert.deepEqual(await (await state.get(state.ranks)).json(), ranksBefore);
         assert.ok(state.writes.every(path => !path.startsWith('ccc_ranked_scores/')));
+    }
+});
+
+test('M2 papers are bilingual, stable, correctly weighted and hide solutions before review', () => {
+    const seen = { chapter: new Set(), mock: new Set() };
+    assert.equal(web.WEB_TESTS.length, 21);
+    for (const test of web.WEB_TESTS) {
+        assert.equal(bundled.getBundledExam(test.id), test);
+        const rows = webBank.webQuestions(test, true);
+        const publicRows = webBank.webQuestions(test);
+        assert.equal(rows.length, test.kind === 'mock' ? 100 : 50);
+        assert.equal(test.duration_minutes, rows.length * 1.2);
+        if (test.kind === 'mock') {
+            const n = web.WEB_CHAPTERS.map(([, chapter]) => rows.filter(q => q.chapter === chapter).length);
+            assert.deepEqual([n[0]+n[1], n[2], n[3], n[4]+n[5], n[6]+n[7]], [25,20,15,20,20]);
+        }
+        for (const [i, q] of rows.entries()) {
+            assert.ok(!seen[test.kind].has(q.question_text), q.question_text);
+            seen[test.kind].add(q.question_text);
+            assert.match(q.question_text, /[a-z].* \| .*[\u0900-\u097f]/i);
+            assert.ok(q.explanation && !publicRows[i].explanation);
+            assert.equal(new Set(q.exam_options.map(o => o.option_text)).size, 4);
+            assert.equal(q.exam_options.filter(o => o.is_correct).length, 1);
+            assert.deepEqual(publicRows[i].exam_options, q.exam_options.map(o => ({ ...o, is_correct: false })));
+        }
+    }
+    assert.equal(seen.mock.size, 500);
+    assert.equal(seen.chapter.size, 800);
+    const practice = new Map(webBank.WEB_PRACTICE_POOL.map(item => [item.id, item]));
+    assert.equal(practice.size, 800);
+    const ids = new Set(webBank.WEB_PRACTICE_POOL.map(q => q.testId));
+    bundled.includeWebMocks(ids);
+    assert.equal(ids.size, 21);
+    for (const paper of web.WEB_TESTS) {
+        for (const q of webBank.webQuestions(paper, true)) {
+            const original = practice.get(q.id);
+            assert.equal(original.text, q.question_text);
+            assert.equal(original.correctOptionId, q.exam_options.find(o => o.is_correct).id);
+        }
     }
 });

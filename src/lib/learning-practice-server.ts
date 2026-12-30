@@ -6,7 +6,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { htmlExam } from '../../content/exams/html-olevel-test-1.mjs';
 import { CCC_PRACTICE_POOL } from './ccc-bank';
 import { CCC_TESTS, getCccTest } from './ccc-catalog';
-import { BUNDLED_EXAMS, getBundledExam } from './bundled-exams';
+import { BUNDLED_EXAMS, getBundledExam, includeWebMocks } from './bundled-exams';
+import { WEB_PRACTICE_POOL } from './web-design-bank';
 import { IT_TOOLS_MOCK_PRACTICE_POOL } from './it-tools-mock-bank';
 import { OLE_LEVEL_SUBJECTS, type LearningCourse } from './learning-courses';
 import {
@@ -105,7 +106,7 @@ const cachedPool = unstable_cache(async (tests: { id: string; title: string; cat
 
 export async function questionPool(day = indiaDay()) {
     const tests = (await activeTests()).filter(test => !getBundledExam(test.id)).sort((a, b) => a.id.localeCompare(b.id));
-    return { tests: [...tests, ...BUNDLED_EXAMS], pool: [...await cachedPool(tests, day), ...CCC_PRACTICE_POOL, ...IT_TOOLS_MOCK_PRACTICE_POOL] };
+    return { tests: [...tests, ...BUNDLED_EXAMS], pool: [...await cachedPool(tests, day), ...CCC_PRACTICE_POOL, ...IT_TOOLS_MOCK_PRACTICE_POOL, ...WEB_PRACTICE_POOL] };
 }
 
 export async function getDailyOptions(uid: string, course?: LearningCourse) {
@@ -246,6 +247,7 @@ export async function syncExamLearning(uid: string, pool: PracticeQuestion[]) {
     const attemptsSnap = await db.collection('exam_attempts').where('user_id', '==', uid).get();
     const done = new Set(profile.analysedAttempts || []);
     const activeIds = new Set(pool.map(question => question.testId));
+    includeWebMocks(activeIds);
     if (pool.some(question => getCccTest(question.testId))) {
         for (const test of CCC_TESTS) activeIds.add(test.id);
     }
@@ -437,7 +439,8 @@ export async function setLearningPreference(uid: string, body: { action: string;
     }
     if (!body.questionId || !/^[a-zA-Z0-9_-]{1,150}$/.test(body.questionId) || typeof body.saved !== 'boolean') throw Error('Invalid bookmark');
     const isBundledQuestion = CCC_PRACTICE_POOL.some(question => question.id === body.questionId) ||
-        IT_TOOLS_MOCK_PRACTICE_POOL.some(question => question.id === body.questionId);
+        IT_TOOLS_MOCK_PRACTICE_POOL.some(question => question.id === body.questionId) ||
+        WEB_PRACTICE_POOL.some(question => question.id === body.questionId);
     if (!isBundledQuestion) {
         const question = await db.collection('exam_questions').doc(body.questionId).get();
         if (!question.exists) throw Error('Question not found');

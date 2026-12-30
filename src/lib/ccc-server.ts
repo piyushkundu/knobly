@@ -5,6 +5,7 @@ import { getAdminAuth, getAdminDb } from './firebase-admin';
 import { CCC_TOTAL_MARKS, getCccTest } from './ccc-catalog';
 import { cccQuestions } from './ccc-bank';
 import { getBundledExam } from './bundled-exams';
+import { webQuestions } from './web-design-bank';
 import { itToolsMockQuestions } from './it-tools-mock-bank';
 import { cccBestScores, scoreCccAttempt, type CccResponses } from './ccc-scoring';
 import type { ExamOutcome } from './exam-transition';
@@ -78,6 +79,7 @@ function testFor(id: unknown) {
 }
 
 function examQuestions(test: ReturnType<typeof testFor>, reveal = false) {
+    if ('form' in test) return webQuestions(test, reveal);
     return 'kind' in test ? cccQuestions(test, reveal) : itToolsMockQuestions(test, reveal);
 }
 
@@ -211,7 +213,7 @@ export async function submitCccAttempt(uid: string, name: unknown, id: unknown, 
         const test = testFor(data.test_id);
         const questions = attemptedQuestions(data, true);
         const profileRef = db.collection('profiles').doc(uid);
-        const [rank, profile] = 'kind' in test ? await transaction.getAll(rankRef, profileRef) : [];
+        const [rank, profile] = getCccTest(test.id) ? await transaction.getAll(rankRef, profileRef) : [];
         const saved = await transaction.getAll(...questions.map(question =>
             db.collection('exam_responses').doc(`${attemptId}_${question.id}`)));
         const responses: CccResponses = {};
