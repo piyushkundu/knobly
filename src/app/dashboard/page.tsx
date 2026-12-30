@@ -3,7 +3,7 @@ import LoadingView from '@/components/layout/LoadingView';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, ChevronRight, Code2, ExternalLink, Flame, Globe, GraduationCap, HelpCircle, Loader2, LogOut, Monitor, Play, RotateCcw, Search, Sparkles, Target, TrendingUp, Trophy, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Code2, ExternalLink, Flame, Globe, GraduationCap, HelpCircle, Loader2, LogOut, Monitor, Play, RotateCcw, Search, Sparkles, Target, TrendingUp, Trophy, X, Zap } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import LoginModal from '@/components/auth/LoginModal';
 import { useDashboard } from './useDashboard';
@@ -46,8 +46,9 @@ export default function DashboardPage() {
     const [courseChoice, setCourseChoice] = useState<{ initial: LearningCourse; selected: LearningCourse } | null>(null);
     const course = courseChoice?.initial === initialCourse ? courseChoice.selected : initialCourse;
     const learning = useLearning(user, course);
-    const [subject, setSubject] = useState<LearningSubject | 'all'>(() =>
-        OLE_LEVEL_SUBJECTS.find(option => option.id === requestedSubject)?.id ?? 'all');
+    const initialSubject = OLE_LEVEL_SUBJECTS.find(option => option.id === requestedSubject)?.id ?? 'it-tools';
+    const [subjectChoice, setSubjectChoice] = useState<{ initial: LearningSubject; selected: LearningSubject } | null>(null);
+    const subject = subjectChoice?.initial === initialSubject ? subjectChoice.selected : initialSubject;
     const [search, setSearch] = useState(''), [status, setStatus] = useState('all'), [duration, setDuration] = useState('all');
     const [analysing, setAnalysing] = useState(false);
     const [analysis, setAnalysis] = useState<{ course: LearningCourse; message: string } | null>(null);
@@ -73,7 +74,7 @@ export default function DashboardPage() {
         (test.title + ' ' + (test.category || '')).toLowerCase().includes(search.trim().toLowerCase()) &&
         (status === 'all' || (status === 'attempted' ? d.attemptedTestIds.has(test.id) : !d.attemptedTestIds.has(test.id))) &&
         (duration === 'all' || (test.duration_minutes || 0) <= Number(duration)) &&
-        (cccSelected || subject === 'all' || learningSubject(test.category, test.title) === subject);
+        (cccSelected || learningSubject(test.category, test.title) === subject);
     const available = d.availableTests.filter(matches);
     const locked = d.lockedTests.filter(matches);
     const simple = tests.some(test => testCourse(test) === course && !getBundledExam(test.id))
@@ -140,7 +141,6 @@ export default function DashboardPage() {
                     <button key={id} type="button" aria-pressed={course === id} onClick={() => {
                         if (course === id) return;
                         setCourseChoice({ initial: initialCourse, selected: id });
-                        setSubject('all');
                         setSearch('');
                         setStatus('all');
                         setDuration('all');
@@ -190,14 +190,22 @@ export default function DashboardPage() {
             <div className={styles.mainGrid}>
                 <div className={styles.mainColumn}>
                     <section className={styles.card} id="tests"><div className={styles.sectionTitle}><div><span className={styles.eyebrow}>{courseLabel}</span><h2>Available tests <small>{available.length + locked.length + simple.length}</small></h2></div><BookOpen size={22}/></div>
-                        <div className={styles.filters}><div className={styles.search} role="search" aria-label="Find an available test"><span className={styles.searchIcon}><Search size={18} aria-hidden="true"/></span><input ref={searchInput} type="search" autoComplete="off" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tests, subjects or chapters…" aria-label="Search tests"/>{search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); searchInput.current?.focus(); }}><X size={15}/></button>}</div>
+                        <div className={styles.filters}><div className={styles.search} role="search" aria-label="Find an available test"><span className={styles.searchIcon}><Search size={18} aria-hidden="true"/></span><input ref={searchInput} type="search" autoComplete="off" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search tests or chapters…" aria-label="Search tests"/>{search && <button type="button" className={styles.clearSearch} aria-label="Clear search" onClick={() => { setSearch(''); searchInput.current?.focus(); }}><X size={15}/></button>}</div>
                             <select aria-label="Attempt status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All attempts</option><option value="unattempted">Not attempted</option><option value="attempted">Attempted</option></select>
                             <select aria-label="Maximum duration" value={duration} onChange={event => setDuration(event.target.value)}><option value="all">Any duration</option><option value="15">Up to 15 min</option><option value="30">Up to 30 min</option><option value="60">Up to 60 min</option><option value="90">Up to 90 min</option><option value="120">Up to 120 min</option></select></div>
                         {!cccSelected && <div className={styles.subjects} role="group" aria-label="O Level subjects">
-                            <button type="button" aria-pressed={subject === 'all'} onClick={() => setSubject('all')}><BookOpen size={13} aria-hidden="true"/>All subjects</button>
                             {OLE_LEVEL_SUBJECTS.map(option => {
                                 const Icon = SUBJECT_ICONS[option.id];
-                                return <button type="button" key={option.id} aria-pressed={subject === option.id} onClick={() => setSubject(option.id)}><Icon size={13} aria-hidden="true"/>{option.label}</button>;
+                                const selected = subject === option.id;
+                                return <button type="button" key={option.id} data-subject={option.id} aria-pressed={selected}
+                                    onClick={() => {
+                                        if (selected) return;
+                                        setSubjectChoice({ initial: initialSubject, selected: option.id });
+                                        setSearch('');
+                                    }}>
+                                    <Icon size={18} aria-hidden="true"/>{option.label}
+                                    {selected && <CheckCircle2 size={15} aria-hidden="true"/>}
+                                </button>;
                             })}
                         </div>}
                         {cccSelected && <div className={cccStyles.catalogNote}>
@@ -259,8 +267,27 @@ export default function DashboardPage() {
                         </div>
                     </section>
                     <section className={styles.card} id="progress"><div className={styles.sectionTitle}><div><h2>{courseLabel} progress</h2></div><TrendingUp size={22}/></div><p className={styles.caption}>{chart.length ? 'Your last ' + chart.length + ' completed test scores, including retakes. Select a point to see the test and score.' : 'Complete a ' + courseLabel + ' test to see your score history here.'}</p><ProgressChart entries={chart}/>
-                        <div className={styles.attempts}>{recent.slice(0, showHistory ? 20 : 5).map(row => <Link key={row.id} href={'/review/' + row.id}><div><strong>{row.test_title}</strong><small>{row.submitted_at ? new Date(row.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</small></div><b>{row.total_marks ? Math.round((row.score || 0) / row.total_marks * 100) + '%' : row.score + ' correct'}</b><ChevronRight size={15}/></Link>)}</div>
-                        {recent.length > 5 && <button className={styles.analyseButton} onClick={() => setShowHistory(!showHistory)}>{showHistory ? 'Show fewer attempts' : 'Show recent 20 attempts'}</button>}
+                        {recent.length > 0 && <div className={styles.attempts}>
+                            <h3>Recent tests</h3>
+                            <div id="recent-tests" className={styles.reviewList}>
+                                {recent.slice(0, showHistory ? 20 : 5).map(row => {
+                                    const topic = cccSelected ? null : learningSubject(row.category, row.test_title);
+                                    const Icon = topic ? SUBJECT_ICONS[topic] : cccSelected ? Monitor : BookOpen;
+                                    return <Link key={row.id} href={'/review/' + row.id} data-subject={topic ?? course} className={styles.reviewRow}>
+                                        <span className={styles.reviewIcon}><Icon size={19} aria-hidden="true"/></span>
+                                        <div className={styles.reviewTitle}>
+                                            <strong>{row.test_title}</strong>
+                                            {row.submitted_at && <time dateTime={row.submitted_at}>{new Date(row.submitted_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</time>}
+                                        </div>
+                                        <b className={styles.reviewScore}>{row.total_marks ? Math.round((row.score || 0) / row.total_marks * 100) + '%' : row.score + ' correct'}</b>
+                                        <span className={styles.reviewAction}>Review<ArrowRight size={15} aria-hidden="true"/></span>
+                                    </Link>;
+                                })}
+                            </div>
+                            {recent.length > 5 && <button type="button" className={styles.historyToggle} aria-expanded={showHistory} aria-controls="recent-tests" onClick={() => setShowHistory(!showHistory)}>
+                                {showHistory ? 'Show fewer tests' : 'Show last ' + Math.min(20, recent.length) + ' tests'}<ChevronDown size={16} aria-hidden="true"/>
+                            </button>}
+                        </div>}
                         {Boolean(data?.recent.length) && <div className={styles.practiceHistory}>
                             <h3>Daily practice & revision</h3>
                             {data?.recent.slice(0, 5).map(row => {

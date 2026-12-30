@@ -26,7 +26,7 @@ function load(file,deps,globals={}) {
     return exports;
 }
 function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);if(!tree||typeof tree!=='object')return[];return[tree,...nodes(tree.props?.children)];}
-const text=tree=>Array.isArray(tree)?tree.map(text).join(''):tree&&typeof tree==='object'?text(tree.props?.children):tree??'';
+const text=tree=>Array.isArray(tree)?tree.map(text).join(''):tree&&typeof tree==='object'?text(tree.props?.children):typeof tree==='boolean'?'':tree??'';
 const icons=new Proxy({},{get:()=>()=>null});
 
 const DailyBooksControl = () => null;
@@ -183,38 +183,65 @@ test('course views isolate tests and progress while retaining older attempts and
         nodes(tree).find(node => node.type === 'button' && (node.props?.['aria-label'] === label || text(node).trim().startsWith(label))).props.onClick();
         tree = h.render(Page);
     };
-    assert.equal(list().available.length, 3);
+    const subjects = () => nodes(tree).filter(node => node.type === 'button' && node.props['data-subject']);
+    const selected = () => subjects().filter(node => node.props['aria-pressed']).map(node => node.props['data-subject']);
+    assert.deepEqual(subjects().map(text), ['IT Tools', 'Web Design', 'Python', 'IoT']);
+    assert.ok(!text(tree).includes('All subjects'));
+    assert.deepEqual(selected(), ['it-tools']);
+    assert.equal(list().available.length, 5);
     assert.ok(text(tree).includes('IT Tools Full Mock Tests'));
+    params.set('subject', 'web-design');
+    tree = h.render(Page);
+    assert.deepEqual(selected(), ['web-design']);
+    assert.ok(!text(tree).includes('IT Tools Full Mock Tests'));
+    params.delete('subject');
+    tree = h.render(Page);
     click('Web Design');
     const webLists = nodes(tree).filter(node => node.type === List).map(node => node.props.available.filter(t => web.getWebTest(t.id)));
     assert.deepEqual(Array.from(webLists.filter(rows => rows.length), rows => rows.length), [5, 16]);
-    click('All subjects');
     const mocks = () => nodes(tree).filter(node => node.type === List).flatMap(node => node.props.available).filter(row => itTools.getItToolsMock(row.id));
-    assert.equal(mocks().length, 5);
+    assert.equal(mocks().length, 0);
     click('IT Tools');
     assert.equal(mocks().length, 5);
-    click('All subjects');
     assert.equal(nodes(tree).find(node => node.props?.remaining === 8).props.points, 42);
     assert.equal(nodes(tree).find(node => node.type === Board).props.ownRank.track_rank, 26);
     assert.equal(nodes(tree).find(node => node.type === Board).props.weekly, olevelWeekly);
     assert.equal(nodes(tree).find(node => node.type === Preference).props.books, books);
     assert.equal(nodes(tree).find(node => node.type === Preference).props.todayBooks, books);
     assert.ok(nodes(tree).some(node => node.props?.href === '/practice?course=olevel'));
-    assert.ok(nodes(tree).some(node => node.props?.href === '/review/python-older'));
+    const previous = nodes(tree).find(node => node.props?.href === '/review/python-older');
+    assert.equal(previous.props['data-subject'], 'python');
+    assert.match(text(previous), /Python chapter 2.*60%Review/);
+    assert.ok(text(tree).includes('Recent tests'));
+    const reviewLinks = () => nodes(tree).filter(node => node.props?.href?.startsWith('/review/'));
+    history.push(...Array.from({ length: 6 }, (_, i) => ({ ...history[1], id: 'python-more-' + i })));
+    tree = h.render(Page);
+    assert.equal(reviewLinks().length, 5);
+    click('Show last 7 tests');
+    assert.equal(reviewLinks().length, 7);
+    click('Show fewer tests');
+    assert.equal(reviewLinks().length, 5);
+    history.splice(2);
     assert.ok(!nodes(tree).some(node => node.props?.href === '/review/ccc-older'));
     click('IoT');
     assert.equal(list().available[0].id, 'iot-1');
-    click('All subjects');
+    click('Python');
     change('Maximum duration', '30');
     assert.equal(list().available[0].id, 'b');
     change('Attempt status', 'unattempted');
     assert.equal(list().available.length, 0);
     change('Maximum duration', 'all');
+    click('Web Design');
     change('Search tests', 'html');
     assert.equal(list().available[0].id, 'a');
+    click('IoT');
+    assert.equal(list().available[0].id, 'iot-1');
+    click('Web Design');
+    change('Search tests', 'html');
     click('Clear search');
 
     click('CCC');
+    assert.equal(subjects().length, 0);
     const groups = () => nodes(tree).filter(node => node.type === List).map(node => node.props.available.length).join(',');
     assert.equal(groups(), '10,5');
     assert.ok(text(tree).includes('CCC Chapter Tests'));
@@ -242,6 +269,8 @@ test('course views isolate tests and progress while retaining older attempts and
     assert.equal(groups(), '1');
     assert.equal(state.totalPoints, 42);
     assert.equal(history[0].total_marks, 20);
+    click('O Level');
+    assert.deepEqual(selected(), ['web-design']);
 });
 
 test('course exam and weekly tabs show the matching personal rank and scores', () => {
