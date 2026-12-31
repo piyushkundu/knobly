@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Home, Paintbrush, Code2, LayoutGrid, ChevronRight, Sparkles, LayoutDashboard, StickyNote, Brain, Keyboard, Globe } from 'lucide-react';
+import { ArrowLeft, Home, Paintbrush, Code2, LayoutGrid, ChevronRight, Sparkles, LayoutDashboard, StickyNote, Brain, Keyboard, Globe, Braces } from 'lucide-react';
 
 const quickLinks = [
     { label: 'Home', href: '/', icon: <Home size={13} /> },
@@ -42,6 +42,16 @@ const webTopics = [
         glow: 'rgba(16,185,129,0.15)',
         desc: 'W3.CSS framework basics, responsive classes, and components',
         chapter: 3,
+    },
+    {
+        title: 'AngularJS',
+        href: '/web-design/angularjs',
+        icon: <Braces size={22} style={{ color: '#fecdd3' }} />,
+        gradient: 'linear-gradient(135deg, #530f34, #92183e, #be123c)',
+        border: '#fb7185',
+        glow: 'rgba(225,29,72,0.15)',
+        desc: 'Introduction in Hindi, directives, expressions and your first AngularJS program',
+        chapter: 4,
     },
 ];
 
@@ -99,7 +109,7 @@ export default function WebDesignPage() {
                         </p>
                         <div className="flex flex-wrap gap-3">
                             {[
-                                { icon: <Paintbrush size={14} />, label: '3 Chapters', color: '#93c5fd' },
+                                { icon: <Paintbrush size={14} />, label: webTopics.length + ' Chapters', color: '#93c5fd' },
                                 { icon: <Sparkles size={14} />, label: 'Beginner Friendly', color: '#86efac' },
                                 { icon: <Code2 size={14} />, label: 'Hands-on Practice', color: '#fde68a' },
                             ].map((stat, i) => (
@@ -120,7 +130,7 @@ export default function WebDesignPage() {
                 </div>
 
                 {/* ── Topic Cards ── */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {webTopics.map((topic) => (
                         <Link key={topic.href} href={topic.href}
                             className="group block rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
@@ -136,7 +146,7 @@ export default function WebDesignPage() {
                                     <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.1)' }}>
                                         {topic.icon}
                                     </div>
-                                    <h3 id="topictitle" className="text-base font-bold" style={{ color: '#ffffff' }}>{topic.title}</h3>
+                                    <h3 className="text-base font-bold" style={{ color: '#ffffff' }}>{topic.title}</h3>
                                 </div>
                                 <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)' }}>{topic.desc}</p>
                                 <div className="mt-4 h-0.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>

@@ -12,7 +12,7 @@ const icons: Record<string, LucideIcon> = {
     'html-compiler': CodeXml, 'test-journey': Trophy, 'top10-news': Newspaper, 'topic-explainer': WandSparkles,
     'map-game': Map, 'typing-master': Keyboard, 'ubuntu-terminal': Terminal, syllabus: ListChecks, 'it-tools': Monitor,
     webdes: Palette, python: SquareTerminal, iot: Wifi, 'olevel-resources': BookOpen, notes: NotebookText, 'mock-test': ClipboardCheck, shortcuts: Keyboard,
-    html: CodeXml, css: Palette, js: FileCode2, w3css: PanelsTopLeft,
+    html: CodeXml, css: Palette, js: FileCode2, angularjs: Braces, w3css: PanelsTopLeft,
 };
 const symbols: Record<string, string> = {
     security: 'shield-check', aiweb: 'robot', youtube: 'youtube-logo', 'python-lab': 'terminal-window',

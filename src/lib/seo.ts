@@ -184,7 +184,11 @@ export const publicPages = {
     ],
     '/web-design': [
         "Web Design and Publishing | O Level M2-R5",
-        "Follow the O Level web design course from HTML structure to CSS styling, W3.CSS layouts and interactive JavaScript pages.",
+        "Study HTML, CSS, W3.CSS, JavaScript and the AngularJS introduction for NIELIT O Level Web Design and Publishing.",
+    ],
+    '/web-design/angularjs': [
+        "AngularJS Introduction in Hindi | O Level M2-R5.1",
+        "Revise AngularJS expressions, modules, ng-app, ng-model and ng-bind in Hindi. Try a name binding example and copy your first HTML program.",
     ],
     '/web-design/css': [
         "CSS Course with Live Examples and Practical Tasks",
