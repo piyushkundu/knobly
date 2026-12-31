@@ -28,7 +28,7 @@ const dimensional: Record<string,string> = {
     security: 'shield', aiweb: 'robot', youtube: 'youtube', 'python-lab': 'python', 'c-lab': 'laptop',
     'html-compiler': 'web', 'test-journey': 'trophy', 'top10-news': 'paper', 'topic-explainer': 'brain',
     'map-game': 'world', 'typing-master': 'keys', 'ubuntu-terminal': 'terminal', syllabus: 'pad',
-    html: 'html5', css: 'css3', js: 'javascript', w3css: 'web',
+    html: 'html5', css: 'css3', js: 'javascript', w3css: 'web', 'web-publishing': 'world',
     'it-tools': 'desktop', webdes: 'paint', python: 'python', iot: 'radio', 'olevel-resources': 'folder', notes: 'books',
     'mock-test': 'target', shortcuts: 'keys', 'it-handwritten': 'pen', 'it-ch1': 'desktop',
     'it-ch2': 'folder', 'it-ch3': 'note', 'it-ch4': 'pad', 'it-ch5': 'laptop', 'it-ch6': 'world',

@@ -127,7 +127,7 @@ export default function StudyExperience(){
         return ()=>{events.forEach(type=>window.removeEventListener(type,result));clearInterval(idle);clearTimeout(timer);cancelAnimationFrame(frame);
             window.removeEventListener('pointermove',wake);window.removeEventListener('pointerdown',wake);window.removeEventListener('keydown',wake);};
     },[]);
-    const lesson=path==='/web-design/angularjs'||/^\/(?:web-design\/(?:css|w3css|javascript)\/learn\/[\w-]+|python\/(?!handwritten-notes)[\w-]+|iot\/(?!notes)[\w-]+|html\/(?:intro|elements)|(?:ccc|olevel)\/chapter-\d+)$/.test(path);
+    const lesson=path==='/web-design/angularjs'||path==='/web-design/web-publishing'||/^\/(?:web-design\/(?:css|w3css|javascript)\/learn\/[\w-]+|python\/(?!handwritten-notes)[\w-]+|iot\/(?!notes)[\w-]+|html\/(?:intro|elements)|(?:ccc|olevel)\/chapter-\d+)$/.test(path);
     return <>
         {lesson&&<ReaderTools path={path}/>}
         {reaction&&<div className="kd-celebrate" data-win={reaction.startsWith('Well')} role="status"><img alt="" src="/knobly/portrait.webp"/>{reaction}</div>}

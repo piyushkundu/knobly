@@ -159,21 +159,21 @@ function mountHome(saved = new Map(), pathname = '/') {
     return {h, Home};
 }
 
-test('Web Design links open the five O Level icons even after leaving the launcher on a different screen', () => {
+test('Web Design links open the six O Level icons even after leaving the launcher on a different screen', () => {
     const {h, Home} = mountHome(new Map([
         ['knobly-active-nav','settings'], ['knobly-active-tab','CCC'], ['knobly-it-tools-view','true'],
     ]), '/web-design');
     const view = h.render(Home);
     const grid = nodes(view,'app-grid');
     assert.equal(grid.length, 1);
-    assert.deepEqual(Array.from(grid[0].props.apps, app => app.id), ['html','css','js','angularjs','w3css']);
+    assert.deepEqual(Array.from(grid[0].props.apps, app => app.id), ['html','css','js','angularjs','w3css','web-publishing']);
     nodes(view, 'button').find(button => button.props['aria-label'] === 'Back from Web Design').props.onClick();
     const gridAfterBack = nodes(h.render(Home), 'app-grid')[0];
     const web = gridAfterBack.props.apps.find(item => item.id === 'webdes');
     assert.ok(web, 'Back returns to O Level');
     gridAfterBack.props.onAppClick(web);
     assert.deepEqual(Array.from(nodes(h.render(Home),'app-grid')[0].props.apps, app => app.link),
-        ['/html','/web-design/css','/web-design/javascript','/web-design/angularjs','/web-design/w3css']);
+        ['/html','/web-design/css','/web-design/javascript','/web-design/angularjs','/web-design/w3css','/web-design/web-publishing']);
     h.cleanup();
 });
 
