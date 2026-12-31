@@ -354,6 +354,13 @@ export default function HomePage() {
       if (savedITTools === 'true') setShowITToolsChapters(true);
       if (savedWebDesign === 'true') setShowWebDesignChapters(true);
     } catch { /* Defaults remain available if storage is unavailable or invalid. */ }
+    // An explicit course URL takes precedence over the last tab in this session.
+    if (window.location?.pathname === '/web-design') {
+      setActiveNav('home');
+      setActiveTab('OLevel');
+      setShowITToolsChapters(false);
+      setShowWebDesignChapters(true);
+    }
     const openProfile = () => {
       if (window.location?.hash === '#my-profile') {
         setActiveNav('settings');
@@ -372,8 +379,11 @@ export default function HomePage() {
       sessionStorage.setItem('knobly-active-nav', activeNav);
       sessionStorage.setItem('knobly-it-tools-view', showITToolsChapters.toString());
       sessionStorage.setItem('knobly-web-design-view', showWebDesignChapters.toString());
+      if (!showWebDesignChapters && window.location?.pathname === '/web-design') {
+        router.replace('/', { scroll: false });
+      }
     } catch { /* navigation still works in memory */ }
-  }, [activeTab, activeNav, showITToolsChapters, showWebDesignChapters, isStateLoaded]);
+  }, [activeTab, activeNav, showITToolsChapters, showWebDesignChapters, isStateLoaded, router]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -552,10 +562,10 @@ export default function HomePage() {
       return;
     }
     // Intercept Web Design — show chapters grid
-    if (app.link === '__web_design__') {
-      setSearchQuery('');
+    if (app.link === '__web_design__' || app.link === '/web-design') {
+      go('home');
+      setActiveTab('OLevel');
       setShowWebDesignChapters(true);
-      setShowITToolsChapters(false);
       return;
     }
     // IT Tools chapter items — Coming Soon ones have no link

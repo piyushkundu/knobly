@@ -23,9 +23,8 @@ function load(file, imports = {}) {
 test('O Level launcher, course page, search and exam review point to the AngularJS lesson', () => {
     const chapters = read('app/page.tsx').split('const WEB_DESIGN_CHAPTERS')[1].split('];')[0];
     assert.ok(chapters.includes("link: '" + path + "'"));
-    const course = load('app/web-design/page.tsx').default;
-    const { document } = parseHTML(renderToStaticMarkup(course()));
-    assert.equal(document.querySelector('a[href="' + path + '"] h3').textContent, 'AngularJS');
+    const launcher = () => null;
+    assert.equal(load('app/web-design/page.tsx', { '../page': { default: launcher } }).default, launcher);
     const pages = load('lib/knobly-pages.ts');
     const { destinations, searchItems } = load('lib/launcher-search.ts', {
         './knobly-pages': pages, './html-task-list': { TASKS: {} },

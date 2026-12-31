@@ -121,7 +121,7 @@ test('app badges use a client clock, expire while open, reject future dates and 
     h.cleanup();
 });
 
-function mountHome(saved = new Map()) {
+function mountHome(saved = new Map(), pathname = '/') {
     const h = clockHarness();
     const storage = {
         getItem: key => key === 'knobly_booted' ? 'true' : saved.get(key) ?? null,
@@ -152,12 +152,30 @@ function mountHome(saved = new Map()) {
         '@/components/apps/LauncherControls': {ClearRecent: () => null},
         '@/components/apps/AppGrid': {default: 'app-grid'},
     }, {...h.globals, localStorage: storage, sessionStorage: storage,
-        window: {innerWidth: 1200, addEventListener() {}, removeEventListener() {}},
+        window: {location: {pathname}, innerWidth: 1200, addEventListener() {}, removeEventListener() {}},
         document: {body: {classList: {toggle() {}}}}, navigator: {}, fetch: async () => ({json: async () => ({})}),
     });
     h.render(Home); h.mount();
     return {h, Home};
 }
+
+test('Web Design links open the five O Level icons even after leaving the launcher on a different screen', () => {
+    const {h, Home} = mountHome(new Map([
+        ['knobly-active-nav','settings'], ['knobly-active-tab','CCC'], ['knobly-it-tools-view','true'],
+    ]), '/web-design');
+    const view = h.render(Home);
+    const grid = nodes(view,'app-grid');
+    assert.equal(grid.length, 1);
+    assert.deepEqual(Array.from(grid[0].props.apps, app => app.id), ['html','css','js','angularjs','w3css']);
+    nodes(view, 'button').find(button => button.props['aria-label'] === 'Back from Web Design').props.onClick();
+    const gridAfterBack = nodes(h.render(Home), 'app-grid')[0];
+    const web = gridAfterBack.props.apps.find(item => item.id === 'webdes');
+    assert.ok(web, 'Back returns to O Level');
+    gridAfterBack.props.onAppClick(web);
+    assert.deepEqual(Array.from(nodes(h.render(Home),'app-grid')[0].props.apps, app => app.link),
+        ['/html','/web-design/css','/web-design/javascript','/web-design/angularjs','/web-design/w3css']);
+    h.cleanup();
+});
 
 test('home icons default to Circular and Medium and restore changes from Settings only', () => {
     const saved = new Map();
