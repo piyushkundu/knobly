@@ -12,6 +12,7 @@ import StudyTracker from '@/components/apps/StudyTracker';
 import KnoblyAI from "@/components/ai/KnoblyAI";
 import FirestoreErrorGuard from "@/components/FirestoreErrorGuard";
 import AnalyticsChoice from '@/components/AnalyticsChoice';
+import NewYearGate from '@/components/new-year/NewYearGate';
 
 export const metadata: Metadata = {
   ...metadataFor('/'),
@@ -78,6 +79,7 @@ export default function RootLayout({
             <StudyExperience />
             {children}
             <KnoblyAI />
+            <NewYearGate />
           </AuthProvider>
         </ThemeProvider>
       </body>

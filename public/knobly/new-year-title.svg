@@ -1,0 +1,34 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 186" role="img" aria-label="Happy New Year">
+<defs>
+  <linearGradient id="ink" x2=".3" y2="1">
+    <stop stop-color="#960815"/><stop offset=".55" stop-color="#d61621"/><stop offset="1" stop-color="#8b0812"/>
+  </linearGradient>
+  <linearGradient id="foil"><stop stop-color="#ca7609"/><stop offset=".34" stop-color="#edaf25"/><stop offset=".63" stop-color="#a95500"/><stop offset="1" stop-color="#efae17"/></linearGradient>
+  <g id="a">
+    <path d="M27 35 C26 18 0 28 0 50 C0 67 18 63 27 39 C18 55 8 64 8 50 C8 32 24 18 24 42 Z M25 29 L33 26 L32 52 Q32 67 48 43 Q43 56 32 61 Q22 65 24 50 Z"/>
+  </g>
+  <g id="p">
+    <path d="M-8 42Q2 23 8 25Q12 26 10 40 C25 12 45 25 34 49 C28 65 12 64 12 56 C12 52 16 51 17 55 Q16 60 20 58 C30 55 34 17 19 32 Q9 42 9 57 L8 81 L0 85 L2 32 Q1 29 -8 42Z M20 59Q30 62 44 41Q35 62 20 61Z"/>
+  </g>
+  <g id="e">
+    <path d="M8 48 C31 44 33 21 19 25 C-1 29 -8 62 10 62 Q26 63 39 39 Q23 60 13 58 Q7 57 8 48 M8 46 C10 31 25 17 22 33 Q20 41 8 46" fill-rule="evenodd"/>
+  </g>
+</defs>
+<g fill="url(#ink)" transform="translate(128 9) skewX(-20) scale(.83)">
+  <path d="M-12 21 C-28 10 4 -4 14 0 Q20 2 17 15 L13 47 C11 77 -25 68 -17 53 C-14 47 -8 50 -11 55 C-19 66 3 69 5 45 L10 8 C12 -3 -20 8 -10 16 C-5 19 -8 25 -12 21 Z M61 1 C44 2 44 19 41 33 Q11 35 0 42 Q6 33 41 30 C44 4 44 1 61 1 M56 3 C42 18 51 59 40 60 Q50 65 65 40 Q57 58 46 64 C26 72 38 26 44 13 Q48 4 56 3"/>
+  <use xlink:href="#a" x="59"/><use xlink:href="#p" x="99"/><use xlink:href="#p" x="139"/>
+  <path d="M173 42Q184 18 191 28 Q194 31 189 49 C185 69 206 53 207 30 L215 26 L212 59 Q224 55 231 42 Q226 56 212 62 C211 97 181 95 189 78 Q193 70 204 63 L206 45 C194 70 176 64 181 49 Q191 13 173 42 M204 66 C178 84 202 100 204 66" fill-rule="evenodd"/>
+</g>
+<g fill="url(#ink)" transform="translate(62 88) skewX(-20) scale(1.09)">
+  <path d="M-13 20 C-21 2 8 -9 18 3 L45 51 L45 62 Q40 62 36 56 L10 8 C6 0 -16 7 -8 16 C-1 21 -10 26 -13 20 M10 5 L13 6 L10 46 C8 87 -30 80 -23 64 C-20 58 -13 60 -17 67 C-20 75 6 78 7 45 Z M42 56 L47 11 C49 -5 74 -13 69 -1 C66 5 62 -3 58 1 Q51 2 50 13 L45 61Z"/>
+  <use xlink:href="#e" x="54"/>
+  <path d="M83 42 Q96 18 102 27 C105 37 92 69 107 55 Q114 47 115 30 L123 26 Q116 66 128 55 C140 44 129 29 138 26 C145 22 141 37 138 42 Q143 48 151 33 Q144 52 137 45 C126 70 111 64 113 47 C99 73 88 62 92 46 Q100 15 83 42"/>
+  <path d="M157 18 C146 0 180 -12 181 6 L182 28 Q185 53 207 14 L217 1 L223 0 Q214 18 214 44 C214 93 163 93 172 72 C175 64 183 67 179 73 C172 85 203 88 205 52 L208 20 C191 51 174 49 173 29 L172 10 Q172 -2 161 7 Q157 12 162 15 C169 23 157 25 157 18"/>
+  <use xlink:href="#e" x="220"/><use xlink:href="#a" x="251"/>
+  <path d="M285 46 Q294 34 295 26 Q302 21 302 28 Q302 31 297 33 L312 30 Q316 29 313 35 C292 76 324 52 331 39 C325 58 285 82 299 39 L303 34 L296 35 Q290 45 285 46"/>
+</g>
+<g fill="none" stroke="url(#foil)" stroke-width="2" stroke-linecap="round">
+  <path d="M108 177 C142 130 230 196 292 171 C311 163 295 159 289 171 C280 189 328 155 355 170"/>
+  <path d="M39 66 Q76 69 92 53 M309 51 Q325 60 344 53"/>
+</g>
+</svg>
