@@ -60,13 +60,13 @@ export default function WebPublishing() {
             <span aria-current="page" className={accent}>Web Publishing</span>
         </nav>
         <main lang="hi" className="mx-auto max-w-5xl space-y-6 px-4 pb-32 text-base leading-8 sm:px-6">
-            <header className="grid grid-cols-1 items-center gap-6 rounded-3xl bg-linear-to-br from-[#0b1837] via-[#10385a] to-[#087969] p-5 text-white sm:p-8 md:grid-cols-[1.2fr_1fr] lg:gap-10">
-                <div>
-                    <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-200"><Globe2 size={20}/> O LEVEL · M2-R5.1 · CHAPTER 08</div>
-                    <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">Web <span className="text-teal-200">Publishing</span></h1>
-                    <p className="mt-4 text-lg font-semibold">आपके लैपटॉप का नोटिस दोस्त के फ़ोन पर कैसे खुलेगा?</p>
-                    <p className="mt-2 text-slate-100">वेब पेज को सर्वर पर रखकर इंटरनेट के ज़रिए लोगों तक पहुँचाने की प्रक्रिया को <strong>Web Publishing</strong> कहते हैं।</p>
-                    <p className="mt-4 text-sm leading-6 text-teal-100">डेमो में “Upload करें” से शुरू करें। यह सिर्फ़ अभ्यास है, कोई फ़ाइल बाहर नहीं भेजी जाती।</p>
+            <header className="overflow-hidden rounded-3xl bg-[#0a1935] text-white shadow-lg">
+                <div className="grid items-center gap-3 px-5 pt-6 sm:px-8 sm:pt-8 md:grid-cols-[auto_1fr] md:gap-10">
+                    <div>
+                        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-200"><Globe2 size={19}/> O LEVEL · M2-R5.1 · CHAPTER 08</div>
+                        <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">Web <span className="text-teal-200">Publishing</span></h1>
+                    </div>
+                    <p className="leading-7 text-slate-100 md:border-l md:border-white/20 md:pl-7">वेब पेज को सर्वर पर रखकर इंटरनेट के ज़रिए लोगों तक पहुँचाने की प्रक्रिया को <strong className="text-teal-200">Web Publishing</strong> कहते हैं।</p>
                 </div>
                 <PublishingDemo/>
             </header>

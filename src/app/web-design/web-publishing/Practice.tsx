@@ -1,48 +1,75 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowRight, CheckCircle2, CloudUpload, FileCode2, Globe2, Laptop, RotateCcw, Server } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { PublishingScene } from './PublishingScene';
+import styles from './publishing.module.css';
 
 const steps = [
-    { icon: Laptop, title: 'Local file', address: 'file:///school/notice.html', action: 'Upload करें',
-        note: 'अभी नोटिस आपके लैपटॉप पर है। दोस्त के फ़ोन पर यही पता डालने से यह फ़ाइल नहीं खुलेगी।' },
-    { icon: CloudUpload, title: 'Web hosting', address: 'public_html/notice.html', action: 'लिंक खोलें',
-        note: 'फ़ाइल अब सर्वर के सार्वजनिक फ़ोल्डर में है। मान लीजिए स्कूल का डोमेन पहले से इस होस्ट से जुड़ा है।' },
-    { icon: Server, title: 'HTTP request', address: 'https://school.example/notice.html', action: 'जवाब देखें',
-        note: 'दोस्त का ब्राउज़र DNS से सर्वर का पता लगाकर सुरक्षित कनेक्शन पर notice.html माँगता है।' },
-    { icon: Globe2, title: 'HTTP response', address: 'https://school.example/notice.html', action: 'फिर से देखें',
-        note: 'सर्वर ने 200 OK के साथ HTML भेजा। अब आपके दोस्त को भी फ़ोन पर नोटिस दिख रहा है।' },
+    { label: 'File', title: 'फ़ाइल अभी सिर्फ़ आपके लैपटॉप पर है', address: 'file:///school/notice.html',
+        note: 'आपने HTML में लिखा “शनिवार को कंप्यूटर प्रदर्शनी”। दोस्त के फ़ोन में यह फ़ाइल नहीं है। उसे नोटिस कैसे दिखाएँगे?' },
+    { label: 'Upload', title: 'वेब सर्वर पर एक कॉपी रखें', address: 'notice.html → public_html/notice.html',
+        note: 'आपने फ़ाइल को स्कूल के वेब सर्वर पर अपलोड किया। अब उसका सार्वजनिक लिंक दोस्त को भेज सकते हैं। आपका लैपटॉप बंद हो जाए, तब भी पेज खुलेगा।' },
+    { label: 'DNS', title: 'डोमेन से सर्वर का पता खोजें', address: 'school.example → 192.0.2.10',
+        note: 'दोस्त ने लिंक खोला। फ़ोन ने DNS से पूछा कि school.example किस IP पते पर है। जवाब में सर्वर का पता मिला।' },
+    { label: 'Request', title: 'फ़ोन ने सर्वर से नोटिस माँगा', address: 'GET /notice.html',
+        note: 'ब्राउज़र ने सर्वर से सुरक्षित कनेक्शन बनाया और notice.html माँगा। इसे HTTP Request कहते हैं। GET का मतलब है कि ब्राउज़र यह पेज लेना चाहता है।' },
+    { label: 'Response', title: 'दोस्त के फ़ोन पर नोटिस खुल गया', address: '200 OK · https://school.example/notice.html',
+        note: 'सर्वर ने 200 OK के साथ HTML भेजा। यह HTTP Response है। ब्राउज़र ने HTML पढ़ा और स्क्रीन पर दिखाया “शनिवार को कंप्यूटर प्रदर्शनी”।' },
 ];
 
 export function PublishingDemo() {
     const [step, setStep] = useState(0);
-    const { icon: Icon, title, address, action, note } = steps[step];
-    return <section aria-label="वेबसाइट पब्लिश करने का डेमो" className="min-w-0 rounded-2xl bg-white p-4 text-slate-900 shadow-xl sm:p-5">
-        <div aria-live="polite" aria-atomic="true">
-            <div className="flex items-center gap-2 text-base font-bold">
-                <Icon size={20} className="text-teal-700"/>{title}
-                <span className="ml-auto text-xs text-slate-600">Demo · {step + 1} / {steps.length}</span>
-            </div>
-            <div className="my-3 overflow-hidden rounded-xl border border-slate-200">
-                <div className="flex items-center gap-1 bg-slate-100 p-2">
-                    {['bg-rose-400','bg-amber-400','bg-teal-500'].map(color => <span key={color} className={'size-2 shrink-0 rounded-full ' + color}/>)}
-                    <code className="ml-1 break-all rounded-md bg-white px-2 py-1 text-xs text-slate-700">{address}</code>
-                </div>
-                <div className="flex min-h-20 items-center justify-center gap-3 bg-teal-50 p-3">
-                    {step === 2 ? <code className="text-sm font-bold text-teal-900">GET /notice.html</code> :
-                    step === 1 ? <><FileCode2 className="text-teal-700"/><ArrowRight size={16}/><Server className="text-teal-700"/><strong className="text-sm">Uploaded</strong></> :
-                    <div className="text-center leading-6">
-                        <div className="text-xs font-bold tracking-widest text-teal-800">{step === 3 ? '200 OK · ONLINE' : 'SCHOOL NOTICE'}</div>
-                        <strong>शनिवार को कंप्यूटर प्रदर्शनी</strong>
-                    </div>}
-                </div>
-            </div>
-            <p className="min-h-20 text-[15px] leading-6 text-slate-700">{note}</p>
+    const [mode, setMode] = useState<'manual' | 'playing' | 'paused'>('manual');
+    const playing = mode === 'playing';
+    const last = step === steps.length - 1;
+    const current = steps[step];
+
+    useEffect(() => {
+        if (!playing) return;
+        const timer = window.setTimeout(() => {
+            if (last) setMode('manual');
+            else setStep(step + 1);
+        }, last ? 4000 : 8500);
+        return () => window.clearTimeout(timer);
+    }, [playing, step, last]);
+
+    function jump(index: number) {
+        setMode('manual');
+        setStep(index);
+    }
+
+    function toggle() {
+        if (playing) return setMode('paused');
+        if (mode === 'manual') setStep(last ? 0 : step + 1);
+        setMode('playing');
+    }
+
+    return <section aria-label="वेब पब्लिशिंग ऐनिमेशन" className={styles.demo} data-paused={mode === 'paused'}>
+        <div className={styles.stage}>
+            <div className={styles.address}><span aria-hidden="true"/><code>{current.address}</code></div>
+            <PublishingScene key={step} step={step}/>
         </div>
-        <button type="button" className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800"
-            onClick={() => setStep((step + 1) % steps.length)}>
-            {action}{step === steps.length - 1 ? <RotateCcw size={16}/> : <ArrowRight size={16}/>}
-        </button>
+        <div className={styles.panel}>
+            <div className={styles.chapters} role="group" aria-label="चरण चुनें">
+                {steps.map(({ label }, i) => <button key={label} type="button" aria-current={i === step ? 'step' : undefined}
+                    data-complete={i < step} onClick={() => jump(i)}>
+                    <span>{i + 1}</span>{label}
+                </button>)}
+            </div>
+            <div className={styles.explanation} aria-live="polite" aria-atomic="true">
+                <h2>{current.title}</h2>
+                <p>{current.note}</p>
+            </div>
+            <div className={styles.controls}>
+                <button type="button" onClick={() => jump(step - 1)} disabled={!step} aria-label="पिछला चरण"><ChevronLeft/></button>
+                <button type="button" onClick={toggle} className={styles.play}>
+                    {playing ? <><Pause/>रोकें</> : last && mode === 'manual' ? <><RotateCcw/>फिर से चलाएँ</> :
+                        <><Play/>{mode === 'paused' ? 'जारी रखें' : 'ऐनिमेशन चलाएँ'}</>}
+                </button>
+                <button type="button" onClick={() => jump(step + 1)} disabled={last} aria-label="अगला चरण"><ChevronRight/></button>
+            </div>
+        </div>
     </section>;
 }
 

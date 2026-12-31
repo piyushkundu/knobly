@@ -18,7 +18,7 @@ function load(file, imports = {}) {
     const { outputText } = ts.transpileModule(read(file), { compilerOptions: {
         module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
     } });
-    vm.runInNewContext(outputText, { exports, require: key => { assert.ok(key in deps, key); return deps[key]; } });
+    vm.runInNewContext(outputText, { exports, window: imports.window, require: key => { assert.ok(key in deps, key); return deps[key]; } });
     return exports;
 }
 
@@ -37,7 +37,7 @@ test('Web Publishing opens from the chapter grid, search and results review', ()
 test('lesson has working topic anchors and both existing chapter papers', () => {
     const papers = load('lib/web-design-tests.ts');
     const lesson = load('app' + path + '/page.tsx', {
-        './Practice': load('app' + path + '/Practice.tsx'),
+        './Practice': demo(),
         '@/lib/seo': { metadataFor: url => ({ url }) }, '@/lib/web-design-tests': papers,
     });
     assert.equal(lesson.metadata.url, path);
@@ -50,4 +50,65 @@ test('lesson has working topic anchors and both existing chapter papers', () => 
     for (const term of ['SGML', 'Managed Hosting', 'CGI', 'Stateless', 'Meta Search Engine', 'HTTP', 'Retrieval']) {
         assert.ok(document.querySelector('main').textContent.includes(term), term);
     }
+});
+
+function demo(imports = {}) {
+    const css = { default: {} };
+    const scene = load('app' + path + '/PublishingScene.tsx', { './publishing.module.css': css });
+    return load('app' + path + '/Practice.tsx', {
+        './publishing.module.css': css, './PublishingScene': scene, ...imports,
+    });
+}
+
+test('animation plays in order, cancels timers on pause or navigation and replays', () => {
+    const state = [];
+    let cursor, cleanup, effect, tick;
+    const { PublishingDemo } = demo({
+        react: {
+            useState(initial) {
+                const slot = cursor++;
+                state[slot] ??= initial;
+                return [state[slot], value => { state[slot] = value; }];
+            },
+            useEffect(callback) { effect = callback; },
+        },
+        window: {
+            setTimeout(callback) { tick = callback; return 1; },
+            clearTimeout() { tick = undefined; },
+        },
+    });
+    function render(expected) {
+        cleanup?.();
+        cursor = 0;
+        const tree = PublishingDemo();
+        cleanup = effect();
+        const { document } = parseHTML(renderToStaticMarkup(tree));
+        assert.ok(document.querySelector('code').textContent.includes(expected));
+        assert.equal(document.querySelectorAll('[aria-current=step]').length, 1);
+        const [, panel] = tree.props.children;
+        const [chapters, , controls] = panel.props.children;
+        return {
+            select: i => chapters.props.children[i].props.onClick(),
+            toggle: controls.props.children[1].props.onClick,
+        };
+    }
+    render('file:///').toggle();
+    render('public_html').toggle();
+    const paused = render('public_html');
+    assert.equal(tick, undefined);
+    paused.toggle();
+    render('public_html');
+    tick();
+    render('192.0.2.10');
+    tick();
+    render('GET /notice.html');
+    tick();
+    render('200 OK');
+    tick();
+    const finished = render('200 OK');
+    assert.equal(tick, undefined);
+    finished.toggle();
+    render('file:///').select(2);
+    render('192.0.2.10');
+    assert.equal(tick, undefined);
 });
