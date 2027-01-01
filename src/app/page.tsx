@@ -81,6 +81,7 @@ const WEB_DESIGN_CHAPTERS: KnoblyApp[] = [
   { id: 'js', name: 'JS', type: 'Scripting', link: '/web-design/javascript', icon: 'ti ti-brand-javascript', color: 'text-yellow-400', borderClass: 'border-yellow', category: 'OLevel' },
   { id: 'angularjs', name: 'AngularJS', type: 'Introduction · JavaScript framework', link: '/web-design/angularjs', icon: 'ph-bold ph-brackets-curly', color: 'text-red-400', borderClass: 'border-red', category: 'OLevel' },
   { id: 'w3css', name: 'W3.CSS', type: 'Framework', link: '/web-design/w3css', icon: 'ph-bold ph-layout', color: 'text-green-400', borderClass: 'border-green', category: 'OLevel' },
+  { id: 'photoshop', name: 'Photoshop', type: 'Photo Editor · Tools · Shortcuts · MCQ', link: '/web-design/photoshop', icon: 'ph-bold ph-image', color: 'text-blue-400', borderClass: 'border-blue', category: 'OLevel' },
   { id: 'web-publishing', name: 'Web Publishing', type: 'Domain · Hosting · HTTP', link: '/web-design/web-publishing', icon: 'ph-bold ph-globe', color: 'text-cyan-400', borderClass: 'border-cyan', category: 'OLevel' },
 ];
 const TABS = ['Main', 'OLevel', 'CCC', 'Favourites'] as const;

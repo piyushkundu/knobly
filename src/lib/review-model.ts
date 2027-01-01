@@ -212,6 +212,7 @@ export function reviewLesson(test: ReviewTest, topic: string) {
         : /list/.test(text)
           ? "/python/lists"
           : "/python";
+  if (/photoshop|photo editing/.test(text)) return "/web-design/photoshop";
   if (/web\s*publishing/.test(text)) return "/web-design/web-publishing";
   if (/angular\s*js/.test(text)) return "/web-design/angularjs";
   if (/w3\.?css/.test(text)) return "/web-design/w3css";

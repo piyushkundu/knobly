@@ -184,7 +184,11 @@ export const publicPages = {
     ],
     '/web-design': [
         "Web Design and Publishing | O Level M2-R5",
-        "Study HTML, CSS, W3.CSS, JavaScript, AngularJS and Web Publishing for NIELIT O Level Web Design and Publishing.",
+        "Study HTML, CSS, W3.CSS, JavaScript, AngularJS, Photoshop and Web Publishing for NIELIT O Level Web Design and Publishing.",
+    ],
+    '/web-design/photoshop': [
+        "Photoshop & Photo Editor Notes in Hindi | O Level M2-R5.1",
+        "Practise photo editing with sliders and layers. Revise Photoshop tools, colour modes, Windows shortcuts and O Level MCQs with explanations in Hindi.",
     ],
     '/web-design/web-publishing': [
         "Web Publishing Notes in Hindi | O Level M2-R5.1",

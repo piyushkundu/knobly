@@ -38,9 +38,15 @@ const dimensional: Record<string,string> = {
 export function AppIcon({ app, minimal }: { app: KnoblyApp; minimal?: boolean }) {
     const Icon = icons[app.id] || (app.id.startsWith('it-') ? BookOpen : Globe);
     const name = symbols[app.id] || app.icon?.match(/(?:^| )ph-([a-z-]+)$/)?.[1] || 'book-open';
+    const [loaded, setLoaded] = useState('');
+    if (app.id === 'photoshop') return <span aria-hidden className="kd-tile" data-tone="blue">
+        <svg viewBox="0 0 50 50" width="58%" height="58%">
+            <rect width="50" height="50" rx="11" fill="#061f42"/>
+            <text x="25" y="35" textAnchor="middle" fontSize="29" fontWeight="750" fill="#62cbff">Ps</text>
+        </svg>
+    </span>;
     const art = dimensional[app.id];
     const brand = brands[app.id];
-    const [loaded, setLoaded] = useState('');
     if (minimal) return <span aria-hidden className="kd-tile" data-tone={app.borderClass?.replace('border-', '')}>
         <Icon size={32} strokeWidth={1.6} />
     </span>;

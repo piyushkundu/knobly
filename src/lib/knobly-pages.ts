@@ -29,6 +29,7 @@ export const KNOBLY_PAGES = {
     '/web-design/css/learn/box-sizing': 'CSS box-sizing lesson',
     '/web-design/javascript': 'JavaScript course',
     '/web-design/angularjs': 'AngularJS introduction · JavaScript framework, directives and expressions',
+    '/web-design/photoshop': 'Photoshop · Photo Editor, layers, tools, shortcuts and MCQs · फोटोशॉप',
     '/web-design/web-publishing': 'Web Publishing · Domain, web hosting, CGI, HTTP and search engines',
     '/web-design/w3css': 'W3.CSS course',
     '/cybersecurity': 'Cybersecurity course',
@@ -55,6 +56,7 @@ export const KNOBLY_PAGES = {
 export type KnoblyPage = keyof typeof KNOBLY_PAGES;
 
 export const KNOBLY_PAGE_CONTEXT: Partial<Record<KnoblyPage, { title: string; notes?: KnoblyPage; practice?: KnoblyPage }>> = {
+    '/web-design/photoshop': { title: 'Photoshop · Photo Editor', notes: '/web-design/photoshop' },
     '/web-design/web-publishing': { title: 'Web Publishing', notes: '/web-design/web-publishing' },
     '/web-design/angularjs': { title: 'AngularJS Introduction', notes: '/web-design/angularjs' },
     '/python/lists': { title: 'Python Lists', notes: '/python/handwritten-notes', practice: '/python/lists' },
